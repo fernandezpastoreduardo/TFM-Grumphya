@@ -168,13 +168,22 @@ Instala Docker Engine con Compose v2 en el VPS, clona esta rama en `/opt/grumphy
 
 ### Alertas operativas de seguridad
 
-El servicio `security-monitor` está en el perfil Compose `security-alerts` y no arranca con el `up` habitual. Para una activación posterior aprobada, define `SECURITY_EVENT_MONITOR_HOST=security-monitor` y `DEPLOY_SHA` como el SHA completo de 40 caracteres de la imagen activa en `.env.production`; crea la clave `host_security_event_key` antes de iniciar el perfil y ejecuta en una tarea de release separada:
+El servicio `security-monitor` está en el perfil Compose `security-alerts` y no arranca con el `up` habitual. El 29 de noviembre de 2026 se autorizó el buzón operativo de seguridad y el monitor SMTP quedó activo en la release `7bcb4d749e59ca070d736030e0b513dfbfbcdec5`. La aprobación queda registrada en el historial operativo; no se debe inferir para otro destinatario. El servicio usa la imagen fijada en `release.env`. Su entrypoint empieza como root con capacidades limitadas, copia los secretos montados a `/run/grumphya-security-secrets` (tmpfs, modo `0400`, propietario `node`) y arranca Node como `node` con todas las capacidades retiradas. No se deben conceder capacidades adicionales ni montar estos secretos en la API.
+
+Para reactivar el perfil tras detenerlo, confirma primero la autorización vigente del destinatario y la existencia, permisos `600 root:root` y formato de `mail_settings`, `security_alert_settings` y `host_security_event_key`. La API también debe recibir `SECURITY_EVENT_MONITOR_HOST=security-monitor`. Conserva la versión publicada y los mounts de la integración del sitio usando el Compose de la release activa:
 
 ```sh
-docker compose --project-name grumphya --profile security-alerts --env-file .env.production -f compose.production.yaml up -d --build --wait api security-monitor
+cd /opt/grumphya
+release="/opt/grumphya/releases/$(sed -n 's/^DEPLOY_SHA=//p' .env.production)"
+GRUMPHYA_ADDITIONAL_SITES_DIR=/opt/grumphya/integrations/sites \
+  docker compose --project-name grumphya --profile security-alerts \
+  --env-file "$release/release.env" --env-file /opt/grumphya/.env.production \
+  --file "$release/compose.production.yaml" \
+  --file /opt/grumphya/integrations/compose.yaml \
+  up -d --no-deps --force-recreate --wait api security-monitor
 ```
 
-La API reenvía eventos JSON saneados por UDP en una red interna dedicada. El monitor recibe `mail_settings`, `security_alert_settings` y `host_security_event_key`; no se conecta a PostgreSQL ni monta el socket de Docker. El canal adicional del host escucha UDP 5515 dentro del contenedor y publica el puerto solo en `127.0.0.1:5515/udp`; verifica cada mensaje con HMAC-SHA256 antes de aceptar el evento. El correo incluye código de regla, estado, severidad, hora, ventana y SHA de release.
+La API reenvía eventos JSON saneados por UDP en una red interna dedicada. El monitor recibe `mail_settings`, `security_alert_settings` y `host_security_event_key`; no se conecta a PostgreSQL ni monta el socket de Docker. El canal adicional del host escucha UDP 5515 dentro del contenedor y publica el puerto solo en `127.0.0.1:5515/udp`; verifica cada mensaje con HMAC-SHA256 antes de aceptar el evento. El correo incluye código de regla, estado, severidad, hora, ventana y SHA de release. El evento sintético firmado del 29 de noviembre llegó al loopback del monitor y no se registró ningún error de entrega; la recepción final en el buzón no se pudo observar desde el servidor.
 
 El productor root-only ya existe en `scripts/security_egress_observer.py`; la unidad candidata está en `deploy/systemd/grumphya-egress-observer.service`. No se instala con Compose ni se ha iniciado en Linux. Consulta P1-09 en [el estado de implementación](security-incident-detection-implementation-status.md#p1-09--metadatos-de-egress) antes de activar esta ruta: la allowlist y los umbrales deben provenir de observaciones del host, y todavía falta validarla en Linux representativo. El fichero de política tiene la estructura de `.secrets/egress_observer_policy.example`: lista de proyectos Compose observados, destinos exactos proyecto/servicio/IP/puerto, umbral positivo en bytes por servicio y ventana de 10 a 60 segundos. El límite de 60 s mantiene los heartbeats dentro del timeout de 120 s del monitor, con margen para su ciclo de comprobación de 30 s. La plantilla vacía se rechaza intencionadamente; no se debe iniciar el servicio hasta que los proyectos, destinos y límites estén medidos y revisados.
 
