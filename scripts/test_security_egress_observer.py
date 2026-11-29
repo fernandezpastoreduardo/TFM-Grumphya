@@ -229,6 +229,37 @@ class EgressObserverTests(unittest.TestCase):
         self.assertFalse(available)
         self.assertIsNone(flows[0].bytes_delta)
 
+    def test_missing_procfs_reads_conntrack_netlink_with_bounded_command(self) -> None:
+        calls: list[tuple[list[str], dict[str, object]]] = []
+
+        def run(command: list[str], **options: object) -> SimpleNamespace:
+            calls.append((command, options))
+            return SimpleNamespace(
+                stdout=CONNTRACK_TEMPLATE.format(bytes_out=100),
+                stderr="",
+            )
+
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            missing_procfs_path = Path(temporary_directory) / "nf_conntrack"
+            snapshot = observer.read_conntrack_snapshot(missing_procfs_path, run)
+
+        self.assertIn("bytes=100", snapshot)
+        self.assertEqual(calls[0][0], ["conntrack", "-L", "-o", "extended"])
+        self.assertEqual(calls[0][1]["timeout"], observer.CONNTRACK_TIMEOUT_SECONDS)
+        self.assertTrue(calls[0][1]["capture_output"])
+        self.assertTrue(calls[0][1]["check"])
+
+    def test_conntrack_netlink_output_is_size_limited(self) -> None:
+        oversized_snapshot = SimpleNamespace(
+            stdout="x" * (observer.MAX_CONNTRACK_BYTES + 1)
+        )
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            with self.assertRaises(ValueError):
+                observer.read_conntrack_snapshot(
+                    Path(temporary_directory) / "nf_conntrack",
+                    lambda *_args, **_options: oversized_snapshot,
+                )
+
     def test_samples_deduplicate_unknown_flow_alerts_and_gate_volume_on_counters(self) -> None:
         policy = self.make_policy()
         state = observer.ObserverState({}, set())

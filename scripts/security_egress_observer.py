@@ -42,6 +42,8 @@ DEFAULT_CONNTRACK_PATH = "/proc/net/nf_conntrack"
 DEFAULT_UDP_HOST = "127.0.0.1"
 DEFAULT_UDP_PORT = 5515
 DOCKER_TIMEOUT_SECONDS = 5
+CONNTRACK_TIMEOUT_SECONDS = 10
+CONNTRACK_COMMAND = "conntrack"
 SCOPE_PATTERN = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 ADDRESS_PATTERN = re.compile(r"^[0-9a-fA-F:.]+$")
 CONTAINER_ID_PATTERN = re.compile(r"^[0-9a-f]{12,64}$")
@@ -374,6 +376,27 @@ def parse_conntrack_flows(
     return flows, next_bytes, bool(flows) and all_have_counters
 
 
+def read_conntrack_snapshot(
+    conntrack_path: Path,
+    run: Callable[..., subprocess.CompletedProcess[str]],
+) -> str:
+    if conntrack_path.exists():
+        with conntrack_path.open("rb") as conntrack_file:
+            raw_snapshot = conntrack_file.read(MAX_CONNTRACK_BYTES + 1)
+    else:
+        result = run(
+            [CONNTRACK_COMMAND, "-L", "-o", "extended"],
+            capture_output=True,
+            text=True,
+            timeout=CONNTRACK_TIMEOUT_SECONDS,
+            check=True,
+        )
+        raw_snapshot = result.stdout.encode("utf-8")
+    if len(raw_snapshot) > MAX_CONNTRACK_BYTES:
+        raise ValueError("conntrack")
+    return raw_snapshot.decode("utf-8", errors="replace")
+
+
 def summarize_observed_destinations(
     flows: list[Flow],
 ) -> list[dict[str, int | str]]:
@@ -458,6 +481,7 @@ def collect_baseline(
     inventory_reader: Callable[[frozenset[str]], ContainerInventory],
     samples: int,
     wait: Callable[[float], None],
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> dict[str, int | list[dict[str, int | str]]]:
     if (
         isinstance(samples, bool)
@@ -471,13 +495,10 @@ def collect_baseline(
     previous_bytes: dict[str, int] = {}
     for sample_index in range(samples):
         sample_started = time.monotonic()
-        with conntrack_path.open("rb") as conntrack_file:
-            raw_snapshot = conntrack_file.read(MAX_CONNTRACK_BYTES + 1)
-        if len(raw_snapshot) > MAX_CONNTRACK_BYTES:
-            raise ValueError("conntrack")
+        snapshot = read_conntrack_snapshot(conntrack_path, run)
         inventory = inventory_reader(policy.projects)
         flows, previous_bytes, byte_accounting_available = parse_conntrack_flows(
-            raw_snapshot.decode("utf-8", errors="replace"),
+            snapshot,
             inventory,
             previous_bytes,
         )
@@ -575,14 +596,12 @@ def sample_once(
     conntrack_path: Path,
     inventory_reader: Callable[[frozenset[str]], ContainerInventory],
     event_sender: Callable[[str, bytes], None],
+    run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> None:
-    with conntrack_path.open("rb") as conntrack_file:
-        raw_snapshot = conntrack_file.read(MAX_CONNTRACK_BYTES + 1)
-    if len(raw_snapshot) > MAX_CONNTRACK_BYTES:
-        raise ValueError("conntrack")
+    snapshot = read_conntrack_snapshot(conntrack_path, run)
     inventory = inventory_reader(policy.projects)
     flows, next_bytes, byte_accounting_available = parse_conntrack_flows(
-        raw_snapshot.decode("utf-8", errors="replace"), inventory, state.byte_counters
+        snapshot, inventory, state.byte_counters
     )
     current_flow_keys = {flow.key for flow in flows}
     new_flows = current_flow_keys - state.active_flow_keys
@@ -643,7 +662,15 @@ def run_observer(arguments: argparse.Namespace) -> int:
     while not stopping:
         started = time.monotonic()
         try:
-            sample_once(policy, state, key, conntrack_path, read_inventory, send)
+            sample_once(
+                policy,
+                state,
+                key,
+                conntrack_path,
+                read_inventory,
+                send,
+                subprocess.run,
+            )
             send("egress_observer_health", key)
             next_error_report_at = 0.0
         except Exception:
@@ -668,7 +695,12 @@ def run_baseline(arguments: argparse.Namespace) -> int:
         return read_docker_inventory(subprocess.run, projects)
 
     result = collect_baseline(
-        policy, conntrack_path, read_inventory, arguments.samples, time.sleep
+        policy,
+        conntrack_path,
+        read_inventory,
+        arguments.samples,
+        time.sleep,
+        subprocess.run,
     )
     print(json.dumps(result, separators=(",", ":")))
     return 0

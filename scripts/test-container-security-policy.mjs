@@ -982,5 +982,10 @@ for (const location of [legacyPrototypeRootLocation, legacyPrototypeLocation]) {
   assert.match(location, externalRedirect);
 }
 assert.doesNotMatch(dockerfile, /COPY --from=web-build \/workspace\/prototype/);
+assert.match(
+  egressObserverUnit,
+  /^RestrictAddressFamilies=.*\bAF_NETLINK\b/m,
+  "the egress observer must be allowed to read conntrack over Netlink",
+);
 
 process.stdout.write("Container security policy guards passed.\n");
