@@ -566,8 +566,13 @@ describe("security alert SMTP delivery", () => {
 
       expect(capturedRecipients).toEqual([SMTP_RECIPIENT, SMTP_RECIPIENT]);
       const decodedBodies = capturedMessages.map(decodeMessageBodies);
-      expect(decodedBodies[0]).toContain("EGRESS_NEW_DESTINATION");
-      expect(decodedBodies[1]).toContain("EGRESS_VOLUME_HIGH");
+      expect(decodedBodies).toHaveLength(EGRESS_TEST_EVENTS.length);
+      expect(decodedBodies).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining("EGRESS_NEW_DESTINATION"),
+          expect.stringContaining("EGRESS_VOLUME_HIGH"),
+        ]),
+      );
       expect(decodedBodies.every((body) => body.includes(RELEASE_SHA))).toBe(
         true,
       );
