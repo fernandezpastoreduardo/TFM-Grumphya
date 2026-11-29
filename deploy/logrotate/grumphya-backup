@@ -1,0 +1,11 @@
+/var/log/grumphya-backup.log {
+    daily
+    rotate 8
+    maxsize 1M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    create 0600 root root
+    su root root
+}

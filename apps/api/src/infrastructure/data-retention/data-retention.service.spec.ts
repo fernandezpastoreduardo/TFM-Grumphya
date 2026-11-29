@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Pool } from "pg";
 import { DataRetentionService } from "./data-retention.service";
@@ -41,28 +42,32 @@ describe("DataRetentionService", () => {
       )?.[0];
     expect(allTimeAggregateCleanup).toContain("last_received_at");
     expect(allTimeAggregateCleanup).toContain("interval '24 months'");
-    expect(allTimeAggregateCleanup).toContain("LIMIT 500");
+    expect(allTimeAggregateCleanup).toContain("LIMIT $1");
     const applicationErrorCleanup = vi
       .mocked(pool.query)
       .mock.calls.find(([sql]) =>
         String(sql).includes("DELETE FROM application_error_events"),
       )?.[0];
     expect(applicationErrorCleanup).toContain("interval '30 days'");
-    expect(applicationErrorCleanup).toContain("LIMIT 500");
+    expect(applicationErrorCleanup).toContain("LIMIT $1");
     const anonymousAnalyticsCleanup = vi
       .mocked(pool.query)
       .mock.calls.find(([sql]) =>
         String(sql).includes("DELETE FROM anonymous_analytics_daily"),
       )?.[0];
     expect(anonymousAnalyticsCleanup).toContain("interval '13 months'");
-    expect(anonymousAnalyticsCleanup).toContain("LIMIT 500");
+    expect(anonymousAnalyticsCleanup).toContain("LIMIT $1");
     const lighthouseCleanup = vi
       .mocked(pool.query)
       .mock.calls.find(([sql]) =>
         String(sql).includes("DELETE FROM admin_lighthouse_quality_runs"),
       )?.[0];
     expect(lighthouseCleanup).toContain("interval '90 days'");
-    expect(lighthouseCleanup).toContain("LIMIT 500");
+    expect(lighthouseCleanup).toContain("LIMIT $1");
+    for (const [statement, parameters] of vi.mocked(pool.query).mock.calls) {
+      expect(String(statement)).toContain("LIMIT $1");
+      expect(parameters).toEqual([500]);
+    }
 
     await service.onApplicationShutdown();
 
@@ -89,6 +94,35 @@ describe("DataRetentionService", () => {
 
     expect(migrationRunner).toHaveBeenCalledTimes(2);
     expect(pool.query).toHaveBeenCalled();
+    await service.onApplicationShutdown();
+  });
+
+  it("logs only a validated database error code when cleanup fails", async () => {
+    const sensitiveErrorMessage = "SYNTHETIC_SQL_ERROR_CANARY";
+    const errorLog = vi
+      .spyOn(Logger.prototype, "warn")
+      .mockImplementation(() => undefined);
+    const databaseError = Object.assign(new Error(sensitiveErrorMessage), {
+      code: "42601",
+    });
+    const pool = {
+      query: vi.fn().mockRejectedValue(databaseError),
+      end: vi.fn().mockResolvedValue(undefined),
+    } as unknown as Pool;
+    const service = new DataRetentionService(
+      pool,
+      vi.fn().mockResolvedValue(undefined),
+    );
+
+    await service.onApplicationBootstrap();
+
+    expect(errorLog).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({ errorCode: "42601" }),
+    );
+    expect(JSON.stringify(errorLog.mock.calls)).not.toContain(
+      sensitiveErrorMessage,
+    );
     await service.onApplicationShutdown();
   });
 });

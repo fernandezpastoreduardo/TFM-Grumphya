@@ -9,7 +9,10 @@ const TEST_SCHEMA_PREFIX = "worst_ideas_user_test_";
 const EMBEDDING = Array.from({ length: 1536 }, (_, index) => index / 1536);
 const HASH_A = "a".repeat(64);
 const HASH_B = "b".repeat(64);
+const SQL_INJECTION_TITLE = "'); DROP TABLE rejected_ideas;--";
+const SQL_INJECTION_IDEMPOTENCY_HASH = "f".repeat(64);
 const REQUEST_HASH = "c".repeat(64);
+const SQL_INJECTION_REQUEST_HASH = "e".repeat(64);
 
 describe.skipIf(!DATABASE_URL)("user rejected ideas persistence", () => {
   let adminPool: Pool;
@@ -71,6 +74,28 @@ describe.skipIf(!DATABASE_URL)("user rejected ideas persistence", () => {
     await expect(repository.getIdeaListWorstUser(otherUserId)).resolves.toEqual(
       [],
     );
+  });
+
+  it("stores SQL-shaped title input literally without executing it", async () => {
+    const ideaId = await repository.addToWorstIdeas(
+      SQL_INJECTION_TITLE,
+      2.3,
+      EMBEDDING,
+      SQL_INJECTION_IDEMPOTENCY_HASH,
+      SQL_INJECTION_REQUEST_HASH,
+      ownerId,
+    );
+
+    const persistedTitle = await testPool.query<{ safe_title: string }>(
+      "SELECT safe_title FROM rejected_ideas WHERE id = $1",
+      [ideaId],
+    );
+    const tableExists = await testPool.query<{ table_exists: boolean }>(
+      "SELECT to_regclass('rejected_ideas') IS NOT NULL AS table_exists",
+    );
+
+    expect(persistedTitle.rows[0]?.safe_title).toBe(SQL_INJECTION_TITLE);
+    expect(tableExists.rows[0]?.table_exists).toBe(true);
   });
 
   it("physically cascades a user's rejected-idea history when the user is deleted", async () => {

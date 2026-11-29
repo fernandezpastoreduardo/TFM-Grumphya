@@ -1,0 +1,6 @@
+{
+  "monitoredProjects": [],
+  "allowlistedDestinations": [],
+  "highVolumeBytesByService": {},
+  "sampleIntervalSeconds": 30
+}

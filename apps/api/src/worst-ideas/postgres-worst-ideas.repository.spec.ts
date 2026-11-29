@@ -5,6 +5,7 @@ import { PostgresWorstIdeasRepository } from "./postgres-worst-ideas.repository"
 const VALID_EMBEDDING = Array.from({ length: 1536 }, () => 0.25);
 const SAFE_TITLE = "La red social de las tostadoras";
 const GENERATED_HEADLINE = "La idea vuelve con el mismo equipaje.";
+const SQL_INJECTION_TITLE = "'); DROP TABLE rejected_ideas;--";
 const REJECTION_SCORE = 2.4;
 const IDEMPOTENCY_HASH = "sha256:anonymized-hash";
 const REQUEST_HASH = "hmac:anonymized-request-hash";
@@ -422,6 +423,30 @@ describe("PostgresWorstIdeasRepository", () => {
         ?.values,
     ).toEqual([IDEMPOTENCY_HASH, "new_rejection", REQUEST_HASH]);
     expect(pool.client.releaseCalled).toBe(true);
+  });
+
+  it("passes SQL-shaped title input as a parameter instead of SQL text", async () => {
+    const pool = new FakePgPool();
+    const repository = makeRepository(pool);
+
+    await repository.addToWorstIdeas(
+      SQL_INJECTION_TITLE,
+      REJECTION_SCORE,
+      VALID_EMBEDDING,
+      IDEMPOTENCY_HASH,
+      REQUEST_HASH,
+    );
+
+    const insert = pool.client.queries.find(({ sql }) =>
+      sql.includes("INSERT INTO rejected_ideas"),
+    );
+    expect(insert?.sql).not.toContain(SQL_INJECTION_TITLE);
+    expect(insert?.values?.[0]).toBe(SQL_INJECTION_TITLE);
+    expect(
+      pool.client.queries.every(
+        ({ sql }) => !sql.includes(SQL_INJECTION_TITLE),
+      ),
+    ).toBe(true);
   });
 
   it("returns the original idea on an idempotent retry without increasing counts", async () => {

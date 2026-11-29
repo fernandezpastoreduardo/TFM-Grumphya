@@ -2,7 +2,10 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { resolvePostgresSslConfig } from "./postgres-pool";
+import {
+  resolvePostgresPoolConfig,
+  resolvePostgresSslConfig,
+} from "./postgres-pool";
 
 const TEST_CA_CERTIFICATE = "test internal CA certificate";
 
@@ -59,5 +62,26 @@ describe("PostgreSQL TLS configuration", () => {
     expect(
       resolvePostgresSslConfig({ NODE_ENV: "development" }),
     ).toBeUndefined();
+  });
+});
+
+describe("PostgreSQL connection identity", () => {
+  it("uses the fixed per-service application name from validated configuration", () => {
+    expect(
+      resolvePostgresPoolConfig({
+        PGAPPNAME: "grumphya-api",
+        PGHOST: "db",
+        NODE_ENV: "development",
+      }).application_name,
+    ).toBe("grumphya-api");
+  });
+
+  it("falls back to the safe API name for an invalid application name", () => {
+    expect(
+      resolvePostgresPoolConfig({
+        PGAPPNAME: "synthetic-app-name\nstatement canary",
+        NODE_ENV: "development",
+      }).application_name,
+    ).toBe("grumphya-api");
   });
 });

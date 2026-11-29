@@ -16,6 +16,8 @@ type MailSettings = {
   username: string;
   password: string;
   fromAddress: string;
+  tlsCa?: Buffer;
+  implicitTls?: boolean;
 };
 
 type SocketLike = Socket | TLSSocket;
@@ -31,10 +33,14 @@ export class SmtpMailTransport {
       await smtpCommand(socket, reader, "EHLO grumphya.local", [250]);
       let activeSocket: SocketLike = socket;
       let activeReader = reader;
-      if (this.settings.port !== 465) {
+      if (!usesImplicitTls(this.settings)) {
         await smtpCommand(socket, reader, "STARTTLS", [220]);
         reader.detach();
-        activeSocket = await upgradeToTls(socket, this.settings.host);
+        activeSocket = await upgradeToTls(
+          socket,
+          this.settings.host,
+          this.settings.tlsCa,
+        );
         activeReader = new SmtpReplyReader(activeSocket);
         await smtpCommand(
           activeSocket,
@@ -80,7 +86,7 @@ export class SmtpMailTransport {
   }
 
   private connect(): Promise<SocketLike> {
-    if (this.settings.port === 465) {
+    if (usesImplicitTls(this.settings)) {
       return new Promise((resolve, reject) => {
         const socket = connectTls({
           host: this.settings.host,
@@ -88,6 +94,7 @@ export class SmtpMailTransport {
           servername: this.settings.host,
           rejectUnauthorized: true,
           timeout: 10_000,
+          ...(this.settings.tlsCa ? { ca: this.settings.tlsCa } : {}),
         });
         socket.once("secureConnect", () => resolve(socket));
         socket.once("error", (error) =>
@@ -216,13 +223,22 @@ async function smtpCommand(
   return response;
 }
 
-function upgradeToTls(socket: Socket, host: string): Promise<TLSSocket> {
+function usesImplicitTls(settings: MailSettings): boolean {
+  return settings.implicitTls === true || settings.port === 465;
+}
+
+function upgradeToTls(
+  socket: Socket,
+  host: string,
+  tlsCa?: Buffer,
+): Promise<TLSSocket> {
   return new Promise((resolve, reject) => {
     const secureSocket = connectTls({
       socket,
       servername: host,
       rejectUnauthorized: true,
       timeout: 10_000,
+      ...(tlsCa ? { ca: tlsCa } : {}),
     });
     secureSocket.once("secureConnect", () => resolve(secureSocket));
     secureSocket.once("error", reject);

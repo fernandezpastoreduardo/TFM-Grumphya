@@ -277,7 +277,7 @@ describe("technical audit JWT", () => {
     }
   });
 
-  it("rejects the processors route from an unallowed source despite valid credentials", () => {
+  it("does not duplicate a denied processors request in a log", () => {
     configure({ AUDIT_ALLOWED_NETWORKS: "10.0.0.0/8" });
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {
       return undefined;
@@ -302,14 +302,11 @@ describe("technical audit JWT", () => {
     expect(() => new AuditTechnicalAuthGuard().canActivate(context)).toThrow(
       /red.*no autorizada/i,
     );
-    expect(JSON.parse(String(warn.mock.calls[0]?.[0]))).toEqual({
-      code: "insufficient_scope",
-      ip: "127.0.0.1",
-    });
+    expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
-  it("does not log a caller IP for an invalid processors identity", () => {
+  it("does not create a second log for an invalid processors identity", () => {
     configure();
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {
       return undefined;
@@ -336,10 +333,7 @@ describe("technical audit JWT", () => {
       /identidad/i,
     );
 
-    expect(warn).toHaveBeenCalledTimes(1);
-    const diagnostic = JSON.parse(String(warn.mock.calls[0]?.[0]));
-    expect(diagnostic).toEqual({ code: "invalid_identity" });
-    expect(JSON.stringify(diagnostic)).not.toContain("must-not-log");
+    expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 
@@ -364,7 +358,7 @@ describe("technical audit JWT", () => {
     expect(() => guard.canActivate(context)).toThrow(/cookies/i);
   });
 
-  it("logs only safe fields for a rejected egress request", () => {
+  it("leaves rejected request logging to the shared sanitized event middleware", () => {
     configure({ AUDIT_ALLOWED_NETWORKS: "31.70.130.181/32" });
     const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => {
       return undefined;
@@ -390,16 +384,7 @@ describe("technical audit JWT", () => {
 
     expect(() => guard.canActivate(context)).toThrow(/identidad/i);
 
-    expect(warn).toHaveBeenCalledTimes(1);
-    const event = JSON.parse(String(warn.mock.calls[0]?.[0]));
-    expect(event).toEqual({
-      event: "AUDIT_REQUEST_REJECTED",
-      code: "invalid_identity",
-      ip: "31.70.130.181",
-      route: "/audit/quality",
-      kid: "ds-auditor-2026",
-    });
-    expect(JSON.stringify(event)).not.toContain("must-not-log");
+    expect(warn).not.toHaveBeenCalled();
     warn.mockRestore();
   });
 });

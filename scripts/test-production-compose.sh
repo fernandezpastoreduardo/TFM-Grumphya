@@ -25,6 +25,7 @@ readonly BACKEND_SUBNET="10.241.${NETWORK_SLOT}.0/24"
 readonly BACKEND_PROXY_IP="10.241.${NETWORK_SLOT}.254"
 readonly HTTP_PORT=$((18000 + NETWORK_SLOT))
 readonly HTTPS_PORT=$((40000 + NETWORK_SLOT))
+readonly HOST_EVENT_UDP_PORT=$((50000 + NETWORK_SLOT))
 readonly TEMP_ROOT=$(mktemp -d)
 trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 readonly COMPOSE_FILE="$TEMP_ROOT/compose.production.yaml"
@@ -71,11 +72,15 @@ DEPLOY_SHA=$DEPLOY_SHA
 GRUMPHYA_SECRETS_DIR=$TEMP_ROOT/.secrets
 TEST_HTTP_PORT=$HTTP_PORT
 TEST_HTTPS_PORT=$HTTPS_PORT
+SECURITY_HOST_EVENT_PUBLISHED_BINDING=127.0.0.1:$HOST_EVENT_UDP_PORT:5515/udp
 API_IMAGE=grumphya-api:$DEPLOY_SHA
 WEB_IMAGE=grumphya-web:$DEPLOY_SHA
 DATABASE_IMAGE=grumphya-database:$DEPLOY_SHA
 PROXY_IMAGE=grumphya-proxy:$DEPLOY_SHA
 EOF
+if [[ $MODE == --audit-only ]]; then
+  printf 'SECURITY_EVENT_MONITOR_HOST=security-monitor\n' >> "$ENV_FILE"
+fi
 
 cat > "$TEMP_ROOT/.secrets/grumphya_env" <<'EOF'
 ACCESS_TOKEN_SECRET=ci-fake-access-token-secret-never-use-in-production-0000000000000000
@@ -108,17 +113,74 @@ cat > "$TEMP_ROOT/.secrets/openai_key" <<'EOF'
 OPENAI_API_KEY=ci-fake-openai-key-no-requests-are-made
 EOF
 cat > "$TEMP_ROOT/.secrets/mail_settings" <<'EOF'
-MAIL_SMTP_HOST=127.0.0.1
-MAIL_SMTP_PORT=2525
+MAIL_SMTP_HOST=smtp-test
+MAIL_SMTP_PORT=465
 MAIL_USERNAME=ci-fake-user
 MAIL_PASSWORD=ci-fake-password
 MAIL_FROM_ADDRESS=ci@example.invalid
 EOF
+cat > "$TEMP_ROOT/.secrets/security_alert_settings" <<'EOF'
+SECURITY_ALERT_RECIPIENT=ci@example.invalid
+EOF
+node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url") + "\n")' \
+  > "$TEMP_ROOT/.secrets/host_security_event_key"
 cat > "$TEMP_ROOT/.secrets/admin_settings" <<'EOF'
 ADMIN_EMAIL=ci@example.invalid
 ADMIN_PASSWORD=ci-fake-admin-password
 EOF
+POSTGRES_TEST_DATABASE=
+POSTGRES_TEST_USER=
+POSTGRES_TEST_PASSWORD=
+while IFS='=' read -r setting_name setting_value; do
+  case "$setting_name" in
+    PGDATABASE) POSTGRES_TEST_DATABASE=$setting_value ;;
+    PGUSER) POSTGRES_TEST_USER=$setting_value ;;
+    GRUMPHYA_DB_PASSWORD) POSTGRES_TEST_PASSWORD=$setting_value ;;
+  esac
+done < "$TEMP_ROOT/.secrets/database_settings"
 bash "$REPO_ROOT/scripts/generate-internal-tls.sh" "$TEMP_ROOT/.secrets"
+openssl req -new -newkey rsa:2048 -nodes -sha256 \
+  -keyout "$TEMP_ROOT/.secrets/smtp-test_tls.key" \
+  -out "$TEMP_ROOT/.secrets/smtp-test_tls.csr" \
+  -subj "/CN=smtp-test" >/dev/null 2>&1
+cat > "$TEMP_ROOT/.secrets/smtp-test_tls.ext" <<'EOF'
+basicConstraints=critical,CA:FALSE
+keyUsage=critical,digitalSignature,keyEncipherment
+extendedKeyUsage=serverAuth
+subjectAltName=DNS:smtp-test
+EOF
+openssl x509 -req -sha256 -days 1 \
+  -in "$TEMP_ROOT/.secrets/smtp-test_tls.csr" \
+  -CA "$TEMP_ROOT/.secrets/internal_tls_ca.crt" \
+  -CAkey "$TEMP_ROOT/.secrets/internal_tls_ca.key" \
+  -CAcreateserial \
+  -extfile "$TEMP_ROOT/.secrets/smtp-test_tls.ext" \
+  -out "$TEMP_ROOT/.secrets/smtp-test_tls.crt" >/dev/null 2>&1
+chmod 0644 "$TEMP_ROOT/.secrets/smtp-test_tls.key"
+
+cat >> "$OVERRIDE_FILE" <<EOF
+
+services:
+  security-monitor:
+    secrets:
+      - source: internal_tls_ca
+        target: internal_tls_ca.crt
+      - host_security_event_key
+    environment:
+      NODE_EXTRA_CA_CERTS: /run/secrets/internal_tls_ca.crt
+  test-smtp:
+    image: grumphya-api:$DEPLOY_SHA
+    profiles: [security-alerts]
+    command: ["node", "/workspace/scripts/fake-security-alert-smtp.mjs"]
+    user: node
+    volumes:
+      - $REPO_ROOT/scripts/fixtures/fake-security-alert-smtp.mjs:/workspace/scripts/fake-security-alert-smtp.mjs:ro
+      - $TEMP_ROOT/.secrets/smtp-test_tls.crt:/run/test-smtp/smtp-test.crt:ro
+      - $TEMP_ROOT/.secrets/smtp-test_tls.key:/run/test-smtp/smtp-test.key:ro
+    networks:
+      egress:
+        aliases: [smtp-test]
+EOF
 
 compose=(
   docker compose
@@ -253,7 +315,13 @@ cleanup() {
   trap - EXIT ERR
   set +e
   if (( started == 1 )); then
-    "${compose[@]}" down --remove-orphans >/dev/null 2>&1
+    docker rm --force "$STACK_ID-log-rotation" >/dev/null 2>&1 || true
+    if [[ $MODE == --audit-only ]]; then
+      "${compose[@]}" --profile security-alerts down --remove-orphans \
+        >/dev/null 2>&1
+    else
+      "${compose[@]}" down --remove-orphans >/dev/null 2>&1
+    fi
     for volume in \
       "$STACK_ID-postgres" \
       "$STACK_ID-avatars" \
@@ -283,7 +351,16 @@ on_error() {
     if [[ -n $api_container ]]; then
       printf 'API container health details:\n' >&2
       docker inspect --format '{{json .State.Health}}' "$api_container" >&2 || true
+      printf 'API container logs:\n' >&2
+      docker logs --tail=100 "$api_container" >&2 || true
     fi
+    for service in security-monitor test-smtp; do
+      container_id=$("${compose[@]}" ps --quiet "$service" 2>/dev/null || true)
+      if [[ -n $container_id ]]; then
+        printf '%s container logs:\n' "$service" >&2
+        docker logs --tail=80 "$container_id" >&2 || true
+      fi
+    done
     web_container=$("${compose[@]}" ps --quiet web 2>/dev/null || true)
     if [[ -n $web_container ]]; then
       printf 'Web container health details:\n' >&2
@@ -303,6 +380,29 @@ trap 'cleanup $?' EXIT
 trap on_error ERR
 started=1
 
+assert_container_log_policy() {
+  local service=$1 container_id
+  container_id=$("${compose[@]}" ps --quiet "$service")
+  [[ -n $container_id ]] || {
+    printf 'Expected service %s to have a running container for log-policy inspection.\n' \
+      "$service" >&2
+    return 1
+  }
+  docker inspect --format '{{json .HostConfig.LogConfig}}' "$container_id" |
+    node -e '
+      const assert = require("node:assert/strict");
+      let input = "";
+      process.stdin.setEncoding("utf8");
+      process.stdin.on("data", (chunk) => { input += chunk; });
+      process.stdin.on("end", () => {
+        const config = JSON.parse(input);
+        assert.equal(config.Type, "local");
+        assert.equal(config.Config["max-size"], "20m");
+        assert.equal(config.Config["max-file"], "5");
+      });
+    '
+}
+
 "${compose[@]}" config --quiet
 compose_services=(db migrate api web proxy)
 if [[ $MODE == --audit-only ]]; then
@@ -310,6 +410,45 @@ if [[ $MODE == --audit-only ]]; then
 fi
 "${compose[@]}" up --detach --pull never --no-build --wait --wait-timeout 180 \
   "${compose_services[@]}"
+if [[ $MODE == --audit-only ]]; then
+  "${compose[@]}" --profile security-alerts up --detach --pull never --no-build \
+    --wait --wait-timeout 30 security-monitor test-smtp
+  python3 "$REPO_ROOT/scripts/test_security_egress_observer_compose.py" \
+    "$STACK_ID" "$TEMP_ROOT/.secrets/host_security_event_key" "$HOST_EVENT_UDP_PORT"
+  host_event_container=$("${compose[@]}" ps --quiet security-monitor)
+  host_event_ports=$(docker inspect --format '{{json .NetworkSettings.Ports}}' \
+    "$host_event_container")
+  node - "$host_event_ports" "$HOST_EVENT_UDP_PORT" <<'NODE'
+const assert = require("node:assert/strict");
+const ports = JSON.parse(process.argv[2]);
+const expectedHostPort = process.argv[3];
+assert.deepEqual(Object.keys(ports).filter((port) =>
+  Array.isArray(ports[port]) && ports[port].length > 0,
+), ["5515/udp"]);
+assert.deepEqual(ports["5515/udp"], [
+  { HostIp: "127.0.0.1", HostPort: expectedHostPort },
+]);
+NODE
+  "${compose[@]}" exec --no-TTY test-smtp node -e '
+    require("node:dns/promises").lookup("db").then(() => {
+      console.error("An egress-only container resolved the backend database.");
+      process.exitCode = 1;
+    }).catch((error) => {
+      if (error && typeof error === "object" && "code" in error &&
+          error.code === "ENOTFOUND") return;
+      console.error("Database isolation probe failed unexpectedly.");
+      process.exitCode = 1;
+    });
+  '
+fi
+for service in db api; do
+  assert_container_log_policy "$service"
+done
+if [[ $MODE != --audit-only ]]; then
+  for service in web proxy; do
+    assert_container_log_policy "$service"
+  done
+fi
 "${compose[@]}" exec --no-TTY api node -e '
   const { Client } = require("./apps/api/node_modules/pg");
   const client = new Client({
@@ -329,6 +468,291 @@ fi
     process.exit(1);
   });
 '
+
+SECURITY_EVENT_QUERY_CANARY="query-$STACK_ID"
+SECURITY_EVENT_TOKEN_CANARY="token-$STACK_ID"
+SECURITY_EVENT_REQUEST_ID_CANARY="request-$STACK_ID"
+"${compose[@]}" exec --no-TTY \
+  --env "SECURITY_EVENT_QUERY_CANARY=$SECURITY_EVENT_QUERY_CANARY" \
+  --env "SECURITY_EVENT_TOKEN_CANARY=$SECURITY_EVENT_TOKEN_CANARY" \
+  --env "SECURITY_EVENT_REQUEST_ID_CANARY=$SECURITY_EVENT_REQUEST_ID_CANARY" \
+  api node -e '
+    fetch(`https://127.0.0.1:3000/api/account/profile?canary=${encodeURIComponent(process.env.SECURITY_EVENT_QUERY_CANARY ?? "")}`, {
+      headers: {
+        authorization: `Bearer ${process.env.SECURITY_EVENT_TOKEN_CANARY ?? ""}`,
+        "x-request-id": process.env.SECURITY_EVENT_REQUEST_ID_CANARY ?? "",
+      },
+      signal: AbortSignal.timeout(5000),
+    }).then((response) => {
+      if (response.status !== 401) process.exitCode = 1;
+      return response.arrayBuffer();
+    }).catch(() => {
+      process.exitCode = 1;
+    });
+  '
+api_container=$("${compose[@]}" ps --quiet api)
+if docker logs "$api_container" 2>&1 | grep -Fq \
+  'Scheduled data retention cleanup failed'; then
+  printf '%s\n' 'API data retention SQL failed during isolated startup.' >&2
+  docker logs --tail=40 "$api_container" >&2 || true
+  exit 1
+fi
+docker logs "$api_container" 2>&1 | node -e '
+  const assert = require("node:assert/strict");
+  const [queryCanary, tokenCanary, requestIdCanary] = process.argv.slice(1);
+  let logs = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => { logs += chunk; });
+  process.stdin.on("end", () => {
+    const eventLine = logs.split(/\r?\n/u).find((line) =>
+      line.includes("\"type\":\"credential_rejected\"") &&
+      line.includes("\"route\":\"/api/account/{resource}\""),
+    );
+    assert.ok(eventLine, "the API must emit a credential rejection event");
+    assert.match(eventLine, /"requestId":"[0-9a-f-]{36}"/iu);
+    assert.match(eventLine, /"statusCode":401/u);
+    assert.ok(!eventLine.includes(queryCanary));
+    assert.ok(!eventLine.includes(tokenCanary));
+    assert.ok(!eventLine.includes(requestIdCanary));
+  });
+' "$SECURITY_EVENT_QUERY_CANARY" "$SECURITY_EVENT_TOKEN_CANARY" \
+  "$SECURITY_EVENT_REQUEST_ID_CANARY"
+
+POSTGRES_UNKNOWN_APPLICATION="synthetic-unexpected-app"
+assert_security_alert_email() {
+  local expected_rule=$1 forbidden_value=$2 attempt=0
+  while (( attempt < 15 )); do
+    if "${compose[@]}" exec --no-TTY test-smtp cat \
+      /tmp/security-alert-messages.eml 2>/dev/null | node -e '
+        const expectedRule = process.argv[1];
+        const forbiddenValue = process.argv[2];
+        let mail = "";
+        process.stdin.setEncoding("utf8");
+        process.stdin.on("data", (chunk) => { mail += chunk; });
+        process.stdin.on("end", () => {
+          const decodedMessages = mail.split("---END MESSAGE---").map((message) => {
+            const body = message.match(/Content-Transfer-Encoding: base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/u)?.[1] ?? "";
+            return Buffer.from(body.replace(/\s/gu, ""), "base64").toString("utf8");
+          });
+          if (!decodedMessages.some((message) => message.includes(expectedRule)) ||
+              decodedMessages.some((message) => message.includes(forbiddenValue))) {
+            process.exitCode = 1;
+          }
+        });
+      ' "$expected_rule" "$forbidden_value"; then
+      return 0
+    fi
+    sleep 1
+    attempt=$((attempt + 1))
+  done
+  printf 'Expected privacy-safe SMTP alert for %s was not received.\n' \
+    "$expected_rule" >&2
+  return 1
+}
+if [[ $MODE == --audit-only ]]; then
+  "${compose[@]}" exec --no-TTY security-monitor \
+    node --input-type=module - /run/secrets/host_security_event_key 5515 <<'NODE'
+import { readFile } from "node:fs/promises";
+import { createHmac, randomUUID } from "node:crypto";
+import { createSocket } from "node:dgram";
+
+const [keyPath, portValue] = process.argv.slice(2);
+const encodedKey = (await readFile(keyPath, "utf8")).replace(/\r?\n$/u, "");
+const key = Buffer.from(encodedKey, "base64url");
+const event = {
+  type: "egress_unexpected_destination",
+  severity: "high",
+  result: "success",
+  route: "/system/host",
+  actorClass: "service",
+  timestampUtc: new Date().toISOString(),
+  requestId: randomUUID(),
+};
+const payload = Buffer.from(JSON.stringify({
+  event,
+  signature: createHmac("sha256", key)
+    .update(Buffer.from(JSON.stringify(event), "utf8"))
+    .digest("hex"),
+}), "utf8");
+const socket = createSocket("udp4");
+await new Promise((resolve, reject) => {
+  socket.send(payload, Number(portValue), "127.0.0.1", (error) => {
+    socket.close();
+    if (error) reject(error);
+    else resolve();
+  });
+});
+NODE
+  assert_security_alert_email EGRESS_NEW_DESTINATION "$STACK_ID"
+
+  assert_security_alert_email EGRESS_VOLUME_HIGH "$STACK_ID"
+fi
+assert_api_security_event() {
+  local event_type=$1 attempt=0
+  while (( attempt < 10 )); do
+    if docker logs "$api_container" 2>&1 | node -e '
+      const eventType = process.argv[1];
+      let logs = "";
+      process.stdin.setEncoding("utf8");
+      process.stdin.on("data", (chunk) => { logs += chunk; });
+      process.stdin.on("end", () => {
+        const events = logs.split(/\r?\n/u).flatMap((line) => {
+          try {
+            const parsed = JSON.parse(line);
+            return parsed && typeof parsed === "object" ? [parsed] : [];
+          } catch {
+            return [];
+          }
+        }).filter((event) => event.type === eventType);
+        const event = events.at(-1);
+        const expectedKeys = [
+          "actorClass",
+          "requestId",
+          "result",
+          "route",
+          "severity",
+          "timestampUtc",
+          "type",
+        ].sort();
+        if (!event || JSON.stringify(Object.keys(event).sort()) !== JSON.stringify(expectedKeys) ||
+            event.route !== "/system/postgresql" || event.actorClass !== "database" ||
+            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(event.requestId) ||
+            Number.isNaN(Date.parse(event.timestampUtc))) {
+          process.exitCode = 1;
+        }
+      });
+    ' "$event_type"; then
+      return 0
+    fi
+    sleep 1
+    attempt=$((attempt + 1))
+  done
+  printf 'Expected sanitized API security event %s was not observed.\n' "$event_type" >&2
+  docker logs --tail=40 "$api_container" >&2 || true
+  "${compose[@]}" exec --no-TTY db psql -U postgres -d grumphya_ci -Atc \
+    "SELECT evtname || ':' || evtevent FROM pg_catalog.pg_event_trigger WHERE evtname LIKE 'grumphya_security_%'" >&2 || true
+  return 1
+}
+
+"${compose[@]}" exec --no-TTY \
+  --env "PGHOST=db" --env "PGPORT=5432" \
+  --env "PGDATABASE=$POSTGRES_TEST_DATABASE" \
+  --env "PGUSER=$POSTGRES_TEST_USER" \
+  --env "PGPASSWORD=$POSTGRES_TEST_PASSWORD" \
+  --env "PGAPPNAME=$POSTGRES_UNKNOWN_APPLICATION" \
+  db psql -c 'SELECT 1' >/dev/null
+assert_api_security_event database_unexpected_session
+if [[ $MODE == --audit-only ]]; then
+  assert_security_alert_email DATABASE_NEW_ORIGIN "$POSTGRES_UNKNOWN_APPLICATION"
+fi
+
+"${compose[@]}" exec --no-TTY db psql -U postgres -d grumphya_ci \
+  -v ON_ERROR_STOP=1 \
+  -c 'CREATE TABLE security_notification_probe (id integer)' \
+  -c 'CREATE ROLE security_notification_probe NOLOGIN' \
+  -c 'GRANT SELECT ON security_notification_probe TO security_notification_probe' \
+  >/dev/null
+assert_api_security_event database_privilege_change
+if [[ $MODE == --audit-only ]]; then
+  assert_security_alert_email DATABASE_PRIVILEGE_CHANGE security_notification_probe
+  "${compose[@]}" exec --no-TTY api node -e '
+    fetch("https://127.0.0.1:3000/api/health")
+      .then((response) => {
+        if (response.status !== 200) process.exitCode = 1;
+      })
+      .catch(() => { process.exitCode = 1; });
+  '
+fi
+
+POSTGRES_ERROR_QUERY_CANARY="sql-$STACK_ID"
+POSTGRES_BAD_PASSWORD_CANARY="bad-password-$STACK_ID"
+"${compose[@]}" exec --no-TTY \
+  --env "PGHOST=db" --env "PGPORT=5432" \
+  --env "PGDATABASE=$POSTGRES_TEST_DATABASE" \
+  --env "PGUSER=$POSTGRES_TEST_USER" \
+  --env "PGPASSWORD=$POSTGRES_TEST_PASSWORD" \
+  --env "POSTGRES_UNKNOWN_APPLICATION=$POSTGRES_UNKNOWN_APPLICATION" \
+  api node -e '
+    const { readFileSync } = require("node:fs");
+    const { Client } = require("./apps/api/node_modules/pg");
+    const client = new Client({
+      host: "db",
+      port: 5432,
+      database: process.env.PGDATABASE,
+      user: process.env.PGUSER,
+      password: process.env.PGPASSWORD,
+      application_name: process.env.POSTGRES_UNKNOWN_APPLICATION,
+      ssl: {
+        rejectUnauthorized: true,
+        ca: readFileSync("/run/secrets/internal_tls_ca.crt"),
+      },
+    });
+    client.connect().then(() => client.end()).catch((error) => {
+      const failureCode =
+        typeof error === "object" && error !== null &&
+        "code" in error && typeof error.code === "string"
+          ? error.code
+          : "unknown";
+      console.error(`Synthetic database connection failed: ${failureCode}`);
+      process.exitCode = 1;
+    });
+  '
+"${compose[@]}" exec --no-TTY \
+  --env "PGHOST=db" --env "PGPORT=5432" \
+  --env "PGDATABASE=$POSTGRES_TEST_DATABASE" \
+  --env "PGUSER=$POSTGRES_TEST_USER" \
+  --env "POSTGRES_BAD_PASSWORD_CANARY=$POSTGRES_BAD_PASSWORD_CANARY" \
+  api node -e '
+    const { readFileSync } = require("node:fs");
+    const { Client } = require("./apps/api/node_modules/pg");
+    const client = new Client({
+      host: "db",
+      port: 5432,
+      database: process.env.PGDATABASE,
+      user: process.env.PGUSER,
+      password: process.env.POSTGRES_BAD_PASSWORD_CANARY,
+      application_name: "synthetic-scram-failure",
+      ssl: {
+        rejectUnauthorized: true,
+        ca: readFileSync("/run/secrets/internal_tls_ca.crt"),
+      },
+    });
+    client.connect().then(async () => {
+      await client.end();
+      process.exitCode = 1;
+    }).catch((error) => {
+      const isAuthenticationFailure =
+        typeof error === "object" && error !== null &&
+        "code" in error && error.code === "28P01";
+      if (!isAuthenticationFailure) process.exitCode = 1;
+    });
+  '
+"${compose[@]}" exec --no-TTY db psql -U postgres -d grumphya_ci \
+  -c "SELECT 1 / 0 /* $POSTGRES_ERROR_QUERY_CANARY */;" >/dev/null 2>&1 || true
+db_container=$("${compose[@]}" ps --quiet db)
+docker logs "$db_container" 2>&1 | node -e '
+  const assert = require("node:assert/strict");
+  const [sqlCanary, badPasswordCanary] = process.argv.slice(1);
+  let logs = "";
+  process.stdin.setEncoding("utf8");
+  process.stdin.on("data", (chunk) => { logs += chunk; });
+  process.stdin.on("end", () => {
+    assert.match(logs, /postgres@grumphya_ci app=grumphya-migrate/u);
+    assert.match(
+      logs,
+      /grumphya_runtime@grumphya_ci app=\[unknown\].*application_name=grumphya-api/u,
+    );
+    assert.match(
+      logs,
+      /grumphya_runtime@grumphya_ci app=\[unknown\].*application_name=synthetic-unexpected-app/u,
+    );
+    assert.match(logs, /password authentication failed for user "grumphya_runtime"/u);
+    assert.match(logs, /client=[0-9a-f:.()]+/iu);
+    assert.match(logs, /disconnection:/iu);
+    assert.ok(!logs.includes(sqlCanary), "PostgreSQL must omit failed SQL text");
+    assert.ok(!logs.includes(badPasswordCanary), "PostgreSQL must omit failed passwords");
+  });
+' "$POSTGRES_ERROR_QUERY_CANARY" "$POSTGRES_BAD_PASSWORD_CANARY"
 
 if [[ $MODE != --audit-only ]]; then
 assert_not_published() {
@@ -388,6 +812,59 @@ assert_proxy_ports
 curl --insecure --fail --silent --show-error --retry 12 --retry-connrefused --retry-delay 2 \
   --dump-header "$TEMP_ROOT/public-headers.txt" \
   "https://localhost:$HTTPS_PORT/" -o "$TEMP_ROOT/home.html"
+ACCESS_LOG_QUERY_CANARY="query-$STACK_ID"
+ACCESS_LOG_COOKIE_CANARY="cookie-$STACK_ID"
+ACCESS_LOG_IDEA_CANARY="idea-$STACK_ID"
+curl --insecure --fail --silent --show-error \
+  --cookie "session=$ACCESS_LOG_COOKIE_CANARY" \
+  "https://localhost:$HTTPS_PORT/?q=$ACCESS_LOG_QUERY_CANARY&idea=$ACCESS_LOG_IDEA_CANARY" \
+  -o /dev/null
+web_container=$("${compose[@]}" ps --quiet web)
+docker logs "$web_container" 2>&1 | node -e '
+    const assert = require("node:assert/strict");
+    let logs = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => { logs += chunk; });
+    process.stdin.on("end", () => {
+      for (const canary of process.argv.slice(1)) {
+        assert.ok(!logs.includes(canary), "Nginx logs must omit request data canaries");
+      }
+    });
+  ' "$ACCESS_LOG_QUERY_CANARY" "$ACCESS_LOG_COOKIE_CANARY" "$ACCESS_LOG_IDEA_CANARY"
+if [[ $MODE != --audit-only ]]; then
+  LOG_ROTATION_CANARY="rotation-$STACK_ID"
+  docker run --detach --name "$STACK_ID-log-rotation" \
+    --log-driver local --log-opt max-size=20m --log-opt max-file=5 \
+    --env "LOG_ROTATION_CANARY=$LOG_ROTATION_CANARY" \
+    --entrypoint node "grumphya-api:$DEPLOY_SHA" -e '
+    const chunk = Buffer.alloc(1024 * 1024, "x");
+    for (let index = 0; index < 21; index += 1) {
+      process.stdout.write(chunk);
+      process.stdout.write("\n");
+    }
+    process.stdout.write(`${process.env.LOG_ROTATION_CANARY}\n`);
+  ' >/dev/null
+  [[ $(docker wait "$STACK_ID-log-rotation") == 0 ]]
+  ROTATION_MAX_BYTES=$((22 * 1024 * 1024))
+  docker logs "$STACK_ID-log-rotation" 2>&1 | node -e '
+    const assert = require("node:assert/strict");
+    const [canary, maximumBytes] = process.argv.slice(1);
+    let logBytes = 0;
+    let foundCanary = false;
+    let carry = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => {
+      logBytes += Buffer.byteLength(chunk);
+      const searchable = carry + chunk;
+      foundCanary ||= searchable.includes(canary);
+      carry = searchable.slice(-canary.length);
+    });
+    process.stdin.on("end", () => {
+      assert.ok(foundCanary, "Docker logs must remain readable after rotation");
+      assert.ok(logBytes < Number(maximumBytes), "rotated logs must stay within the configured cap");
+    });
+  ' "$LOG_ROTATION_CANARY" "$ROTATION_MAX_BYTES"
+fi
 for host in localhost www.localhost; do
   status=$(curl --silent --show-error --max-time 15 \
     --resolve "$host:$HTTP_PORT:127.0.0.1" \

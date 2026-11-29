@@ -37,6 +37,7 @@ new_fixture() {
   chmod 600 "$TEST_ROOT/.env.production"
   for secret in \
     admin_settings audit_writer_settings database_settings grumphya_env mail_settings openai_key \
+    security_alert_settings \
     openai_settings postgres_admin_settings "${INTERNAL_TLS_SECRETS[@]}"; do
     printf 'TEST_SECRET=placeholder\n' > "$TEST_ROOT/.secrets/$secret"
     chmod 600 "$TEST_ROOT/.secrets/$secret"
@@ -783,7 +784,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 6 'gateway helper version command'
+  assert_eq "$status_output" 7 'gateway helper version command'
   for command in \
     'status extra' \
     'rollback --volumes' \

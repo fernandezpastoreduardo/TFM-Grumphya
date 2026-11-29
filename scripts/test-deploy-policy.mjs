@@ -7,6 +7,7 @@ const CI_VERIFY_PATH = "scripts/ci-verify.sh";
 const PRODUCTION_COMPOSE_PATH = "compose.production.yaml";
 const VPS_DEPLOY_HELPER_PATH = "docker/vps-deploy.sh";
 const PRODUCTION_COMPOSE_SMOKE_PATH = "scripts/test-production-compose.sh";
+const EXPECTED_PRODUCTION_SECRET_MOUNT_COUNT = 17;
 const REQUIRED_DEPLOY_GUARDS = [
   "success()",
   "github.event_name == 'workflow_dispatch'",
@@ -43,7 +44,7 @@ const secretFilePaths = productionCompose.matchAll(
 );
 assert.equal(
   [...secretFilePaths].length,
-  15,
+  EXPECTED_PRODUCTION_SECRET_MOUNT_COUNT,
   "all production secret mounts must use the configurable secret directory",
 );
 assert.match(
@@ -722,8 +723,8 @@ const deploymentPreflightStep = deploymentStep.slice(
   deploymentExecutionStepStart - deploymentStepStart,
 );
 assert.ok(
-  deploymentPreflightStep.includes('[[ ! "$helper_version" =~ ^(4|5|6)$ ]]'),
-  "preflight must accept the installed v4 helper and upgraded v5/v6 helpers",
+  deploymentPreflightStep.includes('[[ ! "$helper_version" =~ ^(4|5|6|7)$ ]]'),
+  "preflight must accept the installed v4 helper and upgraded v5/v6/v7 helpers",
 );
 assert.match(
   deploymentPreflightStep,

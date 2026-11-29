@@ -15,6 +15,7 @@ while IFS= read -r settings_line || [ -n "$settings_line" ]; do
     GRUMPHYA_DB_PASSWORD=*) PGPASSWORD=${settings_line#*=} ;;
   esac
 done < "$SETTINGS_FILE"
+APP_PGUSER=$PGUSER
 
 if [ "${MIGRATIONS_USE_BOOTSTRAP:-false}" = "true" ]; then
   ADMIN_SETTINGS_FILE="$SECRETS_DIR/postgres_admin_settings"
@@ -39,7 +40,7 @@ if [ -z "${PGDATABASE:-}" ] || [ -z "${PGUSER:-}" ] || [ -z "${PGPASSWORD:-}" ];
   exit 1
 fi
 
-export PGDATABASE PGUSER PGPASSWORD
+export APP_PGUSER PGDATABASE PGUSER PGPASSWORD
 export PGHOST=${PGHOST:-db} PGPORT=${PGPORT:-5432}
 export NODE_ENV=${NODE_ENV:-production}
 export PGSSL_MODE=${PGSSL_MODE:-verify-full}

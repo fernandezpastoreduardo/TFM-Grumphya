@@ -13,6 +13,7 @@ const CI_WORKFLOW_PATH = ".github/workflows/ci.yml";
 const CI_RUNNER_DOCKERFILE_PATH = "docker/ci-runner.Dockerfile";
 const INVALID_MODE = "not-a-ci-mode";
 const EXPECTED_USAGE_EXIT_CODE = 2;
+const SECURITY_EGRESS_TEST_COMMAND = "pnpm test:security-egress";
 const ARTIFACTS_OUTPUT_PATTERN = /Logs and Playwright artifacts: (\S+)/;
 
 const [
@@ -68,6 +69,16 @@ assert.match(
   ),
 );
 assert.equal(packageManifest.scripts["ci:verify"], "bash scripts/ci-verify.sh");
+assert.equal(
+  packageManifest.scripts["test:security-egress"],
+  "python3 scripts/test_security_egress_observer.py",
+);
+assert.ok(
+  packageManifest.scripts["quality:check"].includes(
+    SECURITY_EGRESS_TEST_COMMAND,
+  ),
+  "quality checks must run the egress observer's security tests",
+);
 
 function runBashScript(scriptPath, arguments_, environment = process.env) {
   return spawnSync("/bin/bash", [scriptPath, ...arguments_], {
@@ -152,6 +163,7 @@ try {
     "node scripts/test-audit-contract.mjs",
     "node scripts/test-release-manifest.mjs",
     "node scripts/test-deploy-policy.mjs",
+    "node scripts/test-security-evidence-integrity.mjs",
     "node apps/web/scripts/test-summarize-lighthouse.mjs",
     "node scripts/test-deploy-workflow.mjs",
     "node scripts/test-sonarqube-config.mjs",

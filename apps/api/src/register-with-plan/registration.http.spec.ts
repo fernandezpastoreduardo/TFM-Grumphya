@@ -4,6 +4,12 @@ import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { createSecurityMiddleware } from "../security/security.middleware";
+import { requestCorrelationMiddleware } from "../infrastructure/security-events/request-correlation.middleware";
+import { createSecurityResponseEventsMiddleware } from "../infrastructure/security-events/security-response-events.middleware";
+import {
+  parseSecurityEvent,
+  type SecurityEvent,
+} from "../infrastructure/security-events/security-event";
 import { RegistrationController } from "./registration.controller";
 import { InMemoryRegistrationRepository } from "./registration-testing.repository";
 import { REGISTRATION_REPOSITORY } from "./registration.repository";
@@ -21,6 +27,7 @@ const REGISTRATION_BODY = {
 
 let repository = new InMemoryRegistrationRepository();
 let verificationToken = "";
+let securityEvents: SecurityEvent[] = [];
 
 class RegistrationHttpTestModule {}
 Module({
@@ -61,11 +68,20 @@ describe("registration HTTP flow", () => {
       "registration-http-test-secret-with-at-least-32-bytes";
     repository = new InMemoryRegistrationRepository();
     verificationToken = "";
+    securityEvents = [];
     app = await NestFactory.create<NestExpressApplication>(
       RegistrationHttpTestModule,
       { logger: false },
     );
     app.setGlobalPrefix("api");
+    app.use(requestCorrelationMiddleware);
+    app.use(
+      createSecurityResponseEventsMiddleware((input) => {
+        const event = parseSecurityEvent(input);
+        securityEvents.push(event);
+        return event;
+      }),
+    );
     app.use(createSecurityMiddleware());
     await app.listen(0, "127.0.0.1");
     const address = app.getHttpServer().address();
@@ -277,6 +293,15 @@ describe("registration HTTP flow", () => {
       originalRefreshCookie,
     );
     expect(staleRefreshResponse.status).toBe(401);
+    expect(securityEvents).toContainEqual(
+      expect.objectContaining({
+        type: "credential_rejected",
+        route: "/api/auth/refresh",
+        result: "failure",
+        statusCode: 401,
+      }),
+    );
+    expect(JSON.stringify(securityEvents)).not.toContain(originalRefreshCookie);
 
     // A logout request already in flight when refresh rotates may carry the
     // previous cookie; it must still revoke the same server-side session.

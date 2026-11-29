@@ -59,6 +59,10 @@ const technicalAuth = await readFile(
   "apps/api/src/audit/audit-technical-auth.ts",
   "utf8",
 );
+const securityResponseEvents = await readFile(
+  "apps/api/src/infrastructure/security-events/security-response-events.middleware.ts",
+  "utf8",
+);
 
 const auditPaths = [
   "/audit/infrastructure",
@@ -164,9 +168,11 @@ assert.match(auditSmoke, /64 \* 1024/);
 assert.match(rejectionSmoke, /redirect: "manual"/);
 assert.match(rejectionSmoke, /AUDIT_REJECTION_SMOKE/);
 assert.doesNotMatch(rejectionSmoke, /console\.log\([^)]*invalidToken/);
-assert.match(technicalAuth, /AUDIT_REQUEST_REJECTED/);
-assert.match(technicalAuth, /requestRoute/);
-assert.match(technicalAuth, /readHeaderKid/);
+assert.doesNotMatch(technicalAuth, /logger\.warn/);
+assert.match(
+  securityResponseEvents,
+  /if \(statusCode === 401\) return rejectedCredential\(\)/,
+);
 assert.match(productionCompose, /audit-writer:/);
 assert.match(productionCompose, /audit-evidence/);
 assert.match(productionCompose, /audit_writer_settings/);

@@ -11,8 +11,69 @@ function fakePool(query: ReturnType<typeof vi.fn>) {
 }
 
 describe("controlled database migrations", () => {
+  it("lets the production API check registry presence without reading it", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: "schema_migrations" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool, client } = fakePool(query);
+
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MIGRATIONS_USE_BOOTSTRAP", "false");
+    try {
+      await runMigrations(pool);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    expect(query).toHaveBeenCalledOnce();
+    expect(query).toHaveBeenCalledWith(
+      "SELECT to_regclass('public.schema_migrations') AS registry",
+    );
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("still applies pending migrations from the production bootstrap job", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: "schema_migrations" }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MIGRATIONS_USE_BOOTSTRAP", "true");
+    try {
+      await runMigrations(pool);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    expect(
+      query.mock.calls.filter(([sql]) =>
+        sql.startsWith("SELECT version FROM schema_migrations"),
+      ),
+    ).toHaveLength(43);
+    expect(query).toHaveBeenCalledWith("COMMIT");
+  });
+
   it("serializes migration runs and skips versions already applied", async () => {
     const query = vi.fn(async (sql: string, values?: unknown[]) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [{ version: values?.[0] }], rowCount: 1 };
       }
@@ -29,7 +90,7 @@ describe("controlled database migrations", () => {
       query.mock.calls.filter(([sql]) =>
         sql.startsWith("SELECT version FROM schema_migrations"),
       ),
-    ).toHaveLength(42);
+    ).toHaveLength(43);
     expect(query).toHaveBeenCalledWith("COMMIT");
     expect(query).not.toHaveBeenCalledWith("ROLLBACK");
     expect(client.release).toHaveBeenCalledOnce();
@@ -37,6 +98,11 @@ describe("controlled database migrations", () => {
 
   it("applies the bounded diagnostic context migration", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -60,6 +126,11 @@ describe("controlled database migrations", () => {
 
   it("redacts legacy application error contexts", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -82,6 +153,11 @@ describe("controlled database migrations", () => {
 
   it("preserves legacy audit evidence arrays when changing the storage shape", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -102,8 +178,46 @@ describe("controlled database migrations", () => {
     );
   });
 
+  it("installs fail-open PostgreSQL security notification triggers", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("grumphya_security_events"),
+    )?.[0];
+    expect(migrationSql).toContain("ON login");
+    expect(migrationSql).toContain("WHEN TAG IN ('GRANT', 'REVOKE')");
+    expect(migrationSql).toMatch(/EXCEPTION\s+WHEN OTHERS/u);
+    expect(migrationSql).toContain("database_unexpected_session");
+    expect(migrationSql).toContain("database_privilege_change");
+    expect(migrationSql).not.toMatch(
+      /current_query|query_text|statement_text/i,
+    );
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["043_database_security_event_notifications"],
+    );
+  });
+
   it("creates only dimension counters for anonymous analytics", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -131,6 +245,11 @@ describe("controlled database migrations", () => {
 
   it("creates and backfills the safe all-time rejected-idea aggregate", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -160,6 +279,11 @@ describe("controlled database migrations", () => {
 
   it("adds the nullable generated headline column for rejected-idea matches", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -182,6 +306,11 @@ describe("controlled database migrations", () => {
 
   it("reprices Iluminado and its historical purchases without changing subscriptions", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -208,6 +337,11 @@ describe("controlled database migrations", () => {
 
   it("preserves historical AI costs when adding cached input token counts", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -235,6 +369,11 @@ describe("controlled database migrations", () => {
 
   it("does not automatically opt existing administrator accounts into public rankings", async () => {
     const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         return { rows: [], rowCount: 0 };
       }
@@ -274,6 +413,11 @@ describe("controlled database migrations", () => {
   it("rolls back the migration transaction and releases the client on failure", async () => {
     let pendingMigration = false;
     const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
       if (pendingMigration) throw new Error("migration failed");
       if (sql.startsWith("SELECT version FROM schema_migrations")) {
         pendingMigration = true;

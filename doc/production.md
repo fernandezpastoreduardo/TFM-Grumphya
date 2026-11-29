@@ -151,6 +151,8 @@ Instala Docker Engine con Compose v2 en el VPS, clona esta rama en `/opt/grumphy
    cp .secrets/openai_settings.example .secrets/openai_settings
    cp .secrets/openai_key.example .secrets/openai_key
    cp .secrets/mail_settings.example .secrets/mail_settings
+   cp .secrets/security_alert_settings.example .secrets/security_alert_settings
+   cp .secrets/host_security_event_key.example .secrets/host_security_event_key
    cp .secrets/admin_settings.example .secrets/admin_settings
    cp doc/production-domain.example .env.production
    ```
@@ -159,10 +161,61 @@ Instala Docker Engine con Compose v2 en el VPS, clona esta rama en `/opt/grumphy
 3. Deja los archivos bajo control de `root` y con permisos privados: `chown -R root:root .secrets .env.production && chmod 700 .secrets && chmod 600 .secrets/* .env.production`. Ejecuta Compose como `root` en este VPS; el helper comprueba el propietario y los permisos antes de actualizar.
 4. Rellena los archivos en el VPS con secretos nuevos y únicos. No los copies al repositorio ni a la imagen. No los pongas en comandos, historial de shell, argumentos de construcción, `VITE_*` ni registros.
 5. En `postgres_admin_settings`, define una contraseña aleatoria y única para el usuario bootstrap `postgres`. En `database_settings`, define el nombre de la base, el usuario runtime dedicado y otra contraseña larga aleatoria. El usuario runtime no es superusuario. En `grumphya_env`, define `ACCESS_TOKEN_SECRET` y `ANONYMOUS_IP_HMAC_SECRET` con al menos 32 bytes aleatorios cada uno. Para recibir métricas sintéticas de Lighthouse, añade opcionalmente `QUALITY_METRICS_INGEST_TOKEN` con un valor aleatorio Base64URL de al menos 32 caracteres; configura el mismo valor como secreto `LIGHTHOUSE_INGEST_TOKEN` en GitHub Actions. No reutilices valores entre campos o entornos.
-6. Completa `openai_key` con la clave del servidor y `openai_settings` con el proveedor/modelo elegido. Completa `mail_settings` con las credenciales SMTP. Son credenciales independientes; la API exige estos cinco archivos: `grumphya_env`, `database_settings`, `openai_settings`, `openai_key` y `mail_settings`. `postgres_admin_settings` se reserva a PostgreSQL y al migrador de una sola ejecución.
+6. Completa `openai_key` con la clave del servidor y `openai_settings` con el proveedor/modelo elegido. Completa `mail_settings` con las credenciales SMTP. `security_alert_settings` se reserva al destinatario operativo de las alertas y debe contener solo `SECURITY_ALERT_RECIPIENT=<dirección autorizada>`. Genera `host_security_event_key` con 32 bytes aleatorios codificados Base64URL y modo `600`; el futuro observador Linux y el monitor usarán el mismo archivo, pero la API no lo recibe. No actives las alertas hasta comprobar que el destinatario está cubierto por la finalidad de seguridad y privacidad vigente.
 7. Crea `audit_writer_settings` con modo `600`, propietario `root:root`, `PGDATABASE`, `PGUSER=grumphya_audit_writer`, la contraseña rotada del escritor, la clave pública de atestación, los `kid` allowlisted y el proveedor/modelo. No pongas allí secretos de la API, OpenAI, SMTP, retención ni la privada de atestación. El helper exige este archivo antes de aceptar una release porque el escritor interno debe persistir la evidencia firmada aunque `AUDIT_ENABLED=false`.
 8. `admin_settings` solo se monta en el comando explícito de aprovisionamiento de Jappy. No se carga al iniciar la API. Guarda ahí una contraseña inicial que cumpla 12–128 caracteres e incluya mayúscula, minúscula, número y símbolo.
 9. En `.env.production`, configura `DOMAIN` como nombre DNS sin esquema ni ruta. `WEB_ORIGIN` puede quedar vacío para usar `https://$DOMAIN`, o contener el origen HTTPS exacto. `DEPLOY_SHA` puede quedar vacío para una instalación manual; antes del bootstrap de CI escribe ahí el SHA completo (40 caracteres) de la versión inicial que acabas de probar.
+
+### Alertas operativas de seguridad
+
+El servicio `security-monitor` está en el perfil Compose `security-alerts` y no arranca con el `up` habitual. Para una activación posterior aprobada, define `SECURITY_EVENT_MONITOR_HOST=security-monitor` y `DEPLOY_SHA` como el SHA completo de 40 caracteres de la imagen activa en `.env.production`; crea la clave `host_security_event_key` antes de iniciar el perfil y ejecuta en una tarea de release separada:
+
+```sh
+docker compose --project-name grumphya --profile security-alerts --env-file .env.production -f compose.production.yaml up -d --build --wait api security-monitor
+```
+
+La API reenvía eventos JSON saneados por UDP en una red interna dedicada. El monitor recibe `mail_settings`, `security_alert_settings` y `host_security_event_key`; no se conecta a PostgreSQL ni monta el socket de Docker. El canal adicional del host escucha UDP 5515 dentro del contenedor y publica el puerto solo en `127.0.0.1:5515/udp`; verifica cada mensaje con HMAC-SHA256 antes de aceptar el evento. El correo incluye código de regla, estado, severidad, hora, ventana y SHA de release.
+
+El productor root-only ya existe en `scripts/security_egress_observer.py`; la unidad candidata está en `deploy/systemd/grumphya-egress-observer.service`. No se instala con Compose ni se ha iniciado en Linux. Consulta P1-09 en [el estado de implementación](security-incident-detection-implementation-status.md#p1-09--metadatos-de-egress) antes de activar esta ruta: la allowlist y los umbrales deben provenir de observaciones del host, y todavía falta validarla en Linux representativo. El fichero de política tiene la estructura de `.secrets/egress_observer_policy.example`: lista de proyectos Compose observados, destinos exactos proyecto/servicio/IP/puerto, umbral positivo en bytes por servicio y ventana de 10 a 60 segundos. El límite de 60 s mantiene los heartbeats dentro del timeout de 120 s del monitor, con margen para su ciclo de comprobación de 30 s. La plantilla vacía se rechaza intencionadamente; no se debe iniciar el servicio hasta que los proyectos, destinos y límites estén medidos y revisados.
+
+Para preparar esa allowlist sin arrancar el servicio de alertas, usa una política temporal root-only que contenga los proyectos medidos, `allowlistedDestinations: []`, `highVolumeBytesByService: {}` y un intervalo entre 10 y 60 segundos. Comprueba primero los nombres de proyecto con `docker ps --filter label=com.docker.compose.project --format '{{.Label "com.docker.compose.project"}}' | sort -u`; selecciona los proyectos de Grumphya y del sitio de Desarrollo Seguro incluidos en el alcance de la auditoría, usando cada nombre exacto y manteniendo sus servicios separados. No incluyas otros proyectos del host. Con la política temporal en un archivo propiedad de `root:root` y modo `0600`, ejecuta varias muestras en una sesión administrativa controlada:
+
+```sh
+python3 /opt/grumphya/scripts/security_egress_observer.py \
+  --policy /etc/grumphya/security-egress-baseline-policy.json \
+  --baseline-only --samples 6
+```
+
+El modo de línea base exige root, lee el mismo inventario acotado de etiquetas e IP de contenedor y `/proc/net/nf_conntrack`, pero no necesita la clave HMAC, no envía UDP, no escribe ficheros y no crea alertas. Solo imprime JSON agregado con el intervalo configurado, proyecto/servicio, IP/puerto destino, observaciones de flujos activos y el pico de bytes por intervalo agregado por servicio. La primera muestra solo establece contadores; no contribuye bytes al pico. Junto al pico indica cuántas muestras posteriores tuvieron contadores completos; si cualquier flujo correlacionado de una muestra carece de contador, ningún perfil de servicio de esa muestra se presenta como completo, igual que en el detector activo. No muestra IP origen, IDs de contenedor, claves de flujo, contadores por destino, payloads, dominios ni datos de aplicación. Las observaciones son recuentos de flujos activos muestreados, no conexiones nuevas. Muestrea con el intervalo configurado entre comienzos de muestra, limita los intervalos configurados acumulados a una hora y la salida a 10.000 destinos únicos y 2.048 servicios. Repite en actividad representativa y revisa manualmente cada destino y pico antes de copiar los datos necesarios a la política final. Trata la salida como metadato operativo restringido: no la adjuntes a tickets ni la guardes en logs. Los resultados no prueban que se hayan observado todos los destinos, especialmente conexiones cortas o tráfico infrecuente.
+
+La instalación futura requiere una tarea de activación separada: confirmar que el host dispone de Python 3.10 o posterior, Docker CLI y systemd; revisar la versión del productor; verificar que el kernel expone `/proc/net/nf_conntrack`; preparar `/etc/grumphya/security-egress-policy.json` y `/etc/grumphya/host_security_event_key` como archivos regulares (sin enlaces simbólicos), con propietario `root:root` y permisos `0600`. La clave HMAC debe ser Base64URL canónica de 32 bytes (43 caracteres), con como máximo un LF o CRLF final; el productor rechaza archivos de clave mayores de 45 bytes. Instalar el script en `/opt/grumphya/scripts/` y la unidad en `/etc/systemd/system/`; validar la unidad con `systemd-analyze verify`; y coordinar el arranque del perfil `security-alerts` con `systemctl enable --now grumphya-egress-observer.service`. El productor lista los IDs activos con `docker ps` y pide con `docker inspect` solo las etiquetas de proyecto/servicio Compose y direcciones de red; las IP de todos los contenedores se usan únicamente para descartar flujos este-oeste, mientras solo los proyectos indicados por la política pueden ser origen de alertas. No lee variables de entorno ni montajes. El socket Docker equivale a acceso root y por eso el proceso, la unidad y ambos ficheros deben seguir bajo control de root. Si conntrack no está disponible, el servicio falla cerrado y no se deben cambiar sysctls ni reglas de firewall como parte de esta activación. El observer envía heartbeat cada muestreo; si desaparece, el monitor emite `EGRESS_OBSERVER_MISSING`. No se ha ejecutado aquí ningún comando de instalación o arranque.
+
+Antes de habilitar el servicio, la tarea operativa debe registrar SHA probado, versión de Python/Docker/systemd, resultado de `systemd-analyze verify`, estado de conntrack, salud de los servicios, espacio libre y destinatario autorizado. Arranca el monitor y, antes de iniciar el observador, envía una única alerta sintética HMAC de host desde `/opt/grumphya`; confirma `EGRESS_NEW_DESTINATION` en el buzón autorizado. No envíes el canario si ya hay una alerta de egress activa, porque la deduplicación puede suprimir el correo. Si el canario falla, no inicies el observador.
+
+```sh
+cd /opt/grumphya
+PYTHONPATH=/opt/grumphya/scripts python3 - <<'PY'
+from pathlib import Path
+from security_egress_observer import emit_event, read_secret_key
+
+key = read_secret_key(Path('/etc/grumphya/host_security_event_key'))
+emit_event('egress_unexpected_destination', key, '127.0.0.1', 5515)
+PY
+```
+
+Después de recibir el correo, inicia el observador. Comprueba que `systemctl is-active grumphya-egress-observer.service` responde `active`, que el monitor permanece `running` con `docker compose --project-name grumphya --profile security-alerts --env-file .env.production -f compose.production.yaml ps security-monitor`, y que `journalctl -u grumphya-egress-observer.service --since=-3min --no-pager` no contiene `Egress observer sample failed`. Espera 150 segundos desde el inicio del observador y confirma que no llegó `EGRESS_OBSERVER_MISSING`; ese plazo supera el timeout de 120 segundos más un ciclo de comprobación de 30 segundos. Si falta alguno de esos criterios, no consideres activo el monitoreo egress. Si hay que revertir durante una ventana aprobada, este orden detiene primero las notificaciones y requiere Compose v2:
+
+```sh
+cd /opt/grumphya
+docker compose --project-name grumphya --profile security-alerts --env-file .env.production -f compose.production.yaml stop security-monitor
+systemctl disable --now grumphya-egress-observer.service
+sed -i '/^SECURITY_EVENT_MONITOR_HOST=/d' .env.production
+unset SECURITY_EVENT_MONITOR_HOST
+docker compose --project-name grumphya --profile security-alerts --env-file .env.production -f compose.production.yaml up -d --no-deps --force-recreate api
+docker compose --project-name grumphya --profile security-alerts --env-file .env.production -f compose.production.yaml rm -f security-monitor
+```
+
+El intervalo de rollback deja el monitoreo externo apagado; confirma `/api/health` y documenta SHA, resultado y causa sin copiar destinos a registros. No cambies firewall ni sysctls como rollback. Conserva la unidad y la política root-only hasta que se decida su retirada.
 
 Los `.example` son plantillas vacías versionadas. Los archivos reales bajo `.secrets/` y `.env.production` están ignorados por Git. Verifica DNS antes de arrancar: el registro A (y AAAA si existe) debe apuntar al VPS; un AAAA incorrecto puede impedir el desafío ACME.
 
@@ -320,7 +373,7 @@ La migración `034_illuminado_price_retroactive.sql` es una excepción de datos 
 
 `/usr/local/sbin/grumphya-deploy` es root-owned. Desde la versión 2, el preflight comprueba su versión antes de transferir el bundle y cada despliegue validado instala atómicamente el helper incluido en esa misma release, antes de arrancar sus servicios. Así el helper se mantiene alineado con el código revisado en los despliegues normales. El usuario `grumphya-deploy` sigue sin shell interactiva y no puede instalar código root por su cuenta.
 
-La versión 3 incorpora los sitios opcionales de Caddy desde una ruta estable y la red externa `development-security-ingress`. La versión 4 añade la validación optativa de la atestación firmada de release cuando `AUDIT_ENABLED=true`. Antes de publicar la primera release que requiera cada capacidad, instala manualmente el helper nuevo y prepara los archivos de integración según [Caddy compartido con Desarrollo Seguro](shared-caddy-integration.md). El preflight bloqueará esa release mientras el helper activo sea anterior a la versión requerida.
+La versión 3 incorpora los sitios opcionales de Caddy desde una ruta estable y la red externa `development-security-ingress`. La versión 4 añade la validación optativa de la atestación firmada de release cuando `AUDIT_ENABLED=true`. La versión 7 requiere el archivo `security_alert_settings`; el perfil `security-alerts` sigue apagado salvo activación explícita. Antes de publicar la primera release que requiera cada capacidad, instala manualmente el helper nuevo y prepara los archivos de integración según [Caddy compartido con Desarrollo Seguro](shared-caddy-integration.md). El preflight bloqueará esa release mientras el helper activo sea anterior a la versión requerida.
 
 Si Actions informa que el helper está desactualizado o no puede consultarlo, ese es un bloqueo de recuperación del host: hace falta acceso administrativo root por SSH o por la consola remota del proveedor para instalar la versión revisada una vez. No vuelvas a transferir el bundle ni cambies la migración para esquivar el detector. Desde un checkout confiable que esté en el commit revisado deseado, ejecuta como root:
 
@@ -334,7 +387,7 @@ install -o root -g root -m 0755 docker/vps-deploy.sh /usr/local/sbin/grumphya-de
 /usr/local/sbin/grumphya-deploy helper-version
 ```
 
-El último comando debe mostrar `4` para releases actuales; para recuperar releases históricas que exigían una versión anterior, consulta el commit correspondiente. Las excepciones a la detección de SQL destructivo son específicas y comparan nombre, marcador y SQL normalizado exacto: `034_illuminado_price_retroactive.sql` permite solo las dos actualizaciones de precio previstas; `036_redact_application_error_context.sql` permite poner a `NULL` únicamente los contextos históricos de errores. La release anterior trata un contexto `NULL` como ausente, así que el rollback de aplicación sigue siendo compatible mientras se purgan esos datos sensibles. Las pruebas del helper rechazan cualquier SQL destructivo adicional dentro de estas migraciones. No relajes el detector general. Una vez recuperada la versión requerida, las siguientes releases actualizan el helper dentro del flujo normal.
+El último comando debe mostrar la versión requerida por la release (actualmente `7` en este checkout); para recuperar releases históricas que exigían una versión anterior, consulta el commit correspondiente. Las excepciones a la detección de SQL destructivo son específicas y comparan nombre, marcador y SQL normalizado exacto: `034_illuminado_price_retroactive.sql` permite solo las dos actualizaciones de precio previstas; `036_redact_application_error_context.sql` permite poner a `NULL` únicamente los contextos históricos de errores. La release anterior trata un contexto `NULL` como ausente, así que el rollback de aplicación sigue siendo compatible mientras se purgan esos datos sensibles. Las pruebas del helper rechazan cualquier SQL destructivo adicional dentro de estas migraciones. No relajes el detector general. Una vez recuperada la versión requerida, las siguientes releases actualizan el helper dentro del flujo normal.
 
 ### Errores y recuperación
 
@@ -381,6 +434,10 @@ No uses `docker compose down -v` en producción, ni como actualización ni como 
 ## Copias y restauración
 
 Guarda copias cifradas fuera del VPS y prueba la restauración periódicamente. Crea un directorio privado de respaldo fuera del repositorio. Detén primero el proxy y la API para que la base y el volumen de avatares correspondan al mismo momento. El helper de PostgreSQL lee los nombres de base y usuario desde el secreto montado; las tuberías cifran los datos directamente sin crear dumps SQL ni tar en claro:
+
+La inspección de solo lectura del VPS del 2026-11-29 encontró además una tarea cron semanal que crea archivos locales `.cms` cifrados en `/var/backups/grumphya`. Ese mecanismo no aparece en los comandos de esta sección: no se verificaron copias externas ni una restauración desde esos archivos, y el directorio local no sustituye a una copia fuera del VPS. El formato `.cms` no es intercambiable con los archivos `.gpg` de abajo; no uses estos comandos de restauración con `.cms` sin un procedimiento correspondiente probado.
+
+Esa inspección encontró `/var/log/grumphya-backup.log` con modo `0644 root:root`, legible por todos los usuarios locales y sin regla de rotación específica. En una tarea operativa separada, restringe el archivo a `0600 root:root` y configura rotación acotada; antes de aplicarla, revisa el script para confirmar cómo abre el archivo y valida la regla con `logrotate --debug`. No se ha cambiado el permiso del VPS como parte de este plan.
 
 ```sh
 umask 077

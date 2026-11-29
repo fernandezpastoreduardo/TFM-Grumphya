@@ -122,11 +122,23 @@ const MIGRATIONS = [
   ),
   defineMigration("041_audit_writer_upsert", "041_audit_writer_upsert.sql"),
   defineMigration("042_audit_evidence_shape", "042_audit_evidence_shape.sql"),
+  defineMigration(
+    "043_database_security_event_notifications",
+    "043_database_security_event_notifications.sql",
+  ),
 ] as const;
 
 export async function runMigrations(pool: Pool): Promise<void> {
   const client = await pool.connect();
   try {
+    const registry = await client.query(
+      "SELECT to_regclass('public.schema_migrations') AS registry",
+    );
+    const isProductionRuntime =
+      process.env.NODE_ENV === "production" &&
+      process.env.MIGRATIONS_USE_BOOTSTRAP !== "true";
+    if (registry.rows[0]?.registry && isProductionRuntime) return;
+
     await client.query("BEGIN");
     await client.query("SELECT pg_advisory_xact_lock(728194031)");
     await client.query(

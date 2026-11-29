@@ -13,6 +13,12 @@ import {
   ACCESS_TOKEN_SESSION_LOOKUP,
   hashAccessToken,
 } from "../infrastructure/auth/access-token-session.lookup";
+import { requestCorrelationMiddleware } from "../infrastructure/security-events/request-correlation.middleware";
+import { createSecurityResponseEventsMiddleware } from "../infrastructure/security-events/security-response-events.middleware";
+import {
+  parseSecurityEvent,
+  type SecurityEvent,
+} from "../infrastructure/security-events/security-event";
 import { createSecurityMiddleware } from "../security/security.middleware";
 import {
   CONTACT_MESSAGE_MAILER,
@@ -25,6 +31,7 @@ const USER_ID = "00000000-0000-4000-8000-000000000001";
 const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002";
 const REQUEST_KEY = "10000000-0000-4000-8000-000000000001";
 const MESSAGE_ID = "20000000-0000-4000-8000-000000000001";
+const OTHER_MESSAGE_ID = "20000000-0000-4000-8000-000000000002";
 const ACCESS_SECRET = "contact-message-http-test-secret-at-least-32-bytes";
 const repository = {
   createForUser: vi.fn(),
@@ -36,6 +43,7 @@ const repository = {
 };
 const mailer = { sendConfirmation: vi.fn() };
 let activeTokenHash: string | null = null;
+let securityEvents: SecurityEvent[] = [];
 
 class SubmitContactMessageHttpTestModule {}
 Module({
@@ -83,6 +91,7 @@ describe("submit contact message HTTP flow", () => {
       .mockResolvedValue(undefined);
     repository.markConfirmationFailed.mockReset().mockResolvedValue(true);
     mailer.sendConfirmation.mockReset().mockResolvedValue("sent");
+    securityEvents = [];
     accessToken = issueAccessToken(USER_ID).token;
     activeTokenHash = hashAccessToken(accessToken);
     app = await NestFactory.create<NestExpressApplication>(
@@ -90,6 +99,14 @@ describe("submit contact message HTTP flow", () => {
       { logger: false },
     );
     app.setGlobalPrefix("api");
+    app.use(requestCorrelationMiddleware);
+    app.use(
+      createSecurityResponseEventsMiddleware((input) => {
+        const event = parseSecurityEvent(input);
+        securityEvents.push(event);
+        return event;
+      }),
+    );
     app.use(createSecurityMiddleware());
     await app.listen(0, "127.0.0.1");
     const address = app.getHttpServer().address();
@@ -212,6 +229,40 @@ describe("submit contact message HTTP flow", () => {
 
     expect(response.status).toBe(403);
     expect(repository.createForUser).not.toHaveBeenCalled();
+  });
+
+  it("hides another account's message and records only a normalized denial", async () => {
+    repository.getForUser.mockResolvedValue(null);
+    const response = await fetch(
+      `${apiOrigin}/contact-messages/${OTHER_MESSAGE_ID}/confirmation/retry`,
+      {
+        method: "POST",
+        headers: {
+          Origin: WEB_ORIGIN,
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({}),
+      },
+    );
+
+    expect(response.status).toBe(404);
+    expect(repository.getForUser).toHaveBeenCalledWith(
+      USER_ID,
+      OTHER_MESSAGE_ID,
+    );
+    expect(repository.claimConfirmation).not.toHaveBeenCalled();
+    expect(mailer.sendConfirmation).not.toHaveBeenCalled();
+    expect(securityEvents).toContainEqual(
+      expect.objectContaining({
+        type: "authorization_denied",
+        route: "/api/contact-messages/{messageId}/confirmation/retry",
+        actorClass: "account",
+        result: "failure",
+        statusCode: 404,
+      }),
+    );
+    expect(JSON.stringify(securityEvents)).not.toContain(OTHER_MESSAGE_ID);
   });
 
   async function post(

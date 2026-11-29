@@ -2,12 +2,22 @@ import "reflect-metadata";
 import { readFileSync } from "node:fs";
 import { NestExpressApplication } from "@nestjs/platform-express";
 import { NestFactory } from "@nestjs/core";
+import { Client } from "pg";
 import { AppModule } from "./app.module";
 import { createSecurityMiddleware } from "./security/security.middleware";
 import { AbuseProtection } from "./security/abuse-protection.service";
 import { assertAuditRuntimeConfiguration } from "./audit/audit-technical-auth";
+import { requestCorrelationMiddleware } from "./infrastructure/security-events/request-correlation.middleware";
+import { createSecurityResponseEventsMiddleware } from "./infrastructure/security-events/security-response-events.middleware";
+import { createSecurityPipelineHeartbeat } from "./infrastructure/security-events/security-pipeline-heartbeat";
+import { createDatabaseSecurityEventListener } from "./infrastructure/security-events/database-security-event-listener";
+import { emitSecurityEvent } from "./infrastructure/security-events/security-event";
+import { resolvePostgresPoolConfig } from "./infrastructure/database/postgres-pool";
 
 const ACCESS_TOKEN_SECRET_MIN_BYTES = 32;
+const SECURITY_PIPELINE_HEARTBEAT_INTERVAL_MS = 30_000;
+const DATABASE_SECURITY_LISTENER_FAILURE =
+  "DATABASE_SECURITY_EVENT_LISTENER_UNAVAILABLE\n";
 
 async function bootstrap() {
   const isProduction = process.env.NODE_ENV === "production";
@@ -69,6 +79,8 @@ async function bootstrap() {
     maxAge: 600,
     credentials: true,
   });
+  app.use(requestCorrelationMiddleware);
+  app.use(createSecurityResponseEventsMiddleware());
   app.useBodyParser("json", {
     limit: "8kb",
     type: [
@@ -87,10 +99,39 @@ async function bootstrap() {
     process.env.API_HOST ??
     (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
   await app.listen(port, host);
+  const databaseSecurityListener = createDatabaseSecurityEventListener({
+    clientFactory: () => new Client(resolvePostgresPoolConfig(process.env)),
+    emit: emitSecurityEvent,
+    reportFailure: reportDatabaseSecurityListenerFailure,
+  });
+  void databaseSecurityListener.start();
+  const emitPipelineHeartbeat = createSecurityPipelineHeartbeat();
+  emitPipelineHeartbeat();
+  const heartbeatTimer = setInterval(
+    emitPipelineHeartbeat,
+    SECURITY_PIPELINE_HEARTBEAT_INTERVAL_MS,
+  );
+  heartbeatTimer.unref();
+  process.once("SIGTERM", () => {
+    clearInterval(heartbeatTimer);
+    void databaseSecurityListener.stop();
+  });
+  process.once("SIGINT", () => {
+    clearInterval(heartbeatTimer);
+    void databaseSecurityListener.stop();
+  });
   const protocol = isProduction ? "https" : "http";
   console.log(
     `Grumphya API listening on ${protocol}://${host}:${port}/api/health`,
   );
+}
+
+function reportDatabaseSecurityListenerFailure(): void {
+  try {
+    process.stderr.write(DATABASE_SECURITY_LISTENER_FAILURE);
+  } catch {
+    // The listener has no safe secondary reporting path.
+  }
 }
 
 function readRequiredTlsFile(environmentName: string): Buffer {

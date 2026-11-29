@@ -21,6 +21,8 @@ const PUBLIC_CERTIFICATION_SMOKE_PATH = "scripts/smoke-public-certification.sh";
 const VPS_DEPLOY_HELPER_PATH = "docker/vps-deploy.sh";
 const INTERNAL_TLS_SCRIPT_PATH = "scripts/generate-internal-tls.sh";
 const POSTGRES_HBA_PATH = "docker/postgres-pg_hba.conf";
+const EGRESS_OBSERVER_UNIT_PATH =
+  "deploy/systemd/grumphya-egress-observer.service";
 const MIGRATIONS_DIRECTORY = "apps/api/migrations";
 const TYPESCRIPT_7_IGNORE = 'versions: [">=7.0.0"]';
 const POLICY_TEST_COMMAND = "node scripts/test-container-security-policy.mjs";
@@ -51,6 +53,7 @@ const [
   internalTlsScript,
   postgresHba,
   vpsDeployHelper,
+  egressObserverUnit,
 ] = await Promise.all([
   readFile(DEPENDABOT_PATH, "utf8"),
   readFile(CADDY_DOCKERFILE_PATH, "utf8"),
@@ -70,6 +73,7 @@ const [
   readFile(INTERNAL_TLS_SCRIPT_PATH, "utf8"),
   readFile(POSTGRES_HBA_PATH, "utf8"),
   readFile(VPS_DEPLOY_HELPER_PATH, "utf8"),
+  readFile(EGRESS_OBSERVER_UNIT_PATH, "utf8"),
 ]);
 
 function readLocationBlock(configuration, location) {
@@ -313,12 +317,15 @@ assert.doesNotMatch(
   additionalSitesCompose,
   /development-security-edge|^  (api|db|web):/m,
 );
-assert.match(vpsDeployHelper, /readonly HELPER_VERSION=6/);
+assert.match(vpsDeployHelper, /readonly HELPER_VERSION=7/);
 assert.match(
   vpsDeployHelper,
   /docker network inspect --format '\{\{\.Internal\}\}'/,
 );
-assert.match(workflow, /if \[\[ ! "\$helper_version" =~ \^\(4\|5\|6\)\$ \]\]/);
+assert.match(
+  workflow,
+  /if \[\[ ! "\$helper_version" =~ \^\(4\|5\|6\|7\)\$ \]\]/,
+);
 assert.match(
   caddyfile,
   /Strict-Transport-Security "max-age=31536000; includeSubDomains"/,
@@ -344,6 +351,31 @@ assert.ok(
   "CI preflight must test the local CI wrapper before dependency installation",
 );
 assert.match(
+  productionComposeSmoke,
+  /assert_container_log_policy[\s\S]*?max-size.*20m[\s\S]*?max-file.*5/,
+  "isolated Compose smoke must inspect effective per-container log rotation settings",
+);
+assert.match(
+  productionComposeSmoke,
+  /LOG_ROTATION_CANARY[\s\S]*?docker logs[\s\S]*?ROTATION_MAX_BYTES/,
+  "isolated Compose smoke must confirm Docker logs remain readable after log rotation",
+);
+assert.match(
+  productionComposeSmoke,
+  /ACCESS_LOG_QUERY_CANARY[\s\S]*?ACCESS_LOG_COOKIE_CANARY[\s\S]*?ACCESS_LOG_IDEA_CANARY[\s\S]*?docker logs[\s\S]*?assert\.ok\(!logs\.includes/,
+  "isolated web smoke must verify request query, cookie and idea canaries do not reach Nginx logs",
+);
+assert.match(
+  productionComposeSmoke,
+  /SECURITY_EVENT_QUERY_CANARY[\s\S]*?SECURITY_EVENT_TOKEN_CANARY[\s\S]*?SECURITY_EVENT_REQUEST_ID_CANARY[\s\S]*?credential_rejected[\s\S]*?assert\.match\(eventLine/,
+  "isolated API smoke must verify a safe auth event while excluding request canaries",
+);
+assert.match(
+  productionComposeSmoke,
+  /POSTGRES_UNKNOWN_APPLICATION="synthetic-unexpected-app"[\s\S]*?database_unexpected_session[\s\S]*?database_privilege_change[\s\S]*?POSTGRES_ERROR_QUERY_CANARY[\s\S]*?POSTGRES_BAD_PASSWORD_CANARY[\s\S]*?grumphya-migrate[\s\S]*?grumphya_runtime@grumphya_ci app=\\\[unknown\\\][\s\S]*?application_name=grumphya-api[\s\S]*?assert\.ok\(!logs\.includes\(sqlCanary\)/,
+  "isolated database smoke must verify known and unexpected connection identities without failed SQL or passwords",
+);
+assert.match(
   compose,
   /proxy:[\s\S]*?image:\s*\$\{PROXY_IMAGE:-grumphya-proxy:production\}/,
   "the production proxy fallback must select the hardened Caddy image",
@@ -352,6 +384,98 @@ assert.match(
   compose,
   /proxy:[\s\S]*?build:[\s\S]*?dockerfile:\s*docker\/Caddy\.Dockerfile/,
   "manual Compose builds must also use the hardened Caddy Dockerfile",
+);
+assert.match(
+  compose,
+  /^x-grumphya-container-logging: &grumphya-container-logging\n  driver: local\n  options:\n    max-size: "20m"\n    max-file: "5"/m,
+  "Grumphya must define an explicit bounded local container log policy",
+);
+assert.match(
+  compose,
+  /log_connections=on[\s\S]*?log_disconnections=on[\s\S]*?log_line_prefix=%m \[%p\] %c %u@%d app=%a client=%r[\s\S]*?log_statement=none[\s\S]*?log_min_error_statement=panic[\s\S]*?log_parameter_max_length_on_error=0/,
+  "PostgreSQL must log connection metadata without query or failed-query text",
+);
+for (const [serviceName, appName] of [
+  ["api", "grumphya-api"],
+  ["migrate", "grumphya-migrate"],
+  ["audit-writer", "grumphya-audit-writer"],
+  ["admin-provision", "grumphya-admin-provision"],
+]) {
+  assert.match(
+    compose,
+    new RegExp(
+      `^  ${serviceName}:[\\s\\S]*?PGAPPNAME: ${appName}(?:\\n|$)`,
+      "m",
+    ),
+    `${serviceName} must use a fixed PostgreSQL application name`,
+  );
+}
+
+for (const serviceName of ["db", "api", "web", "proxy"]) {
+  const service = compose.match(
+    new RegExp(
+      `^  ${serviceName}:\\n([\\s\\S]*?)(?=^  [a-z-]+:|^networks:)`,
+      "m",
+    ),
+  )?.[1];
+  assert.ok(service, `production service must exist: ${serviceName}`);
+  assert.match(
+    service,
+    /logging:\s*\*grumphya-container-logging/,
+    `${serviceName} container logs must have an explicit bounded local rotation policy`,
+  );
+}
+
+const securityMonitorService = compose.match(
+  /^  security-monitor:\n([\s\S]*?)(?=^  [a-z-]+:|^networks:)/m,
+)?.[1];
+assert.ok(
+  securityMonitorService,
+  "the isolated security monitor service must exist",
+);
+assert.match(securityMonitorService, /profiles:\s*\["security-alerts"\]/);
+assert.match(securityMonitorService, /user:\s*node/);
+assert.match(securityMonitorService, /networks:\s*\[security-events, egress\]/);
+assert.match(
+  securityMonitorService,
+  /secrets:[\s\S]*?mail_settings[\s\S]*?security_alert_settings/,
+);
+assert.match(
+  securityMonitorService,
+  /host_security_event_key[\s\S]*?SECURITY_HOST_EVENT_HMAC_KEY_FILE: \/run\/secrets\/host_security_event_key/,
+  "the host event HMAC key must be mounted only in the security monitor",
+);
+assert.match(
+  securityMonitorService,
+  /"\$\{SECURITY_HOST_EVENT_PUBLISHED_BINDING:-127\.0\.0\.1:5515:5515\/udp\}"/,
+  "the authenticated host event port must bind to loopback by default",
+);
+assert.doesNotMatch(
+  securityMonitorService,
+  /grumphya_env|database_settings|postgres_admin_settings|openai_settings|openai_key|audit_release_signing_key|internal_tls_ca|api_tls|backend|volumes:/,
+  "the security monitor must not receive API secrets, database access, or Docker mounts",
+);
+assert.match(egressObserverUnit, /^User=root$/mu);
+assert.match(egressObserverUnit, /NoNewPrivileges=true/u);
+assert.match(egressObserverUnit, /PrivateTmp=true/u);
+assert.match(egressObserverUnit, /ProtectSystem=strict/u);
+assert.match(
+  egressObserverUnit,
+  /ExecStart=\/usr\/bin\/python3 \/opt\/grumphya\/scripts\/security_egress_observer\.py/u,
+);
+assert.doesNotMatch(
+  egressObserverUnit,
+  /\/run\/secrets|openai_key|database_settings|mail_settings/u,
+);
+assert.match(
+  compose,
+  /security-events:\n    internal:\s*true/m,
+  "the API-to-monitor event network must be internal",
+);
+assert.match(
+  compose,
+  /SECURITY_EVENT_MONITOR_PORT:\s*"5514"/,
+  "the API and monitor must agree on the UDP event port",
 );
 
 const webServiceStart = compose.indexOf("\n  web:");
@@ -366,6 +490,11 @@ assert.match(
   webHealthcheck,
   /start_period:\s*30s/,
   "the web healthcheck must allow a cold-start grace period",
+);
+assert.match(
+  nginxSpa,
+  /server\s*\{[\s\S]*?access_log\s+off\s*;[\s\S]*?location\s*=/,
+  "Nginx must disable unnecessary web access logs before its route blocks",
 );
 assert.match(
   webHealthcheck,
@@ -591,7 +720,12 @@ assert.doesNotMatch(
 assert.match(
   productionComposeSmoke,
   /assert_proxy_ports[\s\S]*?const expected = \{[\s\S]*?"80\/tcp"[\s\S]*?"443\/tcp"[\s\S]*?"443\/udp"[\s\S]*?assert\.deepEqual\(publishedPorts, Object\.keys\(expected\)\.sort\(\)\)/,
-  "the proxy must be the only published service and expose only HTTP/HTTPS",
+  "the public proxy must expose only HTTP/HTTPS",
+);
+assert.match(
+  productionComposeSmoke,
+  /assert\.deepEqual\(ports\["5515\/udp"\],\s*\[\s*\{ HostIp: "127\.0\.0\.1", HostPort: expectedHostPort \},?\s*\]\)/,
+  "the host alert input must be published only on loopback",
 );
 assert.match(
   productionComposeSmoke,

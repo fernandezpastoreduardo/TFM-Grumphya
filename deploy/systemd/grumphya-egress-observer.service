@@ -1,0 +1,37 @@
+[Unit]
+Description=Grumphya privacy-preserving egress metadata observer
+Documentation=file:/opt/grumphya/doc/production.md
+After=docker.service
+Requires=docker.service
+ConditionPathExists=/etc/grumphya/security-egress-policy.json
+ConditionPathExists=/etc/grumphya/host_security_event_key
+StartLimitIntervalSec=300
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=root
+Group=root
+UMask=0077
+ExecStart=/usr/bin/python3 /opt/grumphya/scripts/security_egress_observer.py --policy /etc/grumphya/security-egress-policy.json --key /etc/grumphya/host_security_event_key
+Restart=on-failure
+RestartSec=10s
+TimeoutStopSec=10s
+StandardOutput=journal
+StandardError=journal
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+SystemCallArchitectures=native
+
+[Install]
+WantedBy=multi-user.target

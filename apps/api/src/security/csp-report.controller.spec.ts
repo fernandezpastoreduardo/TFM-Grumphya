@@ -1,5 +1,5 @@
 import "reflect-metadata";
-import { Module, Logger } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import {
@@ -15,44 +15,18 @@ import {
   CspReportController,
   cspReportInternals,
 } from "./csp-report.controller";
+import { requestCorrelationMiddleware } from "../infrastructure/security-events/request-correlation.middleware";
 
 const WEB_ORIGIN = "https://grumphya.com";
+const CLIENT_REQUEST_ID = "synthetic-csp-client-request-id";
+const PRIVATE_CSP_QUERY = "synthetic-csp-query-canary";
+const EXTERNAL_IP = "203.0.113.77";
+const LARGE_REPORT_BATCH_COUNT = 55;
+const REQUEST_ID_PATTERN =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-describe("CSP report sanitization", () => {
-  afterEach(() => {
-    vi.unstubAllEnvs();
-  });
-
-  it("removes query strings and fragments from same-origin URLs", () => {
-    vi.stubEnv("WEB_ORIGIN", WEB_ORIGIN);
-
-    expect(
-      cspReportInternals.sanitizeCspReport({
-        "document-uri": `${WEB_ORIGIN}/idea?private=value#result`,
-        "blocked-uri": "https://tracker.example/pixel?id=private",
-        "effective-directive": "img-src",
-      }),
-    ).toEqual({
-      document: "/idea",
-      blocked: "https://tracker.example/",
-      source: undefined,
-      directive: "img-src",
-      disposition: undefined,
-      line: undefined,
-      status: undefined,
-    });
-  });
-
-  it("discards data payloads and accepts modern CSP report batches", () => {
-    vi.stubEnv("WEB_ORIGIN", WEB_ORIGIN);
-
-    expect(
-      cspReportInternals.sanitizeCspReport({
-        "document-uri": "https://grumphya.com/",
-        "blocked-uri": "data:text/html,private-content",
-        "effective-directive": "img-src",
-      })?.blocked,
-    ).toBe("data:");
+describe("CSP report recognition", () => {
+  it("accepts legacy and modern CSP report shapes without retaining values", () => {
     expect(
       cspReportInternals.extractReports([
         {
@@ -73,16 +47,16 @@ describe("CSP report sanitization", () => {
       },
     ]);
     expect(
-      cspReportInternals.sanitizeCspReport({
+      cspReportInternals.isCspReport({
         effectiveDirective: "script-src",
         documentURL: `${WEB_ORIGIN}/login?token=private`,
         blockedURL: "https://tracker.example/pixel?id=private",
       }),
-    ).toMatchObject({
-      document: "/login",
-      blocked: "https://tracker.example/",
-      directive: "script-src",
-    });
+    ).toBe(true);
+    expect(cspReportInternals.isCspReport({ "blocked-uri": "inline" })).toBe(
+      true,
+    );
+    expect(cspReportInternals.isCspReport({ unexpected: true })).toBe(false);
   });
 
   it("accepts legacy reports and ignores malformed payloads", () => {
@@ -111,6 +85,7 @@ describe("POST /api/csp-reports", () => {
       { logger: false },
     );
     app.setGlobalPrefix("api");
+    app.use(requestCorrelationMiddleware);
     app.useBodyParser("json", {
       limit: "8kb",
       type: [
@@ -136,18 +111,25 @@ describe("POST /api/csp-reports", () => {
     await app?.close();
   });
 
-  it("accepts legacy and modern report formats without logging URL queries", async () => {
+  it("accepts report formats and logs only a generic correlated event", async () => {
     vi.stubEnv("WEB_ORIGIN", WEB_ORIGIN);
-    const warn = vi
-      .spyOn(Logger.prototype, "warn")
-      .mockImplementation(() => {});
+    const emittedLines: string[] = [];
+    const stdoutWrite = vi
+      .spyOn(process.stdout, "write")
+      .mockImplementation((chunk) => {
+        emittedLines.push(String(chunk));
+        return true;
+      });
 
     const legacyResponse = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/csp-report" },
+      headers: {
+        "Content-Type": "application/csp-report",
+        "x-request-id": CLIENT_REQUEST_ID,
+      },
       body: JSON.stringify({
         "csp-report": {
-          "document-uri": `${WEB_ORIGIN}/login?token=private`,
+          "document-uri": `${WEB_ORIGIN}/login?token=${PRIVATE_CSP_QUERY}`,
           "blocked-uri": "inline",
           "violated-directive": "script-src",
         },
@@ -155,43 +137,60 @@ describe("POST /api/csp-reports", () => {
     });
     const modernResponse = await fetch(endpoint, {
       method: "POST",
-      headers: { "Content-Type": "application/reports+json" },
+      headers: {
+        "Content-Type": "application/reports+json",
+        "x-request-id": CLIENT_REQUEST_ID,
+      },
       body: JSON.stringify([
         {
           type: "csp-violation",
           body: {
-            documentURL: `${WEB_ORIGIN}/perfil?token=private`,
-            blockedURL: "https://tracker.example/collect?secret=private",
+            documentURL: `${WEB_ORIGIN}/perfil?token=${PRIVATE_CSP_QUERY}`,
+            blockedURL: `https://${EXTERNAL_IP}/collect?secret=${PRIVATE_CSP_QUERY}`,
             effectiveDirective: "connect-src",
+            disposition: `synthetic-free-text-${PRIVATE_CSP_QUERY}`,
           },
         },
       ]),
     });
+    const largeBatchResponse = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/reports+json" },
+      body: JSON.stringify(
+        Array.from({ length: LARGE_REPORT_BATCH_COUNT }, () => ({
+          type: "csp-violation",
+          body: { effectiveDirective: "img-src" },
+        })),
+      ),
+    });
 
     expect(legacyResponse.status).toBe(204);
     expect(modernResponse.status).toBe(204);
-    expect(warn).toHaveBeenCalledTimes(2);
-    expect(warn.mock.calls.map(([message]) => message)).toEqual([
-      JSON.stringify({
-        event: "csp_violation",
-        document: "/login",
-        blocked: "inline",
-        source: undefined,
-        directive: "script-src",
-        disposition: undefined,
-        line: undefined,
-        status: undefined,
-      }),
-      JSON.stringify({
-        event: "csp_violation",
-        document: "/perfil",
-        blocked: "https://tracker.example/",
-        source: undefined,
-        directive: "connect-src",
-        disposition: undefined,
-        line: undefined,
-        status: undefined,
-      }),
-    ]);
+    expect(largeBatchResponse.status).toBe(204);
+    expect(stdoutWrite).toHaveBeenCalledTimes(3);
+    const serializedEvents = emittedLines.join("");
+    const events: unknown[] = emittedLines.map((line) => JSON.parse(line));
+    expect(events).toHaveLength(3);
+    for (const event of events.slice(0, 2)) {
+      expect(event).toMatchObject({
+        type: "csp_violation",
+        severity: "low",
+        result: "success",
+        route: "/api/{resource}",
+        actorClass: "anonymous",
+        statusCode: 204,
+        quantityRange: "single",
+        requestId: expect.stringMatching(REQUEST_ID_PATTERN),
+      });
+    }
+    expect(events[0]).not.toMatchObject({ requestId: CLIENT_REQUEST_ID });
+    expect(events[1]).not.toMatchObject({ requestId: CLIENT_REQUEST_ID });
+    expect(events[2]).toMatchObject({ quantityRange: "50-99" });
+    expect(serializedEvents).not.toContain(PRIVATE_CSP_QUERY);
+    expect(serializedEvents).not.toContain(EXTERNAL_IP);
+    expect(serializedEvents).not.toContain("tracker.example");
+    expect(serializedEvents).not.toContain("script-src");
+    expect(serializedEvents).not.toContain("connect-src");
+    expect(serializedEvents).not.toContain("disposition");
   });
 });

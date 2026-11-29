@@ -16,12 +16,13 @@ readonly EXPECTED_SECRETS=(
   postgres_admin_settings
   postgres_tls.crt
   postgres_tls.key
+  security_alert_settings
   web_tls.crt
   web_tls.key
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=6
+readonly HELPER_VERSION=7
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
 

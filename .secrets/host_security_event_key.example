@@ -1,0 +1,3 @@
+# Replace this template on the VPS by generating a key without printing it:
+# node -e "require('node:fs').writeFileSync('.secrets/host_security_event_key', require('node:crypto').randomBytes(32).toString('base64url') + '\\n', { mode: 0o600 })"
+# The root-only host observer and security-monitor use this same file.

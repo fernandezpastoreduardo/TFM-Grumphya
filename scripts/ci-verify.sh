@@ -14,6 +14,7 @@ if [[ "$MODE" == quality ]]; then
   node scripts/test-audit-contract.mjs
   node scripts/test-release-manifest.mjs
   node scripts/test-deploy-policy.mjs
+  node scripts/test-security-evidence-integrity.mjs
   node apps/web/scripts/test-summarize-lighthouse.mjs
   node scripts/test-deploy-workflow.mjs
   node scripts/test-sonarqube-config.mjs

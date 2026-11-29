@@ -1,7 +1,9 @@
-import { Pool } from "pg";
+import { Pool, type PoolConfig } from "pg";
 import { readFileSync } from "node:fs";
 
 const POSTGRES_CONNECTION_TIMEOUT_MS = 2_000;
+const DEFAULT_POSTGRES_APPLICATION_NAME = "grumphya-api";
+const POSTGRES_APPLICATION_NAME_PATTERN = /^grumphya-[a-z0-9-]{1,48}$/u;
 
 export function resolvePostgresSslConfig(
   environment: NodeJS.ProcessEnv = process.env,
@@ -25,14 +27,34 @@ export function resolvePostgresSslConfig(
 }
 
 export function createPostgresPool(): Pool {
-  const host = process.env.PGHOST ?? "/tmp";
-  return new Pool({
+  return new Pool(resolvePostgresPoolConfig(process.env));
+}
+
+export function resolvePostgresPoolConfig(
+  environment: NodeJS.ProcessEnv,
+): PoolConfig {
+  const host = environment.PGHOST ?? "/tmp";
+  const applicationName = resolvePostgresApplicationName(environment.PGAPPNAME);
+  return {
     host,
-    port: Number(process.env.PGPORT ?? 5432),
-    database: process.env.PGDATABASE ?? "grumphya_dev",
-    user: process.env.PGUSER ?? process.env.USER,
-    password: process.env.PGPASSWORD,
-    ssl: resolvePostgresSslConfig(process.env),
+    port: Number(environment.PGPORT ?? 5432),
+    database: environment.PGDATABASE ?? "grumphya_dev",
+    user: environment.PGUSER ?? environment.USER,
+    password: environment.PGPASSWORD,
+    application_name: applicationName,
+    ssl: resolvePostgresSslConfig(environment),
     connectionTimeoutMillis: POSTGRES_CONNECTION_TIMEOUT_MS,
-  });
+  };
+}
+
+function resolvePostgresApplicationName(
+  applicationName: string | undefined,
+): string {
+  if (
+    applicationName &&
+    POSTGRES_APPLICATION_NAME_PATTERN.test(applicationName)
+  ) {
+    return applicationName;
+  }
+  return DEFAULT_POSTGRES_APPLICATION_NAME;
 }
