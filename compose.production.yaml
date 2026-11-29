@@ -204,13 +204,20 @@ services:
     image: ${API_IMAGE:-grumphya-api:production}
     profiles: ["security-alerts"]
     logging: *grumphya-container-logging
+    entrypoint: ["sh", "/workspace/docker/security-monitor-entrypoint.sh"]
     command:
       [
         "node",
         "apps/api/dist/infrastructure/security-events/security-alert-monitor.main.js",
       ]
     restart: unless-stopped
-    user: node
+    user: "0:0"
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETGID, SETUID, SETPCAP]
+    security_opt: [no-new-privileges:true]
+    read_only: true
+    tmpfs:
+      - /run/grumphya-security-secrets:rw,noexec,nosuid,nodev,size=64k,mode=0700
     secrets:
       - mail_settings
       - security_alert_settings
@@ -222,9 +229,6 @@ services:
       DEPLOY_SHA: ${DEPLOY_SHA:-local}
       SECURITY_EVENT_MONITOR_PORT: "5514"
       SECURITY_HOST_EVENT_PORT: "5515"
-      SECURITY_HOST_EVENT_HMAC_KEY_FILE: /run/secrets/host_security_event_key
-      MAIL_SETTINGS_FILE: /run/secrets/mail_settings
-      SECURITY_ALERT_SETTINGS_FILE: /run/secrets/security_alert_settings
     networks: [security-events, egress]
 
   web:

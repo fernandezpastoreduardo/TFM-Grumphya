@@ -124,6 +124,10 @@ SECURITY_ALERT_RECIPIENT=ci@example.invalid
 EOF
 node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("base64url") + "\n")' \
   > "$TEMP_ROOT/.secrets/host_security_event_key"
+chmod 0600 \
+  "$TEMP_ROOT/.secrets/mail_settings" \
+  "$TEMP_ROOT/.secrets/security_alert_settings" \
+  "$TEMP_ROOT/.secrets/host_security_event_key"
 cat > "$TEMP_ROOT/.secrets/admin_settings" <<'EOF'
 ADMIN_EMAIL=ci@example.invalid
 ADMIN_PASSWORD=ci-fake-admin-password

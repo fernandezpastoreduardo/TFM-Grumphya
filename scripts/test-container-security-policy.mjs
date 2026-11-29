@@ -23,6 +23,8 @@ const INTERNAL_TLS_SCRIPT_PATH = "scripts/generate-internal-tls.sh";
 const POSTGRES_HBA_PATH = "docker/postgres-pg_hba.conf";
 const EGRESS_OBSERVER_UNIT_PATH =
   "deploy/systemd/grumphya-egress-observer.service";
+const SECURITY_MONITOR_ENTRYPOINT_PATH =
+  "docker/security-monitor-entrypoint.sh";
 const MIGRATIONS_DIRECTORY = "apps/api/migrations";
 const TYPESCRIPT_7_IGNORE = 'versions: [">=7.0.0"]';
 const POLICY_TEST_COMMAND = "node scripts/test-container-security-policy.mjs";
@@ -54,6 +56,7 @@ const [
   postgresHba,
   vpsDeployHelper,
   egressObserverUnit,
+  securityMonitorEntrypoint,
 ] = await Promise.all([
   readFile(DEPENDABOT_PATH, "utf8"),
   readFile(CADDY_DOCKERFILE_PATH, "utf8"),
@@ -74,6 +77,7 @@ const [
   readFile(POSTGRES_HBA_PATH, "utf8"),
   readFile(VPS_DEPLOY_HELPER_PATH, "utf8"),
   readFile(EGRESS_OBSERVER_UNIT_PATH, "utf8"),
+  readFile(SECURITY_MONITOR_ENTRYPOINT_PATH, "utf8"),
 ]);
 
 function readLocationBlock(configuration, location) {
@@ -434,17 +438,60 @@ assert.ok(
   "the isolated security monitor service must exist",
 );
 assert.match(securityMonitorService, /profiles:\s*\["security-alerts"\]/);
-assert.match(securityMonitorService, /user:\s*node/);
+assert.match(
+  securityMonitorService,
+  /entrypoint:\s*\["sh",\s*"\/workspace\/docker\/security-monitor-entrypoint\.sh"\]/,
+);
+assert.match(securityMonitorService, /user:\s*"0:0"/);
+assert.match(securityMonitorService, /cap_drop:\s*\[ALL\]/);
+assert.match(
+  securityMonitorService,
+  /cap_add:\s*\[CHOWN, SETGID, SETUID, SETPCAP\]/,
+);
+assert.match(
+  securityMonitorService,
+  /security_opt:\s*\[no-new-privileges:true\]/,
+);
+assert.match(securityMonitorService, /read_only:\s*true/);
+assert.match(
+  securityMonitorService,
+  /tmpfs:\s*\n\s*- \/run\/grumphya-security-secrets:rw,noexec,nosuid,nodev,size=64k,mode=0700/,
+);
 assert.match(securityMonitorService, /networks:\s*\[security-events, egress\]/);
+assert.doesNotMatch(
+  securityMonitorService,
+  /MAIL_SETTINGS_FILE:|SECURITY_ALERT_SETTINGS_FILE:|SECURITY_HOST_EVENT_HMAC_KEY_FILE:/,
+  "runtime secret paths must be set only after root-only files are staged in tmpfs",
+);
 assert.match(
   securityMonitorService,
   /secrets:[\s\S]*?mail_settings[\s\S]*?security_alert_settings/,
 );
 assert.match(
   securityMonitorService,
-  /host_security_event_key[\s\S]*?SECURITY_HOST_EVENT_HMAC_KEY_FILE: \/run\/secrets\/host_security_event_key/,
+  /secrets:[\s\S]*?host_security_event_key/,
   "the host event HMAC key must be mounted only in the security monitor",
 );
+assert.match(
+  dockerfile,
+  /COPY --chown=node:node docker\/security-monitor-entrypoint\.sh \/workspace\/docker\/security-monitor-entrypoint\.sh/,
+);
+for (const expectedSetup of [
+  'REQUIRED_SECRET_FILES="mail_settings security_alert_settings host_security_event_key"',
+  "install -m 0400",
+  'chown node:node "$RUNTIME_SECRET_DIRECTORY/$secret_name"',
+  "RUNTIME_SECRET_DIRECTORY=/run/grumphya-security-secrets",
+  "--bounding-set=-all",
+  "--inh-caps=-all",
+  "--ambient-caps=-all",
+  "--reuid=node",
+  "--regid=node",
+]) {
+  assert.ok(
+    securityMonitorEntrypoint.includes(expectedSetup),
+    `the security monitor entrypoint must ${expectedSetup}`,
+  );
+}
 assert.match(
   securityMonitorService,
   /"\$\{SECURITY_HOST_EVENT_PUBLISHED_BINDING:-127\.0\.0\.1:5515:5515\/udp\}"/,
