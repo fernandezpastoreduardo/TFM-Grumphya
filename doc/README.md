@@ -41,6 +41,7 @@
 ### Revisar privacidad y seguridad
 
 - [Evaluación de privacidad](privacy-policy-assessment.md): evidencia técnica, decisiones del responsable y asuntos pendientes de revisión.
+- [Mejora de alertas e investigación de seguridad](security-alert-investigation-improvement.md): evidencia persistente, privacidad, límites y estado del preflight local.
 - [Seguridad del registro y similitud](security-and-similarity-roadmap.md): estado implementado y trabajo pendiente, separados explícitamente.
 - [Límites de uso anónimo](anonymous-usage.md): datos asociados a las cuotas y sus periodos de retención.
 - [Baja física de cuenta](user-delete.md): alcance de la eliminación de datos de una cuenta.

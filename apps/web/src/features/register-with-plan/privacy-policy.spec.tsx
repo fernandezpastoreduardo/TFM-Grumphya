@@ -12,7 +12,7 @@ describe("PrivacyPolicy", () => {
       screen.getByRole("heading", { name: /política de privacidad/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Versión 8 · 27 de noviembre de 2026/i),
+      screen.getByText(/Versión 9 · 30 de noviembre de 2026/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/borrador/i)).not.toBeInTheDocument();
     expect(
@@ -74,6 +74,14 @@ describe("PrivacyPolicy", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(/perfil seudónimo del navegador/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/una dirección IP puede ser un dato personal/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /como máximo 30 días y se eliminarán al vencer ese plazo/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(/HMAC seudonimizado —no anónimo— de la IP/i),

@@ -16,7 +16,7 @@ export function PrivacyPolicy() {
           comparten y durante cuánto tiempo los conservamos.
         </p>
         <p className="privacy-policy-version">
-          Versión 8 · 27 de noviembre de 2026
+          Versión 9 · 30 de noviembre de 2026
         </p>
       </header>
 
@@ -109,6 +109,18 @@ export function PrivacyPolicy() {
             servicio.
           </li>
           <li>
+            <strong>Evidencias de incidentes de seguridad:</strong> para
+            investigar actividad potencialmente abusiva o fraudulenta, Grumphya
+            puede conservar registros técnicos acotados de las alertas. En una
+            alerta de tráfico saliente, pueden incluir la dirección IP de
+            destino observada por un servicio de Grumphya y metadatos como el
+            servicio, puerto, protocolo, fecha y motivo de la alerta. Una
+            dirección IP puede ser un dato personal según el contexto. El acceso
+            a estas evidencias se restringe a personas autorizadas para atender
+            incidentes; no se incluyen en correos de alerta. Se conservarán como
+            máximo 30 días y se eliminarán al vencer ese plazo.
+          </li>
+          <li>
             <strong>Evidencias de auditoría:</strong> los informes externos se
             preparan a partir de señales técnicas estructuradas sobre el
             servicio. La integración privada expone esas señales mediante
@@ -172,6 +184,11 @@ export function PrivacyPolicy() {
           <li>
             Proteger la disponibilidad, seguridad y funcionamiento técnico del
             servicio.
+          </li>
+          <li>
+            Investigar incidentes de seguridad y posible abuso o fraude mediante
+            evidencias técnicas mínimas, con acceso restringido y conservación
+            limitada.
           </li>
           <li>
             Revisar el servicio mediante auditoría externa y compartir informes
