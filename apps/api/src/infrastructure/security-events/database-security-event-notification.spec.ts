@@ -63,6 +63,23 @@ describe("PostgreSQL security notification contract", () => {
     expect(now).not.toHaveBeenCalled();
   });
 
+  it("preserves only closed PostgreSQL operation and role categories", () => {
+    const event = parseDatabaseSecurityNotification(
+      DATABASE_SECURITY_CHANNEL,
+      "database_privilege_change:grant:migration",
+      {
+        now: () => new Date(EVENT_TIMESTAMP),
+        createRequestId: () => REQUEST_ID,
+      },
+    );
+
+    expect(event?.databaseEvidence).toEqual({
+      type: "privilege_change",
+      operation: "grant",
+      actorClass: "migration",
+    });
+  });
+
   it("does not propagate malformed or free-form payloads", () => {
     for (const payload of [
       null,

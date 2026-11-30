@@ -30,6 +30,22 @@ const SAFE_CSP_EVENT = {
 } as const;
 const SENSITIVE_TEXT = "SYNTHETIC-PRIVATE-IDEA-CANARY";
 const PRIVATE_DESTINATION_CANARY = "198.51.100.42:443";
+const EGRESS_EVIDENCE = {
+  ruleCode: "EGRESS_NEW_DESTINATION",
+  project: "grumphya",
+  service: "api",
+  destinationAddress: "198.51.100.42",
+  destinationPort: 443,
+  protocol: "tcp",
+  connectionCount: 1,
+  outboundBytes: null,
+  byteMeasurement: "unavailable",
+  evidenceTruncated: false,
+  reason: "destination_not_allowlisted",
+  policySha256: "a".repeat(64),
+  windowSeconds: 10,
+  releaseSha: "b".repeat(40),
+} as const;
 
 describe("security event contract", () => {
   it("accepts a catalogued event and returns only its declared fields", () => {
@@ -38,6 +54,36 @@ describe("security event contract", () => {
 
   it("accepts only the normalized CSP violation event contract", () => {
     expect(parseSecurityEvent(SAFE_CSP_EVENT)).toEqual(SAFE_CSP_EVENT);
+  });
+
+  it("accepts measured extraction evidence without an account identifier", () => {
+    const event = {
+      ...SAFE_EVENT,
+      type: "extraction_anomaly",
+      severity: "high",
+      result: "blocked",
+      route: "/api/account/{resource}",
+      actorClass: "account",
+      extractionEvidence: {
+        eventCount: 20,
+        responseBytesRange: "10k-100k",
+        windowSeconds: 60,
+      },
+    } as const;
+    expect(parseSecurityEvent(event)).toEqual(event);
+  });
+
+  it("rejects extraction evidence on another event type", () => {
+    expect(() =>
+      parseSecurityEvent({
+        ...SAFE_EVENT,
+        extractionEvidence: {
+          eventCount: 20,
+          responseBytesRange: "10k-100k",
+          windowSeconds: 60,
+        },
+      }),
+    ).toThrow();
   });
 
   it.each([
@@ -109,6 +155,58 @@ describe("security event contract", () => {
     expect(parseSecurityEvent(event)).toEqual(event);
   });
 
+  it("accepts typed egress evidence only on its matching event type", () => {
+    const event = {
+      type: "egress_unexpected_destination",
+      severity: "high",
+      result: "success",
+      route: "/system/host",
+      actorClass: "service",
+      timestampUtc: EVENT_TIME,
+      requestId: REQUEST_ID,
+      egressEvidence: EGRESS_EVIDENCE,
+    };
+
+    expect(parseSecurityEvent(event)).toEqual(event);
+  });
+
+  it("accepts measured disk threshold evidence with the correct transition", () => {
+    const lowEvent = {
+      type: "disk_space_low",
+      severity: "high",
+      result: "failure",
+      route: "/system/host",
+      actorClass: "service",
+      timestampUtc: EVENT_TIME,
+      requestId: REQUEST_ID,
+      diskEvidence: {
+        condition: "low",
+        freePercent: 9.5,
+        thresholdPercent: 10,
+      },
+    };
+    const recoveredEvent = {
+      ...lowEvent,
+      type: "disk_space_recovered",
+      severity: "low",
+      result: "success",
+      diskEvidence: {
+        condition: "recovered",
+        freePercent: 15,
+        thresholdPercent: 15,
+      },
+    };
+
+    expect(parseSecurityEvent(lowEvent)).toEqual(lowEvent);
+    expect(parseSecurityEvent(recoveredEvent)).toEqual(recoveredEvent);
+    expect(() =>
+      parseSecurityEvent({
+        ...lowEvent,
+        diskEvidence: { ...lowEvent.diskEvidence, condition: "recovered" },
+      }),
+    ).toThrow(TypeError);
+  });
+
   it.each([
     { ...SAFE_EVENT, route: "/api/auth/login?token=synthetic" },
     { ...SAFE_EVENT, requestId: "client-controlled-id" },
@@ -123,6 +221,27 @@ describe("security event contract", () => {
       route: "/system/host",
       actorClass: "service",
       destination: PRIVATE_DESTINATION_CANARY,
+    },
+    {
+      ...SAFE_EVENT,
+      type: "egress_unexpected_destination",
+      severity: "high",
+      result: "success",
+      route: "/system/host",
+      actorClass: "service",
+      egressEvidence: { ...EGRESS_EVIDENCE, ruleCode: "EGRESS_VOLUME_HIGH" },
+    },
+    {
+      ...SAFE_EVENT,
+      egressEvidence: EGRESS_EVIDENCE,
+    },
+    {
+      ...SAFE_EVENT,
+      diskEvidence: {
+        condition: "low",
+        freePercent: 9,
+        thresholdPercent: 10,
+      },
     },
     {
       ...SAFE_EVENT,

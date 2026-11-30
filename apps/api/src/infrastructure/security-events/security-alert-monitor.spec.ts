@@ -8,6 +8,10 @@ const REQUEST_ID = "11aa22bb-33cc-44dd-8ee1-1234567890ab";
 const PRIVATE_CANARY = "SYNTHETIC-PRIVATE-CANARY";
 const HOST_SYSTEM_ROUTE = "/system/host";
 
+function requestIdForOffset(offsetMs: number): string {
+  return `${REQUEST_ID.slice(0, -12)}${offsetMs.toString(16).padStart(12, "0")}`;
+}
+
 function serializedEvent(
   offsetMs: number,
   overrides: Partial<SecurityEvent> = {},
@@ -19,14 +23,14 @@ function serializedEvent(
     route: "/api/auth/login",
     actorClass: "anonymous",
     timestampUtc: new Date(START_TIME + offsetMs).toISOString(),
-    requestId: REQUEST_ID,
+    requestId: requestIdForOffset(offsetMs),
     ...overrides,
   };
   return Buffer.from(JSON.stringify(event));
 }
 
 describe("security alert monitor input", () => {
-  it("evaluates allowlisted security events and sends only alert transitions", () => {
+  it("evaluates allowlisted events and retains their alert correlation", () => {
     const transitions: SecurityAlertTransition[] = [];
     const monitor = createSecurityAlertMonitor({
       notify: (transition) => {
@@ -44,7 +48,10 @@ describe("security alert monitor input", () => {
       ruleCode: "AUTH_FAILURE_BURST",
       state: "opened",
     });
-    expect(JSON.stringify(transitions)).not.toContain(REQUEST_ID);
+    expect(transitions[0]).toMatchObject({
+      eventCount: 5,
+      event: { requestId: requestIdForOffset(4_000) },
+    });
   });
 
   it("rejects malformed and oversized events without forwarding their payload", () => {

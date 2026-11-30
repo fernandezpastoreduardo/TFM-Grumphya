@@ -72,7 +72,8 @@ describe("security alert UDP input", () => {
         ruleCode: "AUTH_FAILURE_BURST",
         state: "opened",
       });
-      expect(JSON.stringify(transitions)).not.toContain(REQUEST_ID);
+      expect(JSON.stringify(transitions)).toContain(REQUEST_ID);
+      expect(transitions[0].correlatedEvents).toHaveLength(5);
     } finally {
       client.close();
       await server.close();

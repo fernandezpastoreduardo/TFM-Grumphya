@@ -1,4 +1,8 @@
 import { forwardSecurityEvent } from "./security-event-udp-forwarder";
+import {
+  parseSecurityEgressEvidence,
+  type SecurityEgressEvidence,
+} from "./security-egress-evidence";
 
 export const SECURITY_EVENT_TYPES = [
   "authentication_failed",
@@ -92,7 +96,35 @@ const OPTIONAL_FIELDS = [
   "statusCode",
   "quantityRange",
   "responseBytesRange",
+  "egressEvidence",
+  "diskEvidence",
+  "databaseEvidence",
+  "extractionEvidence",
 ] as const;
+
+export type SecurityDiskEvidence = {
+  condition: "low" | "recovered";
+  freePercent: number;
+  thresholdPercent: number;
+};
+
+export type SecurityDatabaseEvidence =
+  | {
+      type: "origin";
+      applicationClass: "approved" | "unknown";
+      roleClass: "runtime" | "migration" | "operator" | "unknown";
+    }
+  | {
+      type: "privilege_change";
+      operation: "grant" | "revoke";
+      actorClass: "runtime" | "migration" | "operator" | "unknown";
+    };
+
+export type SecurityExtractionEvidence = {
+  eventCount: number;
+  responseBytesRange: (typeof SECURITY_EVENT_RESPONSE_BYTE_RANGES)[number];
+  windowSeconds: number;
+};
 
 export type SecurityEvent = {
   type: (typeof SECURITY_EVENT_TYPES)[number];
@@ -105,6 +137,10 @@ export type SecurityEvent = {
   statusCode?: number;
   quantityRange?: (typeof SECURITY_EVENT_QUANTITY_RANGES)[number];
   responseBytesRange?: (typeof SECURITY_EVENT_RESPONSE_BYTE_RANGES)[number];
+  egressEvidence?: SecurityEgressEvidence;
+  diskEvidence?: SecurityDiskEvidence;
+  databaseEvidence?: SecurityDatabaseEvidence;
+  extractionEvidence?: SecurityExtractionEvidence;
 };
 
 function isOneOf<Value extends string>(
@@ -189,6 +225,57 @@ export function parseSecurityEvent(input: unknown): SecurityEvent {
     throw new TypeError("Security event contains an invalid value.");
   }
 
+  if ("egressEvidence" in input) {
+    if (!isEgressEvent(input.type)) {
+      throw new TypeError("Security event contains an invalid value.");
+    }
+    const egressEvidence = parseSecurityEgressEvidence(input.egressEvidence);
+    if (
+      (input.type === "egress_unexpected_destination" &&
+        egressEvidence.ruleCode !== "EGRESS_NEW_DESTINATION") ||
+      (input.type === "egress_volume_high" &&
+        egressEvidence.ruleCode !== "EGRESS_VOLUME_HIGH")
+    ) {
+      throw new TypeError("Security event contains an invalid value.");
+    }
+  }
+
+  if ("diskEvidence" in input) {
+    const diskEvidence = parseSecurityDiskEvidence(input.diskEvidence);
+    if (
+      (input.type !== "disk_space_low" &&
+        input.type !== "disk_space_recovered") ||
+      (input.type === "disk_space_low" && diskEvidence.condition !== "low") ||
+      (input.type === "disk_space_recovered" &&
+        diskEvidence.condition !== "recovered")
+    ) {
+      throw new TypeError("Security event contains an invalid value.");
+    }
+  }
+
+  if ("databaseEvidence" in input) {
+    const databaseEvidence = parseSecurityDatabaseEvidence(
+      input.databaseEvidence,
+    );
+    if (
+      (input.type === "database_unexpected_session" &&
+        databaseEvidence.type !== "origin") ||
+      (input.type === "database_privilege_change" &&
+        databaseEvidence.type !== "privilege_change") ||
+      (input.type !== "database_unexpected_session" &&
+        input.type !== "database_privilege_change")
+    ) {
+      throw new TypeError("Security event contains an invalid value.");
+    }
+  }
+
+  if ("extractionEvidence" in input) {
+    if (input.type !== "extraction_anomaly") {
+      throw new TypeError("Security event contains an invalid value.");
+    }
+    parseSecurityExtractionEvidence(input.extractionEvidence);
+  }
+
   if (
     isEgressObserverHealthEvent(input.type) &&
     (input.severity !== "low" ||
@@ -255,7 +342,133 @@ export function parseSecurityEvent(input: unknown): SecurityEvent {
     event.responseBytesRange =
       input.responseBytesRange as SecurityEvent["responseBytesRange"];
   }
+  if ("egressEvidence" in input) {
+    event.egressEvidence = parseSecurityEgressEvidence(input.egressEvidence);
+  }
+  if ("diskEvidence" in input) {
+    event.diskEvidence = parseSecurityDiskEvidence(input.diskEvidence);
+  }
+  if ("databaseEvidence" in input) {
+    event.databaseEvidence = parseSecurityDatabaseEvidence(
+      input.databaseEvidence,
+    );
+  }
+  if ("extractionEvidence" in input) {
+    event.extractionEvidence = parseSecurityExtractionEvidence(
+      input.extractionEvidence,
+    );
+  }
   return event;
+}
+
+function parseSecurityExtractionEvidence(
+  input: unknown,
+): SecurityExtractionEvidence {
+  if (
+    !isRecord(input) ||
+    Object.keys(input).length !== 3 ||
+    !["eventCount", "responseBytesRange", "windowSeconds"].every((key) =>
+      Object.hasOwn(input, key),
+    ) ||
+    !Number.isSafeInteger(input.eventCount) ||
+    (input.eventCount as number) < 1 ||
+    !isOneOf(input.responseBytesRange, SECURITY_EVENT_RESPONSE_BYTE_RANGES) ||
+    !Number.isSafeInteger(input.windowSeconds) ||
+    (input.windowSeconds as number) < 1 ||
+    (input.windowSeconds as number) > 86_400
+  ) {
+    throw new TypeError("Security extraction evidence is invalid.");
+  }
+  return {
+    eventCount: input.eventCount as number,
+    responseBytesRange: input.responseBytesRange,
+    windowSeconds: input.windowSeconds as number,
+  };
+}
+
+function parseSecurityDatabaseEvidence(
+  input: unknown,
+): SecurityDatabaseEvidence {
+  if (!isRecord(input)) {
+    throw new TypeError("Security database evidence is invalid.");
+  }
+  if (input.type === "origin") {
+    if (
+      Object.keys(input).length !== 3 ||
+      !["type", "applicationClass", "roleClass"].every((key) =>
+        Object.hasOwn(input, key),
+      ) ||
+      (input.applicationClass !== "approved" &&
+        input.applicationClass !== "unknown") ||
+      !isDatabaseRoleClass(input.roleClass)
+    ) {
+      throw new TypeError("Security database evidence is invalid.");
+    }
+    return {
+      type: "origin",
+      applicationClass: input.applicationClass,
+      roleClass: input.roleClass,
+    };
+  }
+  if (
+    input.type === "privilege_change" &&
+    Object.keys(input).length === 3 &&
+    ["type", "operation", "actorClass"].every((key) =>
+      Object.hasOwn(input, key),
+    ) &&
+    (input.operation === "grant" || input.operation === "revoke") &&
+    isDatabaseRoleClass(input.actorClass)
+  ) {
+    return {
+      type: "privilege_change",
+      operation: input.operation,
+      actorClass: input.actorClass,
+    };
+  }
+  throw new TypeError("Security database evidence is invalid.");
+}
+
+function parseSecurityDiskEvidence(input: unknown): SecurityDiskEvidence {
+  if (
+    !isRecord(input) ||
+    Object.keys(input).length !== 3 ||
+    !["condition", "freePercent", "thresholdPercent"].every((key) =>
+      Object.hasOwn(input, key),
+    ) ||
+    (input.condition !== "low" && input.condition !== "recovered") ||
+    !isPercentage(input.freePercent) ||
+    !isPercentage(input.thresholdPercent) ||
+    (input.condition === "low" && input.freePercent > input.thresholdPercent) ||
+    (input.condition === "recovered" &&
+      input.freePercent < input.thresholdPercent)
+  ) {
+    throw new TypeError("Security disk evidence is invalid.");
+  }
+  return {
+    condition: input.condition,
+    freePercent: input.freePercent,
+    thresholdPercent: input.thresholdPercent,
+  };
+}
+
+function isPercentage(value: unknown): value is number {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 100
+  );
+}
+
+function isDatabaseRoleClass(
+  value: unknown,
+): value is "runtime" | "migration" | "operator" | "unknown" {
+  return (
+    value === "runtime" ||
+    value === "migration" ||
+    value === "operator" ||
+    value === "unknown"
+  );
 }
 
 type SecurityEventWriter = (serializedEvent: string) => unknown;

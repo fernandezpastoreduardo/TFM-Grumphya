@@ -270,7 +270,7 @@ class EgressObserverTests(unittest.TestCase):
                 CONNTRACK_TEMPLATE.format(bytes_out=100), encoding="utf-8"
             )
             inventory_reader = lambda _projects: CONTAINER_INVENTORY
-            sender = lambda event_type, _key: events.append(event_type)
+            sender = lambda event_type, _key, _evidence=None: events.append(event_type)
             observer.sample_once(
                 policy, state, KEY, conntrack_path, inventory_reader, sender
             )
@@ -296,19 +296,283 @@ class EgressObserverTests(unittest.TestCase):
             )
             self.assertEqual(len(events), 2)
 
+    def test_unexpected_destination_event_preserves_typed_flow_evidence(self) -> None:
+        policy = self.make_policy(highVolumeBytesByService={})
+        state = observer.ObserverState({}, set())
+        sent: list[tuple[str, dict[str, object] | None]] = []
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            conntrack_path = Path(temporary_directory) / "nf_conntrack"
+            conntrack_path.write_text(
+                CONNTRACK_TEMPLATE.format(bytes_out=100), encoding="utf-8"
+            )
+            observer.sample_once(
+                policy,
+                state,
+                KEY,
+                conntrack_path,
+                lambda _projects: CONTAINER_INVENTORY,
+                lambda event_type, _key, evidence=None: sent.append(
+                    (event_type, evidence)
+                ),
+            )
+
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][0], "egress_unexpected_destination")
+        evidence = sent[0][1]
+        self.assertEqual(
+            evidence,
+            {
+                "ruleCode": "EGRESS_NEW_DESTINATION",
+                "project": PROJECT,
+                "service": SERVICE,
+                "destinationAddress": DESTINATION_ADDRESS,
+                "destinationPort": DESTINATION_PORT,
+                "protocol": "tcp",
+                "connectionCount": 1,
+                "outboundBytes": None,
+                "byteMeasurement": "unavailable",
+                "reason": "destination_not_allowlisted",
+                "policySha256": policy.policy_sha256,
+                "windowSeconds": policy.interval_seconds,
+                "releaseSha": None,
+                "evidenceTruncated": False,
+            },
+        )
+
+    def test_unexpected_destination_flows_are_aggregated_with_measured_zero_bytes(self) -> None:
+        policy = self.make_policy(highVolumeBytesByService={})
+        first_key = f"tcp|{SOURCE_ADDRESS}|40000|{DESTINATION_ADDRESS}|{DESTINATION_PORT}"
+        second_key = f"tcp|{SOURCE_ADDRESS}|40001|{DESTINATION_ADDRESS}|{DESTINATION_PORT}"
+        state = observer.ObserverState(
+            {first_key: 100, second_key: 200}, set()
+        )
+        first_flow = CONNTRACK_TEMPLATE.format(bytes_out=100)
+        second_flow = (
+            CONNTRACK_TEMPLATE.format(bytes_out=200)
+            .replace("sport=40000 dport=443", "sport=40001 dport=443")
+            .replace("dport=40000 packets=1", "dport=40001 packets=1")
+        )
+        sent: list[tuple[str, dict[str, object] | None]] = []
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            conntrack_path = Path(temporary_directory) / "nf_conntrack"
+            conntrack_path.write_text(
+                f"{first_flow}\n{second_flow}", encoding="utf-8"
+            )
+            observer.sample_once(
+                policy,
+                state,
+                KEY,
+                conntrack_path,
+                lambda _projects: CONTAINER_INVENTORY,
+                lambda event_type, _key, evidence=None: sent.append(
+                    (event_type, evidence)
+                ),
+            )
+
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][1]["connectionCount"], 2)
+        self.assertEqual(sent[0][1]["outboundBytes"], 0)
+        self.assertEqual(sent[0][1]["byteMeasurement"], "measured")
+
+    def test_unexpected_destination_bytes_are_unknown_if_any_grouped_flow_is_unmeasured(self) -> None:
+        policy = self.make_policy(highVolumeBytesByService={})
+        first_key = f"tcp|{SOURCE_ADDRESS}|40000|{DESTINATION_ADDRESS}|{DESTINATION_PORT}"
+        state = observer.ObserverState({first_key: 100}, set())
+        first_flow = CONNTRACK_TEMPLATE.format(bytes_out=100)
+        second_flow = (
+            CONNTRACK_TEMPLATE.format(bytes_out=200)
+            .replace("sport=40000 dport=443", "sport=40001 dport=443")
+            .replace("dport=40000 packets=1", "dport=40001 packets=1")
+        )
+        sent: list[tuple[str, dict[str, object] | None]] = []
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            conntrack_path = Path(temporary_directory) / "nf_conntrack"
+            conntrack_path.write_text(
+                f"{first_flow}\n{second_flow}", encoding="utf-8"
+            )
+            observer.sample_once(
+                policy,
+                state,
+                KEY,
+                conntrack_path,
+                lambda _projects: CONTAINER_INVENTORY,
+                lambda event_type, _key, evidence=None: sent.append(
+                    (event_type, evidence)
+                ),
+            )
+
+        self.assertEqual(len(sent), 1)
+        self.assertEqual(sent[0][1]["connectionCount"], 2)
+        self.assertIsNone(sent[0][1]["outboundBytes"])
+        self.assertEqual(sent[0][1]["byteMeasurement"], "unavailable")
+
+    def test_unexpected_destination_alerts_cap_and_signal_truncated_evidence(self) -> None:
+        policy = self.make_policy(highVolumeBytesByService={})
+        state = observer.ObserverState({}, set())
+        conntrack_lines = [
+            (
+                f"ipv4 2 tcp 6 431999 ESTABLISHED src={SOURCE_ADDRESS} "
+                f"dst=198.51.100.{index} sport={40_000 + index} dport=443 "
+                "packets=2 bytes=10 "
+                f"src=198.51.100.{index} dst={SOURCE_ADDRESS} "
+                f"sport=443 dport={40_000 + index} packets=1 bytes=200 [ASSURED]"
+            )
+            for index in range(1, observer.MAX_UNEXPECTED_DESTINATIONS_PER_SAMPLE + 2)
+        ]
+        sent: list[tuple[str, dict[str, object] | None]] = []
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            conntrack_path = Path(temporary_directory) / "nf_conntrack"
+            conntrack_path.write_text("\n".join(conntrack_lines), encoding="utf-8")
+            observer.sample_once(
+                policy,
+                state,
+                KEY,
+                conntrack_path,
+                lambda _projects: CONTAINER_INVENTORY,
+                lambda event_type, _key, evidence=None: sent.append(
+                    (event_type, evidence)
+                ),
+            )
+
+        destination_events = [
+            evidence
+            for event_type, evidence in sent
+            if event_type == "egress_unexpected_destination"
+        ]
+        self.assertEqual(
+            len(destination_events), observer.MAX_UNEXPECTED_DESTINATIONS_PER_SAMPLE
+        )
+        self.assertTrue(all(item["evidenceTruncated"] for item in destination_events))
+
+    def test_volume_event_records_only_reliable_service_aggregate(self) -> None:
+        policy = self.make_policy(
+            highVolumeBytesByService={f"{PROJECT}/{SERVICE}": 50}
+        )
+        state = observer.ObserverState({}, set())
+        sent: list[tuple[str, dict[str, object] | None]] = []
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            conntrack_path = Path(temporary_directory) / "nf_conntrack"
+            conntrack_path.write_text(
+                CONNTRACK_TEMPLATE.format(bytes_out=100), encoding="utf-8"
+            )
+            observer.sample_once(
+                policy,
+                state,
+                KEY,
+                conntrack_path,
+                lambda _projects: CONTAINER_INVENTORY,
+                lambda event_type, _key, evidence=None: sent.append(
+                    (event_type, evidence)
+                ),
+            )
+            conntrack_path.write_text(
+                CONNTRACK_TEMPLATE.format(bytes_out=175), encoding="utf-8"
+            )
+            observer.sample_once(
+                policy,
+                state,
+                KEY,
+                conntrack_path,
+                lambda _projects: CONTAINER_INVENTORY,
+                lambda event_type, _key, evidence=None: sent.append(
+                    (event_type, evidence)
+                ),
+            )
+
+        volume_events = [
+            evidence
+            for event_type, evidence in sent
+            if event_type == "egress_volume_high"
+        ]
+        self.assertEqual(len(volume_events), 1)
+        self.assertEqual(
+            volume_events[0],
+            {
+                "ruleCode": "EGRESS_VOLUME_HIGH",
+                "project": PROJECT,
+                "service": SERVICE,
+                "protocol": "tcp",
+                "destinationPort": DESTINATION_PORT,
+                "connectionCount": 1,
+                "outboundBytes": 75,
+                "byteMeasurement": "measured",
+                "reason": "service_volume_threshold_exceeded",
+                "policySha256": policy.policy_sha256,
+                "windowSeconds": policy.interval_seconds,
+                "thresholdBytes": 50,
+                "releaseSha": None,
+            },
+        )
+
+    def test_authenticated_egress_event_signs_evidence_and_bounds_release_sha(self) -> None:
+        evidence = {
+            "ruleCode": "EGRESS_NEW_DESTINATION",
+            "project": PROJECT,
+            "service": SERVICE,
+            "destinationAddress": DESTINATION_ADDRESS,
+            "destinationPort": DESTINATION_PORT,
+            "protocol": "tcp",
+            "connectionCount": 1,
+            "outboundBytes": None,
+            "byteMeasurement": "unavailable",
+            "reason": "destination_not_allowlisted",
+            "policySha256": "a" * 64,
+            "windowSeconds": 30,
+            "releaseSha": None,
+            "evidenceTruncated": False,
+        }
+        event = observer.create_event(
+            "egress_unexpected_destination",
+            datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc),
+            evidence,
+        )
+        payload = observer.encode_authenticated_event(event, KEY)
+        envelope = json.loads(payload)
+        event_bytes = json.dumps(event, separators=(",", ":")).encode("utf-8")
+        expected_signature = hmac.new(KEY, event_bytes, hashlib.sha256).hexdigest()
+        self.assertEqual(envelope["signature"], expected_signature)
+        self.assertEqual(envelope["event"]["egressEvidence"], evidence)
+        self.assertLessEqual(len(payload), 4 * 1024)
+
+    def test_policy_hash_is_based_on_raw_policy_and_release_sha_is_validated(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary_directory:
+            path = Path(temporary_directory) / "policy.json"
+            serialized = json.dumps(
+                {
+                    "monitoredProjects": [PROJECT],
+                    "allowlistedDestinations": [],
+                    "highVolumeBytesByService": {},
+                    "sampleIntervalSeconds": 30,
+                },
+                separators=(",", ":"),
+            ).encode("utf-8")
+            path.write_bytes(serialized)
+            policy = observer.load_policy(path)
+
+        self.assertEqual(
+            policy.policy_sha256, hashlib.sha256(serialized).hexdigest()
+        )
+        with patch.dict(os.environ, {"DEPLOY_SHA": "b" * 40}):
+            self.assertEqual(observer.current_release_sha(), "b" * 40)
+        with patch.dict(os.environ, {"DEPLOY_SHA": "invalid"}):
+            self.assertIsNone(observer.current_release_sha())
+
     def test_baseline_summary_contains_only_grouped_service_destinations(self) -> None:
         first = observer.Flow(
             "private-flow-key-1",
+            "tcp",
             observer.Destination(PROJECT, SERVICE, DESTINATION_ADDRESS, DESTINATION_PORT),
             None,
         )
         second = observer.Flow(
             "private-flow-key-2",
+            "tcp",
             observer.Destination(PROJECT, SERVICE, DESTINATION_ADDRESS, DESTINATION_PORT),
             12,
         )
         other_service = observer.Flow(
             "private-flow-key-3",
+            "udp",
             observer.Destination(PROJECT, "mail", "198.51.100.7", 587),
             20,
         )
@@ -401,6 +665,7 @@ class EgressObserverTests(unittest.TestCase):
                     policy.destinations,
                     policy.thresholds,
                     observer.MAX_SAMPLE_INTERVAL_SECONDS,
+                    policy.policy_sha256,
                 ),
                 conntrack_path,
                 lambda _projects: CONTAINER_INVENTORY,
@@ -411,11 +676,13 @@ class EgressObserverTests(unittest.TestCase):
     def test_baseline_service_volume_marks_missing_conntrack_bytes_unavailable(self) -> None:
         incomplete_flow = observer.Flow(
             "private-flow-key",
+            "tcp",
             observer.Destination(PROJECT, SERVICE, DESTINATION_ADDRESS, DESTINATION_PORT),
             None,
         )
         complete_flow = observer.Flow(
             "another-private-flow-key",
+            "udp",
             observer.Destination(PROJECT, "mail", "198.51.100.7", 443),
             100,
         )
@@ -493,7 +760,7 @@ class EgressObserverTests(unittest.TestCase):
                 KEY,
                 conntrack_path,
                 lambda _projects: CONTAINER_INVENTORY,
-                lambda event_type, _key: events.append(event_type),
+                lambda event_type, _key, _evidence=None: events.append(event_type),
             )
         self.assertEqual(events, [])
 

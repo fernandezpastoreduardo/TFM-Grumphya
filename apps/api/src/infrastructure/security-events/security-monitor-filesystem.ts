@@ -38,14 +38,30 @@ export function createSecurityMonitorFilesystemObserver(
     }
 
     if (!diskAlertOpen && freePercent <= DISK_LOW_FREE_PERCENT) {
-      if (emitDiskEvent(options, "disk_space_low", now(), createRequestId())) {
+      if (
+        emitDiskEvent(
+          options,
+          "disk_space_low",
+          now(),
+          createRequestId(),
+          freePercent,
+          DISK_LOW_FREE_PERCENT,
+        )
+      ) {
         diskAlertOpen = true;
       }
       return;
     }
     if (diskAlertOpen && freePercent >= DISK_RECOVERED_FREE_PERCENT) {
       if (
-        emitDiskEvent(options, "disk_space_recovered", now(), createRequestId())
+        emitDiskEvent(
+          options,
+          "disk_space_recovered",
+          now(),
+          createRequestId(),
+          freePercent,
+          DISK_RECOVERED_FREE_PERCENT,
+        )
       ) {
         diskAlertOpen = false;
       }
@@ -89,7 +105,10 @@ function emitDiskEvent(
   >,
   timestampUtc: string,
   requestId: string,
+  freePercent: number,
+  thresholdPercent: number,
 ): boolean {
+  const condition = type === "disk_space_low" ? "low" : "recovered";
   const event: SecurityEvent = {
     type,
     severity: type === "disk_space_low" ? "high" : "low",
@@ -98,6 +117,7 @@ function emitDiskEvent(
     actorClass: "service",
     timestampUtc,
     requestId,
+    diskEvidence: { condition, freePercent, thresholdPercent },
   };
   try {
     options.emit(event);

@@ -76,5 +76,13 @@ describe("extraction rate detector", () => {
     });
 
     expect(detector.observe("private-user-id", 1, 10)).toBe(true);
+    expect(detector.getEvidence("private-user-id", 1)).toEqual({
+      eventCount: 1,
+      responseBytesRange: "0-1k",
+      windowSeconds: 60,
+    });
+    expect(
+      JSON.stringify(detector.getEvidence("private-user-id", 1)),
+    ).not.toContain("private-user-id");
   });
 });

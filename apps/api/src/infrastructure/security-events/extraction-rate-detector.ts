@@ -18,8 +18,18 @@ export type ExtractionRateDetector = {
     timestampMs: number,
     responseBytes: number,
   ) => boolean;
+  getEvidence: (
+    accountKey: string,
+    timestampMs: number,
+  ) => ExtractionEvidenceSummary | null;
   readonly size: number;
   readonly retainedBucketCount: number;
+};
+
+export type ExtractionEvidenceSummary = {
+  eventCount: number;
+  responseBytesRange: "0-1k" | "1k-10k" | "10k-100k" | "100k+";
+  windowSeconds: number;
 };
 
 const BUCKET_COUNT = 60;
@@ -55,6 +65,30 @@ export function createExtractionRateDetector(
     return isNewAlert;
   }
 
+  function getEvidence(
+    accountKey: string,
+    timestampMs: number,
+  ): ExtractionEvidenceSummary | null {
+    if (!accountKey || !Number.isFinite(timestampMs)) return null;
+    const accountWindow = accounts.get(accountKey);
+    if (!accountWindow) return null;
+    expireOldBuckets(accountWindow, timestampMs - options.windowMs);
+    let eventCount = 0;
+    let responseBytes = 0;
+    for (const bucket of accountWindow.buckets.values()) {
+      eventCount = Math.min(Number.MAX_SAFE_INTEGER, eventCount + bucket.reads);
+      responseBytes = Math.min(
+        Number.MAX_SAFE_INTEGER,
+        responseBytes + bucket.bytes,
+      );
+    }
+    return {
+      eventCount,
+      responseBytesRange: getResponseBytesRange(responseBytes),
+      windowSeconds: Math.ceil(options.windowMs / 1_000),
+    };
+  }
+
   function expireOldAccounts(nowMs: number): void {
     for (const [accountKey, accountWindow] of accounts) {
       expireOldBuckets(accountWindow, nowMs - options.windowMs);
@@ -85,9 +119,9 @@ export function createExtractionRateDetector(
         existing.latestTimestampMs,
         timestampMs,
       );
-      existing.reads = Math.min(options.readThreshold, existing.reads + 1);
+      existing.reads = Math.min(Number.MAX_SAFE_INTEGER, existing.reads + 1);
       existing.bytes = Math.min(
-        options.byteThreshold,
+        Number.MAX_SAFE_INTEGER,
         existing.bytes + responseBytes,
       );
       return;
@@ -104,7 +138,7 @@ export function createExtractionRateDetector(
     accountWindow.buckets.set(bucketIndex, {
       latestTimestampMs: timestampMs,
       reads: 1,
-      bytes: Math.min(options.byteThreshold, responseBytes),
+      bytes: responseBytes,
     });
   }
 
@@ -130,6 +164,7 @@ export function createExtractionRateDetector(
 
   return {
     observe,
+    getEvidence,
     get size() {
       return accounts.size;
     },
@@ -140,6 +175,15 @@ export function createExtractionRateDetector(
       );
     },
   };
+}
+
+function getResponseBytesRange(
+  responseBytes: number,
+): ExtractionEvidenceSummary["responseBytesRange"] {
+  if (responseBytes < 1_024) return "0-1k";
+  if (responseBytes < 10 * 1_024) return "1k-10k";
+  if (responseBytes < 100 * 1_024) return "10k-100k";
+  return "100k+";
 }
 
 function validateOptions(options: ExtractionRateDetectorOptions): void {

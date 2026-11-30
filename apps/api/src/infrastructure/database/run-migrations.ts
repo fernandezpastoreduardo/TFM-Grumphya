@@ -126,6 +126,10 @@ const MIGRATIONS = [
     "043_database_security_event_notifications",
     "043_database_security_event_notifications.sql",
   ),
+  defineMigration(
+    "044_security_event_evidence",
+    "044_security_event_evidence.sql",
+  ),
 ] as const;
 
 export async function runMigrations(pool: Pool): Promise<void> {

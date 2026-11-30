@@ -203,6 +203,8 @@ function emitExtractionAnomaly(
     responseBytes,
   );
   if (!isAnomalous) return;
+  const extractionEvidence = detector.getEvidence(accountKey, now.getTime());
+  if (!extractionEvidence) return;
   emit({
     type: "extraction_anomaly",
     severity: "high",
@@ -213,6 +215,7 @@ function emitExtractionAnomaly(
     requestId,
     statusCode,
     responseBytesRange: readResponseBytesRange(responseBytes),
+    extractionEvidence,
   });
 }
 

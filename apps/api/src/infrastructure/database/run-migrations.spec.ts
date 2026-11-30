@@ -2,6 +2,8 @@ import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { runMigrations } from "./run-migrations";
 
+const REGISTERED_MIGRATION_COUNT = 44;
+
 function fakePool(query: ReturnType<typeof vi.fn>) {
   const client = { query, release: vi.fn() };
   return {
@@ -63,7 +65,7 @@ describe("controlled database migrations", () => {
       query.mock.calls.filter(([sql]) =>
         sql.startsWith("SELECT version FROM schema_migrations"),
       ),
-    ).toHaveLength(43);
+    ).toHaveLength(REGISTERED_MIGRATION_COUNT);
     expect(query).toHaveBeenCalledWith("COMMIT");
   });
 
@@ -90,7 +92,7 @@ describe("controlled database migrations", () => {
       query.mock.calls.filter(([sql]) =>
         sql.startsWith("SELECT version FROM schema_migrations"),
       ),
-    ).toHaveLength(43);
+    ).toHaveLength(REGISTERED_MIGRATION_COUNT);
     expect(query).toHaveBeenCalledWith("COMMIT");
     expect(query).not.toHaveBeenCalledWith("ROLLBACK");
     expect(client.release).toHaveBeenCalledOnce();

@@ -4,6 +4,7 @@ import { buildSecurityAlertMailMessage } from "./security-alert-notification";
 
 const ALERT_RECIPIENT = "security@example.test";
 const RELEASE_SHA = "a".repeat(40);
+const ALERT_ID = "SEC-11AA22BB-33CC-44DD-8EE1-1234567890AB";
 const ALERT: SecurityAlertTransition = {
   ruleCode: "DATABASE_NEW_ORIGIN",
   state: "triggered",
@@ -19,10 +20,19 @@ describe("security alert notification", () => {
       ALERT_RECIPIENT,
       RELEASE_SHA,
       ALERT,
+      { alertId: ALERT_ID, evidenceAvailable: true },
     );
 
     expect(message.to).toBe(ALERT_RECIPIENT);
-    expect(message.subject).toBe("[Grumphya] DATABASE_NEW_ORIGIN triggered");
+    expect(message.subject).toContain("triggered");
+    expect(message.subject).toContain("Grumphya");
+    expect(message.text).toContain(`Identificador: ${ALERT_ID}`);
+    expect(message.text).toContain("Hora local:");
+    expect(message.text).toContain("(Europe/Madrid)");
+    expect(message.text).toContain("Evidencia interna: disponible");
+    expect(message.text).toContain(
+      `exec -T -u node security-monitor node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show ${ALERT_ID}`,
+    );
     expect(message.text).toContain("Severidad: high");
     expect(message.text).toContain("Ventana: 1 minuto");
     expect(message.text).toContain(`Release SHA: ${RELEASE_SHA}`);
@@ -43,7 +53,7 @@ describe("security alert notification", () => {
       { ...ALERT, ruleCode },
     );
 
-    expect(message.subject).toBe(`[Grumphya] ${ruleCode} triggered`);
+    expect(message.subject).toContain("triggered");
     expect(message.text).toContain(`Código: ${ruleCode}`);
     expect(JSON.stringify(message)).not.toContain(PRIVATE_CANARY);
   });
@@ -84,6 +94,19 @@ describe("security alert notification", () => {
 
     expect(message.html).toContain("DATABASE_NEW_ORIGIN");
     expect(message.html).not.toContain("<script>");
+  });
+
+  it("does not claim evidence persistence without a confirmed journal result", () => {
+    const message = buildSecurityAlertMailMessage(
+      ALERT_RECIPIENT,
+      RELEASE_SHA,
+      ALERT,
+      { alertId: ALERT_ID, evidenceAvailable: false },
+    );
+
+    expect(message.text).toContain("Evidencia interna: no confirmada");
+    expect(message.text).toContain("no hay un registro persistido confirmado");
+    expect(message.text).toContain("Estado degradado");
   });
 
   it("does not mutate the input alert", () => {

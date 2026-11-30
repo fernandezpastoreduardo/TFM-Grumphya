@@ -36,6 +36,8 @@ MAX_BASELINE_SAMPLES = 360
 MAX_BASELINE_DURATION_SECONDS = 60 * 60
 MAX_SAFE_INTEGER = 2**53 - 1
 MAX_HMAC_KEY_FILE_BYTES = 45
+MAX_AUTHENTICATED_EVENT_BYTES = 4 * 1024
+MAX_UNEXPECTED_DESTINATIONS_PER_SAMPLE = 100
 MIN_SAMPLE_INTERVAL_SECONDS = 10
 MAX_SAMPLE_INTERVAL_SECONDS = 60
 DEFAULT_CONNTRACK_PATH = "/proc/net/nf_conntrack"
@@ -56,6 +58,8 @@ EVENT_FIELDS = (
     "timestampUtc",
     "requestId",
 )
+EVENT_OPTIONAL_FIELDS = ("egressEvidence",)
+RELEASE_SHA_PATTERN = re.compile(r"^[0-9a-f]{40}$")
 DOCKER_INSPECT_FORMAT = (
     '{{printf "%s\\t%s\\t" '
     '(json (index .Config.Labels "com.docker.compose.project")) '
@@ -81,6 +85,7 @@ class Destination:
 @dataclass(frozen=True)
 class Flow:
     key: str
+    protocol: str
     destination: Destination
     bytes_delta: int | None
 
@@ -91,6 +96,7 @@ class Policy:
     destinations: frozenset[Destination]
     thresholds: dict[str, int]
     interval_seconds: int
+    policy_sha256: str
 
 
 @dataclass(frozen=True)
@@ -206,6 +212,7 @@ def load_policy(path: Path) -> Policy:
         frozenset(parsed_destinations),
         parsed_thresholds,
         interval,
+        hashlib.sha256(raw).hexdigest(),
     )
 
 
@@ -367,6 +374,7 @@ def parse_conntrack_flows(
         flows.append(
             Flow(
                 flow_key,
+                tokens[2],
                 Destination(project, service, destination, destination_port),
                 delta,
             )
@@ -523,11 +531,15 @@ def collect_baseline(
     }
 
 
-def create_event(event_type: str, now: datetime | None = None) -> dict[str, str]:
+def create_event(
+    event_type: str,
+    now: datetime | None = None,
+    egress_evidence: dict[str, object] | None = None,
+) -> dict[str, object]:
     if event_type not in ("egress_unexpected_destination", "egress_volume_high", "egress_observer_health"):
         raise ValueError("event")
     timestamp = (now or datetime.now(timezone.utc)).astimezone(timezone.utc)
-    return {
+    event: dict[str, object] = {
         "type": event_type,
         "severity": "low" if event_type == "egress_observer_health" else "high",
         "result": "success",
@@ -536,15 +548,30 @@ def create_event(event_type: str, now: datetime | None = None) -> dict[str, str]
         "timestampUtc": timestamp.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
         "requestId": str(uuid.uuid4()),
     }
+    if egress_evidence is not None:
+        event["egressEvidence"] = egress_evidence
+    return event
 
 
-def encode_authenticated_event(event: dict[str, str], key: bytes) -> bytes:
-    if len(key) != 32 or tuple(event.keys()) != EVENT_FIELDS:
+def current_release_sha() -> str | None:
+    release_sha = os.environ.get("DEPLOY_SHA", "")
+    return release_sha if RELEASE_SHA_PATTERN.fullmatch(release_sha) else None
+
+
+def encode_authenticated_event(event: dict[str, object], key: bytes) -> bytes:
+    event_fields = tuple(event.keys())
+    if len(key) != 32 or event_fields not in (
+        EVENT_FIELDS,
+        EVENT_FIELDS + EVENT_OPTIONAL_FIELDS,
+    ):
         raise ValueError("event")
     event_bytes = json.dumps(event, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
     signature = hmac.new(key, event_bytes, hashlib.sha256).hexdigest()
     envelope = {"event": event, "signature": signature}
-    return json.dumps(envelope, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    payload = json.dumps(envelope, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
+    if len(payload) > MAX_AUTHENTICATED_EVENT_BYTES:
+        raise ValueError("event size")
+    return payload
 
 
 def read_secret_key(path: Path) -> bytes:
@@ -583,8 +610,16 @@ def validate_root_private_metadata(metadata: os.stat_result) -> None:
         raise ValueError("file permissions")
 
 
-def emit_event(event_type: str, key: bytes, host: str, port: int) -> None:
-    payload = encode_authenticated_event(create_event(event_type), key)
+def emit_event(
+    event_type: str,
+    key: bytes,
+    host: str,
+    port: int,
+    egress_evidence: dict[str, object] | None = None,
+) -> None:
+    payload = encode_authenticated_event(
+        create_event(event_type, egress_evidence=egress_evidence), key
+    )
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sender:
         sender.sendto(payload, (host, port))
 
@@ -595,7 +630,7 @@ def sample_once(
     key: bytes,
     conntrack_path: Path,
     inventory_reader: Callable[[frozenset[str]], ContainerInventory],
-    event_sender: Callable[[str, bytes], None],
+    event_sender: Callable[[str, bytes, dict[str, object] | None], None],
     run: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
 ) -> None:
     snapshot = read_conntrack_snapshot(conntrack_path, run)
@@ -605,27 +640,83 @@ def sample_once(
     )
     current_flow_keys = {flow.key for flow in flows}
     new_flows = current_flow_keys - state.active_flow_keys
-    unexpected_destination_found = False
+    unexpected_flows: dict[tuple[Destination, str], list[Flow]] = {}
     for flow in flows:
         if flow.key in new_flows and flow.destination not in policy.destinations:
-            unexpected_destination_found = True
-    if unexpected_destination_found:
-        event_sender("egress_unexpected_destination", key)
+            destination_key = (flow.destination, flow.protocol)
+            unexpected_flows.setdefault(destination_key, []).append(flow)
+    ordered_destinations = sorted(
+        unexpected_flows,
+        key=lambda destination_key: (
+            destination_key[0].project,
+            destination_key[0].service,
+            destination_key[0].address,
+            destination_key[0].port,
+            destination_key[1],
+        ),
+    )
+    destination_evidence_truncated = (
+        len(ordered_destinations) > MAX_UNEXPECTED_DESTINATIONS_PER_SAMPLE
+    )
+    for destination_key in ordered_destinations[
+        :MAX_UNEXPECTED_DESTINATIONS_PER_SAMPLE
+    ]:
+        destination, protocol = destination_key
+        destination_flows = unexpected_flows[destination_key]
+        all_bytes_measured = all(
+            flow.bytes_delta is not None for flow in destination_flows
+        )
+        outbound_bytes = (
+            sum(flow.bytes_delta or 0 for flow in destination_flows)
+            if all_bytes_measured
+            else None
+        )
+        evidence: dict[str, object] = {
+            "ruleCode": "EGRESS_NEW_DESTINATION",
+            "project": destination.project,
+            "service": destination.service,
+            "destinationAddress": destination.address,
+            "destinationPort": destination.port,
+            "protocol": protocol,
+            "connectionCount": len(destination_flows),
+            "outboundBytes": outbound_bytes,
+            "byteMeasurement": "measured" if all_bytes_measured else "unavailable",
+            "reason": "destination_not_allowlisted",
+            "policySha256": policy.policy_sha256,
+            "windowSeconds": policy.interval_seconds,
+            "releaseSha": current_release_sha(),
+            "evidenceTruncated": destination_evidence_truncated,
+        }
+        event_sender("egress_unexpected_destination", key, evidence)
 
     if byte_accounting_available:
-        totals: dict[str, int] = {}
+        flows_by_scope: dict[str, list[Flow]] = {}
         for flow in flows:
-            if flow.bytes_delta is None:
-                continue
             scope = f"{flow.destination.project}/{flow.destination.service}"
-            totals[scope] = totals.get(scope, 0) + flow.bytes_delta
-        high_volume_found = False
-        for scope, total in totals.items():
+            flows_by_scope.setdefault(scope, []).append(flow)
+        for scope, scoped_flows in flows_by_scope.items():
             threshold = policy.thresholds.get(scope)
-            if threshold is not None and total >= threshold:
-                high_volume_found = True
-        if high_volume_found:
-            event_sender("egress_volume_high", key)
+            total = sum(flow.bytes_delta or 0 for flow in scoped_flows)
+            if threshold is None or total < threshold:
+                continue
+            protocols = {flow.protocol for flow in scoped_flows}
+            ports = {flow.destination.port for flow in scoped_flows}
+            evidence = {
+                "ruleCode": "EGRESS_VOLUME_HIGH",
+                "project": scoped_flows[0].destination.project,
+                "service": scoped_flows[0].destination.service,
+                "protocol": protocols.pop() if len(protocols) == 1 else "mixed",
+                "destinationPort": ports.pop() if len(ports) == 1 else None,
+                "connectionCount": len(scoped_flows),
+                "outboundBytes": total,
+                "byteMeasurement": "measured",
+                "reason": "service_volume_threshold_exceeded",
+                "policySha256": policy.policy_sha256,
+                "windowSeconds": policy.interval_seconds,
+                "thresholdBytes": threshold,
+                "releaseSha": current_release_sha(),
+            }
+            event_sender("egress_volume_high", key, evidence)
 
     if len(next_bytes) > MAX_FLOW_STATE:
         raise ValueError("conntrack")
@@ -656,8 +747,18 @@ def run_observer(arguments: argparse.Namespace) -> int:
     def read_inventory(projects: frozenset[str]) -> ContainerInventory:
         return read_docker_inventory(subprocess.run, projects)
 
-    def send(event_type: str, event_key: bytes) -> None:
-        emit_event(event_type, event_key, arguments.host, arguments.port)
+    def send(
+        event_type: str,
+        event_key: bytes,
+        egress_evidence: dict[str, object] | None = None,
+    ) -> None:
+        emit_event(
+            event_type,
+            event_key,
+            arguments.host,
+            arguments.port,
+            egress_evidence,
+        )
 
     while not stopping:
         started = time.monotonic()

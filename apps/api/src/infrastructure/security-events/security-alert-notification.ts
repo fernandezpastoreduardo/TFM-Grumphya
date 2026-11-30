@@ -1,6 +1,7 @@
 import { isEmailAddress } from "../validation/email-address";
 import type { MailMessage } from "../mail/mail.service";
 import type { SecurityAlertTransition } from "./security-alert-rules";
+import { parseSecurityEvent } from "./security-event";
 
 const ALERT_RULE_CODES = [
   "AUTH_FAILURE_BURST",
@@ -19,21 +20,66 @@ const ALERT_STATES = ["opened", "resolved", "triggered"] as const;
 const ALERT_SEVERITIES = ["medium", "high"] as const;
 const RELEASE_SHA_PATTERN = /^[0-9a-f]{40}$/iu;
 const UTC_TIMESTAMP_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/u;
-const REQUIRED_ALERT_FIELD_COUNT = 5;
 const MAX_ALERT_WINDOW_MINUTES = 24 * 60;
+const ALERT_ID_PATTERN =
+  /^SEC-[0-9A-F]{8}-[0-9A-F]{4}-4[0-9A-F]{3}-[89AB][0-9A-F]{3}-[0-9A-F]{12}$/u;
+const LOCAL_TIME_ZONE = "Europe/Madrid";
+const LOCAL_TIME_FORMATTER = new Intl.DateTimeFormat("es-ES", {
+  dateStyle: "long",
+  timeStyle: "medium",
+  timeZone: LOCAL_TIME_ZONE,
+});
+
+const ALERT_DESCRIPTIONS: Record<SecurityAlertTransition["ruleCode"], string> =
+  {
+    AUTH_FAILURE_BURST:
+      "Se ha superado el umbral de fallos de autenticación en la ventana observada.",
+    PRIVILEGED_ACTION: "Se ha registrado una acción privilegiada completada.",
+    EVENT_PIPELINE_MISSING:
+      "El monitor no ha recibido a tiempo la señal de actividad del canal de eventos.",
+    EGRESS_OBSERVER_MISSING:
+      "El monitor no ha recibido a tiempo la señal de actividad del observador de tráfico saliente.",
+    EXTRACTION_PATTERN:
+      "Se ha detectado un patrón de lecturas que supera el umbral de extracción configurado.",
+    DATABASE_NEW_ORIGIN:
+      "Se ha detectado un origen de sesión de base de datos no reconocido por la política.",
+    DATABASE_PRIVILEGE_CHANGE:
+      "Se ha detectado un cambio de privilegios en la base de datos.",
+    SENSITIVE_READ_VOLUME:
+      "Se ha detectado un volumen elevado de lecturas sensibles.",
+    DISK_SPACE_LOW:
+      "El espacio libre del sistema de archivos del monitor ha caído por debajo del umbral.",
+    EGRESS_NEW_DESTINATION:
+      "Se ha observado un destino saliente no contemplado en la política de comunicaciones.",
+    EGRESS_VOLUME_HIGH:
+      "El volumen saliente ha alcanzado el umbral configurado para el servicio.",
+  };
+
+export type SecurityAlertMailEvidence = {
+  alertId: string;
+  evidenceAvailable: boolean;
+};
 
 export function buildSecurityAlertMailMessage(
   recipient: string,
   releaseSha: string,
   input: unknown,
+  evidenceContext?: SecurityAlertMailEvidence,
 ): MailMessage {
   if (!isEmailAddress(recipient) || !RELEASE_SHA_PATTERN.test(releaseSha)) {
     throw new TypeError("Security alert delivery configuration is invalid.");
   }
 
   const transition = parseSecurityAlertTransition(input);
-  const subject = `[Grumphya] ${transition.ruleCode} ${transition.state}`;
-  const text = formatTextMessage(transition, releaseSha);
+  if (
+    evidenceContext &&
+    (!ALERT_ID_PATTERN.test(evidenceContext.alertId) ||
+      typeof evidenceContext.evidenceAvailable !== "boolean")
+  ) {
+    throw new TypeError("Security alert evidence context is invalid.");
+  }
+  const subject = `[Grumphya] ${getAlertName(transition.ruleCode)} — ${transition.state}`;
+  const text = formatTextMessage(transition, releaseSha, evidenceContext);
   return {
     to: recipient,
     subject,
@@ -48,7 +94,7 @@ function parseSecurityAlertTransition(input: unknown): SecurityAlertTransition {
   }
   const keys = Object.keys(input);
   if (
-    keys.length !== REQUIRED_ALERT_FIELD_COUNT ||
+    REQUIRED_ALERT_FIELDS.some((field) => !(field in input)) ||
     keys.some((key) => !ALLOWED_ALERT_FIELDS.has(key))
   ) {
     throw new TypeError("Security alert transition is invalid.");
@@ -71,6 +117,50 @@ function parseSecurityAlertTransition(input: unknown): SecurityAlertTransition {
     throw new TypeError("Security alert transition is invalid.");
   }
 
+  if ("event" in input) parseSecurityEvent(input.event);
+  if (
+    "correlatedEvents" in input &&
+    (!Array.isArray(input.correlatedEvents) ||
+      input.correlatedEvents.length > 2_000 ||
+      input.correlatedEvents.some((event) => {
+        try {
+          parseSecurityEvent(event);
+          return false;
+        } catch {
+          return true;
+        }
+      }))
+  ) {
+    throw new TypeError("Security alert transition is invalid.");
+  }
+  if (
+    "eventCount" in input &&
+    (!Number.isInteger(input.eventCount) ||
+      (input.eventCount as number) < 1 ||
+      (input.eventCount as number) > 1_000_000)
+  ) {
+    throw new TypeError("Security alert transition is invalid.");
+  }
+  if (
+    "authenticationCategories" in input &&
+    (!Array.isArray(input.authenticationCategories) ||
+      input.authenticationCategories.length > 5 ||
+      input.authenticationCategories.some(
+        (category) => !AUTHENTICATION_CATEGORIES.has(String(category)),
+      ))
+  ) {
+    throw new TypeError("Security alert transition is invalid.");
+  }
+  if (
+    "lastHeartbeatUtc" in input &&
+    !(input.lastHeartbeatUtc === null || isUtcTimestamp(input.lastHeartbeatUtc))
+  ) {
+    throw new TypeError("Security alert transition is invalid.");
+  }
+  if ("evidenceOnly" in input && typeof input.evidenceOnly !== "boolean") {
+    throw new TypeError("Security alert transition is invalid.");
+  }
+
   return {
     ruleCode: input.ruleCode,
     state: input.state,
@@ -86,20 +176,76 @@ const ALLOWED_ALERT_FIELDS = new Set([
   "severity",
   "timestampUtc",
   "windowMinutes",
+  "event",
+  "correlatedEvents",
+  "eventCount",
+  "authenticationCategories",
+  "lastHeartbeatUtc",
+  "evidenceOnly",
+]);
+
+const REQUIRED_ALERT_FIELDS = [
+  "ruleCode",
+  "state",
+  "severity",
+  "timestampUtc",
+  "windowMinutes",
+] as const;
+
+const AUTHENTICATION_CATEGORIES = new Set([
+  "authentication_failed",
+  "authentication_rate_limited",
+  "credential_rejected",
+  "authorization_denied",
+  "resource_access_denied",
 ]);
 
 function formatTextMessage(
   alert: SecurityAlertTransition,
   releaseSha: string,
+  evidenceContext: SecurityAlertMailEvidence | undefined,
 ): string {
+  const localTime = LOCAL_TIME_FORMATTER.format(new Date(alert.timestampUtc));
+  const alertId = evidenceContext?.alertId ?? "no disponible";
+  const evidenceStatus = evidenceContext?.evidenceAvailable
+    ? "disponible"
+    : "no confirmada";
+  const evidenceInstructions = evidenceContext?.evidenceAvailable
+    ? `Consulta: ejecutar en el servidor autorizado: docker compose exec -T -u node security-monitor node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show ${alertId}`
+    : "Consulta: no hay un registro persistido confirmado para esta alerta.";
+  const persistenceStatus =
+    evidenceContext && !evidenceContext.evidenceAvailable
+      ? "Estado degradado: el registro de evidencia no pudo confirmarse; conserva este aviso como señal disponible."
+      : undefined;
   return [
+    `[Grumphya] Alerta de seguridad: ${getAlertName(alert.ruleCode)}`,
+    `Identificador: ${alertId}`,
     `Código: ${alert.ruleCode}`,
     `Estado: ${alert.state}`,
     `Severidad: ${alert.severity}`,
     `Hora UTC: ${alert.timestampUtc}`,
+    `Hora local: ${localTime} (${LOCAL_TIME_ZONE})`,
     `Ventana: ${formatWindow(alert.windowMinutes)}`,
     `Release SHA: ${releaseSha}`,
+    "",
+    "¿Qué ha sucedido?",
+    ALERT_DESCRIPTIONS[alert.ruleCode],
+    "",
+    "La alerta señala una condición que requiere revisión; por sí sola no confirma una extracción de datos ni una intrusión.",
+    persistenceStatus,
+    `Evidencia interna: ${evidenceStatus}`,
+    evidenceInstructions,
+    "Acción recomendada: revisar la evidencia asociada y registrar la clasificación y resolución de la investigación.",
   ].join("\n");
+}
+
+function getAlertName(ruleCode: SecurityAlertTransition["ruleCode"]): string {
+  if (ruleCode === "EGRESS_NEW_DESTINATION")
+    return "destino saliente fuera de política";
+  if (ruleCode === "EGRESS_VOLUME_HIGH") return "volumen saliente elevado";
+  if (ruleCode === "AUTH_FAILURE_BURST")
+    return "múltiples fallos de autenticación";
+  return ALERT_DESCRIPTIONS[ruleCode].replace(/[.!]$/u, "");
 }
 
 function formatWindow(minutes: number): string {
@@ -125,4 +271,12 @@ function isOneOf<Value extends string>(
   values: readonly Value[],
 ): value is Value {
   return typeof value === "string" && values.some((entry) => entry === value);
+}
+
+function isUtcTimestamp(value: unknown): value is string {
+  if (typeof value !== "string" || !UTC_TIMESTAMP_PATTERN.test(value)) {
+    return false;
+  }
+  const date = new Date(value);
+  return Number.isFinite(date.getTime()) && date.toISOString() === value;
 }

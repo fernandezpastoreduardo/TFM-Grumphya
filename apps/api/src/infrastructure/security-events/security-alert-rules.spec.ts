@@ -20,7 +20,7 @@ function event(
     route: "/api/auth/login",
     actorClass: "anonymous",
     timestampUtc: new Date(BASE_TIME + offsetMs).toISOString(),
-    requestId: REQUEST_ID,
+    requestId: `${REQUEST_ID.slice(0, -12)}${offsetMs.toString(16).padStart(12, "0")}`,
     ...overrides,
   };
 }
@@ -55,10 +55,14 @@ describe("security alert rules", () => {
         windowMinutes: 5,
       }),
     ]);
-    expect(JSON.stringify(transitions)).not.toContain(REQUEST_ID);
+    expect(transitions[0]).toMatchObject({
+      event: { requestId: event(4_000).requestId },
+      eventCount: 5,
+      authenticationCategories: ["authentication_failed"],
+    });
   });
 
-  it("deduplicates an open alert and emits recovery after its window clears", () => {
+  it("samples an open authentication alert and emits recovery after its window clears", () => {
     const { transitions, notify } = collectTransitions();
     const rules = createSecurityAlertRules({ notify });
 
@@ -68,9 +72,19 @@ describe("security alert rules", () => {
     rules.observe(event(6_000));
     expect(transitions).toHaveLength(1);
 
-    rules.observe(event(5 * 60_000 + 5_001));
+    rules.observe(event(65_000));
     expect(transitions).toHaveLength(2);
     expect(transitions[1]).toMatchObject({
+      state: "opened",
+      evidenceOnly: true,
+      event: { requestId: event(65_000).requestId },
+      eventCount: 8,
+      authenticationCategories: ["authentication_failed"],
+    });
+
+    rules.observe(event(5 * 60_000 + 5_001));
+    expect(transitions).toHaveLength(3);
+    expect(transitions[2]).toMatchObject({
       ruleCode: "AUTH_FAILURE_BURST",
       state: "resolved",
     });
@@ -97,11 +111,12 @@ describe("security alert rules", () => {
         severity: "high",
       }),
     ]);
-    expect(Object.keys(transitions[0]).sort()).toEqual(
-      ["ruleCode", "severity", "state", "timestampUtc", "windowMinutes"].sort(),
-    );
+    expect(transitions[0]).toMatchObject({
+      event: { type: "privileged_action", actorClass: "admin" },
+      correlatedEvents: [{ type: "privileged_action" }],
+    });
     rules.observe(
-      event(60_000, {
+      event(5 * 60_000, {
         type: "privileged_action",
         severity: "low",
         result: "success",
@@ -109,9 +124,23 @@ describe("security alert rules", () => {
         actorClass: "admin",
       }),
     );
-    expect(transitions).toHaveLength(1);
+    expect(transitions).toHaveLength(2);
+    expect(transitions[1]).toMatchObject({
+      evidenceOnly: true,
+      event: { requestId: event(5 * 60_000).requestId },
+    });
     rules.observe(
-      event(5 * 60_000, {
+      event(6 * 60_000, {
+        type: "privileged_action",
+        severity: "low",
+        result: "success",
+        route: "/api/admin/{resource}",
+        actorClass: "admin",
+      }),
+    );
+    expect(transitions).toHaveLength(2);
+    rules.observe(
+      event(9 * 60_000, {
         type: "privileged_action",
         severity: "low",
         result: "success",
@@ -213,7 +242,7 @@ describe("security alert rules", () => {
         severity: "high",
       }),
     ]);
-    expect(JSON.stringify(transitions)).not.toContain(REQUEST_ID);
+    expect(transitions[0].event?.requestId).toBe(event(0).requestId);
   });
 
   it.each([
@@ -244,7 +273,7 @@ describe("security alert rules", () => {
         severity: "high",
       }),
     ]);
-    expect(JSON.stringify(transitions)).not.toContain(REQUEST_ID);
+    expect(transitions[0].event?.requestId).toBe(REQUEST_ID);
   });
 
   it("opens and resolves disk pressure using only a generic category", () => {
