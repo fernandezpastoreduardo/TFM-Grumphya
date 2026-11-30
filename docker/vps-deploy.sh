@@ -234,6 +234,21 @@ compose_up_release() {
   fi
 }
 
+verify_active_security_monitor_revision() {
+  local sha=$1 monitor_container
+  [[ $SECURITY_ALERTS_PROFILE_ACTIVE == 1 ]] || return 0
+  monitor_container=$(docker ps --quiet \
+    --filter label=com.docker.compose.project=grumphya \
+    --filter label=com.docker.compose.service=security-monitor 2>/dev/null) ||
+    die 'cannot determine the active security monitor revision'
+  [[ -n $monitor_container && $monitor_container != *$'\n'* ]] ||
+    die 'active security monitor is missing or ambiguous after rollout'
+  docker exec "$monitor_container" node -e \
+    'if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1)' \
+    "$sha" >/dev/null 2>&1 ||
+    die 'active security monitor revision does not match the candidate release'
+}
+
 free_bytes() {
   local path=$1 blocks
   blocks=$(df -Pk "$path" | awk 'NR == 2 { print $4 }')
@@ -776,6 +791,7 @@ deploy() {
   trap 'deploy_exit_recovery $?' EXIT
   log "starting atomic Compose rollout for $sha"
   if compose_up_release "$candidate_dir" -d --no-build --wait >/dev/null; then
+    verify_active_security_monitor_revision "$sha"
     log 'checking production AI providers before committing the release'
     compose_for "$candidate_dir" run --rm --no-deps -T api \
       sh /workspace/docker/api-entrypoint.sh node apps/api/dist/infrastructure/ai/production-ai-smoke.js >/dev/null ||

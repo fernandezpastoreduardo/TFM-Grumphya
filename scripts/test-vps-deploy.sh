@@ -63,7 +63,12 @@ if [[ $1 == info && ${2:-} == --format ]]; then
 fi
 if [[ $1 == info ]]; then exit 0; fi
 if [[ $1 == load ]]; then exit 0; fi
-if [[ $1 == exec ]]; then exit 0; fi
+if [[ $1 == exec ]]; then
+  if [[ " $* " == *"process.env.DEPLOY_SHA"* && ${TEST_SECURITY_MONITOR_SHA_MATCH:-1} != 1 ]]; then
+    exit 1
+  fi
+  exit 0
+fi
 if [[ $1 == volume && ${2:-} == inspect ]]; then exit 0; fi
 if [[ $1 == run ]]; then
   if [[ " $* " == *" --entrypoint node "* ]]; then
@@ -190,7 +195,7 @@ MV_STUB
   export GRUMPHYA_ROOT="$TEST_ROOT"
   export GRUMPHYA_DEPLOY_HELPER_PATH="$TEST_ROOT/usr/local/sbin/grumphya-deploy"
   export GRUMPHYA_TESTING=1
-  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE || true
+  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH || true
 }
 
 cleanup_fixture() {
@@ -594,8 +599,31 @@ ALTER TABLE baseline ADD COLUMN note text;'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'deployment with an active security monitor failed'
   assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
+  assert_contains "$DOCKER_LOG" "exec container-security-monitor node -e if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1) $NEW_SHA"
   assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \
     'current state after updating an active security monitor'
+  cleanup_fixture
+}
+
+test_active_security_monitor_revision_mismatch_rolls_back() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  export TEST_SECURITY_MONITOR_ACTIVE=1
+  export TEST_SECURITY_MONITOR_SHA_MATCH=0
+  make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
+ALTER TABLE baseline ADD COLUMN note text;'
+  if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
+    fail 'security monitor revision mismatch unexpectedly committed the release'
+  fi
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$OLD_SHA" \
+    'current state after active security monitor revision mismatch'
+  assert_contains "$DOCKER_LOG" "exec container-security-monitor node -e if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1) $NEW_SHA"
+  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$OLD_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
+  if grep -Fq "production-ai-smoke.js" "$DOCKER_LOG"; then
+    fail 'deployment continued to AI smoke after a security monitor revision mismatch'
+  fi
+  [[ ! -e $TEST_ROOT/releases/$NEW_SHA ]] ||
+    fail 'mismatched security monitor candidate was retained after rollback'
   cleanup_fixture
 }
 
@@ -897,6 +925,7 @@ for test_case in \
   test_illuminado_repricing_allowlist_requires_exact_migration_name \
   test_failed_compose_restores_previous \
   test_active_security_monitor_tracks_successful_release \
+  test_active_security_monitor_revision_mismatch_rolls_back \
   test_interrupted_recovery_preserves_active_security_monitor \
   test_failed_ai_smoke_restores_previous \
   test_bundle_digest_mismatch_is_rejected_before_image_load \
