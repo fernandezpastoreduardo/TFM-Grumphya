@@ -716,9 +716,44 @@ assert_api_security_event() {
           "timestampUtc",
           "type",
         ].sort();
-        if (!event || JSON.stringify(Object.keys(event).sort()) !== JSON.stringify(expectedKeys) ||
-            event.route !== "/system/postgresql" || event.actorClass !== "database" ||
-            !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(event.requestId) ||
+        const eventKeys = event ? Object.keys(event).sort() : [];
+        const databaseEvidence = event?.databaseEvidence;
+        const databaseEvidenceKeys = databaseEvidence
+          ? Object.keys(databaseEvidence).sort()
+          : [];
+        const isOriginEvidence =
+          databaseEvidence?.type === "origin" &&
+          event.type === "database_unexpected_session" &&
+          JSON.stringify(databaseEvidenceKeys) ===
+            JSON.stringify(["applicationClass", "roleClass", "type"]) &&
+          ["approved", "unknown"].includes(databaseEvidence.applicationClass) &&
+          ["runtime", "migration", "operator", "unknown"].includes(
+            databaseEvidence.roleClass,
+          );
+        const isPrivilegeEvidence =
+          databaseEvidence?.type === "privilege_change" &&
+          event.type === "database_privilege_change" &&
+          JSON.stringify(databaseEvidenceKeys) ===
+            JSON.stringify(["actorClass", "operation", "type"]) &&
+          ["runtime", "migration", "operator", "unknown"].includes(
+            databaseEvidence.actorClass,
+          ) &&
+          ["grant", "revoke"].includes(databaseEvidence.operation);
+        const hasTypedDatabaseEvidence =
+          eventKeys.length === expectedKeys.length + 1 &&
+          eventKeys.includes("databaseEvidence") &&
+          JSON.stringify(eventKeys.filter((key) => key !== "databaseEvidence")) ===
+            JSON.stringify(expectedKeys) &&
+          (isOriginEvidence || isPrivilegeEvidence);
+        if (
+          !event ||
+          (JSON.stringify(eventKeys) !== JSON.stringify(expectedKeys) &&
+            !hasTypedDatabaseEvidence) ||
+          event.route !== "/system/postgresql" ||
+          event.actorClass !== "database" ||
+          !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu.test(
+            event.requestId,
+          ) ||
             Number.isNaN(Date.parse(event.timestampUtc))) {
           process.exitCode = 1;
         }
