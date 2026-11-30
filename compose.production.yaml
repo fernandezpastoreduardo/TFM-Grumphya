@@ -218,6 +218,8 @@ services:
     read_only: true
     tmpfs:
       - /run/grumphya-security-secrets:rw,noexec,nosuid,nodev,size=64k,mode=0700
+    volumes:
+      - security_alert_evidence:/var/lib/grumphya-security-alerts
     secrets:
       - mail_settings
       - security_alert_settings
@@ -343,6 +345,7 @@ networks:
 volumes:
   grumphya-production-postgres:
     name: ${POSTGRES_VOLUME:-grumphya-production-postgres}
+  security_alert_evidence: {}
   grumphya-production-avatars:
     name: grumphya-production-avatars
   grumphya-caddy-data:

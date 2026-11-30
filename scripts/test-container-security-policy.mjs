@@ -478,6 +478,9 @@ assert.match(
 );
 for (const expectedSetup of [
   'REQUIRED_SECRET_FILES="mail_settings security_alert_settings host_security_event_key"',
+  "EVIDENCE_DIRECTORY=/var/lib/grumphya-security-alerts",
+  'chmod 0700 "$EVIDENCE_DIRECTORY"',
+  'chown node:node "$EVIDENCE_DIRECTORY"',
   "install -m 0400",
   'chown node:node "$RUNTIME_SECRET_DIRECTORY/$secret_name"',
   "RUNTIME_SECRET_DIRECTORY=/run/grumphya-security-secrets",
@@ -492,6 +495,11 @@ for (const expectedSetup of [
     `the security monitor entrypoint must ${expectedSetup}`,
   );
 }
+assert.ok(
+  securityMonitorEntrypoint.indexOf('chmod 0700 "$EVIDENCE_DIRECTORY"') <
+    securityMonitorEntrypoint.indexOf('chown node:node "$EVIDENCE_DIRECTORY"'),
+  "the evidence directory must be mode-restricted before ownership transfer",
+);
 assert.match(
   securityMonitorService,
   /"\$\{SECURITY_HOST_EVENT_PUBLISHED_BINDING:-127\.0\.0\.1:5515:5515\/udp\}"/,
@@ -499,8 +507,18 @@ assert.match(
 );
 assert.doesNotMatch(
   securityMonitorService,
-  /grumphya_env|database_settings|postgres_admin_settings|openai_settings|openai_key|audit_release_signing_key|internal_tls_ca|api_tls|backend|volumes:/,
-  "the security monitor must not receive API secrets, database access, or Docker mounts",
+  /grumphya_env|database_settings|postgres_admin_settings|openai_settings|openai_key|audit_release_signing_key|internal_tls_ca|api_tls|backend/,
+  "the security monitor must not receive API secrets or database access",
+);
+assert.match(
+  securityMonitorService,
+  /volumes:\s*\n\s*- security_alert_evidence:\/var\/lib\/grumphya-security-alerts/,
+  "the security monitor may write only to its restricted evidence volume",
+);
+assert.doesNotMatch(
+  securityMonitorEntrypoint,
+  /docker\.sock|PGHOST|PGPASSWORD/u,
+  "the evidence volume must not grant Docker control or database access",
 );
 assert.match(egressObserverUnit, /^User=root$/mu);
 assert.match(egressObserverUnit, /NoNewPrivileges=true/u);

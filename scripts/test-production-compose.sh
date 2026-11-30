@@ -4,6 +4,7 @@ umask 077
 
 readonly REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
+readonly SECURITY_ALERT_EVIDENCE_CLI="apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js"
 
 usage() {
   printf 'Usage: %s <40-character-deploy-sha> [--validate-only|--audit-only]\n' "$0" >&2
@@ -62,6 +63,10 @@ volumes:
       com.grumphya.ci.stack: ${STACK_ID}
   grumphya-caddy-config:
     name: ${STACK_ID}-caddy-config
+    labels:
+      com.grumphya.ci.stack: ${STACK_ID}
+  security_alert_evidence:
+    name: ${STACK_ID}-security-alert-evidence
     labels:
       com.grumphya.ci.stack: ${STACK_ID}
 EOF
@@ -330,7 +335,8 @@ cleanup() {
       "$STACK_ID-postgres" \
       "$STACK_ID-avatars" \
       "$STACK_ID-caddy-data" \
-      "$STACK_ID-caddy-config"; do
+      "$STACK_ID-caddy-config" \
+      "$STACK_ID-security-alert-evidence"; do
       label=$(docker volume inspect --format '{{ index .Labels "com.grumphya.ci.stack" }}' "$volume" 2>/dev/null)
       if [[ $label == "$STACK_ID" ]]; then
         docker volume rm "$volume" >/dev/null 2>&1
@@ -418,7 +424,7 @@ if [[ $MODE == --audit-only ]]; then
   "${compose[@]}" --profile security-alerts up --detach --pull never --no-build \
     --wait --wait-timeout 30 security-monitor test-smtp
   python3 "$REPO_ROOT/scripts/test_security_egress_observer_compose.py" \
-    "$STACK_ID" "$TEMP_ROOT/.secrets/host_security_event_key" "$HOST_EVENT_UDP_PORT"
+    "$STACK_ID"
   host_event_container=$("${compose[@]}" ps --quiet security-monitor)
   host_event_ports=$(docker inspect --format '{{json .NetworkSettings.Ports}}' \
     "$host_event_container")
@@ -524,12 +530,14 @@ docker logs "$api_container" 2>&1 | node -e '
 
 POSTGRES_UNKNOWN_APPLICATION="synthetic-unexpected-app"
 assert_security_alert_email() {
-  local expected_rule=$1 forbidden_value=$2 attempt=0
+  local expected_rule=$1
+  shift
+  local attempt=0
   while (( attempt < 15 )); do
     if "${compose[@]}" exec --no-TTY test-smtp cat \
       /tmp/security-alert-messages.eml 2>/dev/null | node -e '
         const expectedRule = process.argv[1];
-        const forbiddenValue = process.argv[2];
+        const forbiddenValues = process.argv.slice(2);
         let mail = "";
         process.stdin.setEncoding("utf8");
         process.stdin.on("data", (chunk) => { mail += chunk; });
@@ -538,12 +546,15 @@ assert_security_alert_email() {
             const body = message.match(/Content-Transfer-Encoding: base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/u)?.[1] ?? "";
             return Buffer.from(body.replace(/\s/gu, ""), "base64").toString("utf8");
           });
+          const containsForbiddenValue = forbiddenValues.some((value) =>
+            decodedMessages.some((message) => message.includes(value)),
+          );
           if (!decodedMessages.some((message) => message.includes(expectedRule)) ||
-              decodedMessages.some((message) => message.includes(forbiddenValue))) {
+              containsForbiddenValue) {
             process.exitCode = 1;
           }
         });
-      ' "$expected_rule" "$forbidden_value"; then
+      ' "$expected_rule" "$@"; then
       return 0
     fi
     sleep 1
@@ -554,42 +565,129 @@ assert_security_alert_email() {
   return 1
 }
 if [[ $MODE == --audit-only ]]; then
-  "${compose[@]}" exec --no-TTY security-monitor \
-    node --input-type=module - /run/secrets/host_security_event_key 5515 <<'NODE'
+  "${compose[@]}" exec --no-TTY --user node security-monitor \
+    node --input-type=module - /run/grumphya-security-secrets/host_security_event_key \
+    "$STACK_ID" "$DEPLOY_SHA" <<'NODE'
 import { readFile } from "node:fs/promises";
 import { createHmac, randomUUID } from "node:crypto";
 import { createSocket } from "node:dgram";
 
-const [keyPath, portValue] = process.argv.slice(2);
+const [keyPath, project, releaseSha] = process.argv.slice(2);
 const encodedKey = (await readFile(keyPath, "utf8")).replace(/\r?\n$/u, "");
 const key = Buffer.from(encodedKey, "base64url");
-const event = {
-  type: "egress_unexpected_destination",
-  severity: "high",
-  result: "success",
-  route: "/system/host",
-  actorClass: "service",
-  timestampUtc: new Date().toISOString(),
-  requestId: randomUUID(),
+const evidenceByType = {
+  egress_unexpected_destination: {
+    ruleCode: "EGRESS_NEW_DESTINATION",
+    project,
+    service: "api",
+    destinationAddress: "203.0.113.10",
+    destinationPort: 443,
+    protocol: "tcp",
+    connectionCount: 1,
+    outboundBytes: 1_000,
+    byteMeasurement: "measured",
+    evidenceTruncated: false,
+    reason: "destination_not_allowlisted",
+    policySha256: "a".repeat(64),
+    windowSeconds: 30,
+    releaseSha,
+  },
+  egress_volume_high: {
+    ruleCode: "EGRESS_VOLUME_HIGH",
+    project,
+    service: "api",
+    protocol: "tcp",
+    destinationPort: 443,
+    connectionCount: 1,
+    outboundBytes: 1_000,
+    byteMeasurement: "measured",
+    reason: "service_volume_threshold_exceeded",
+    policySha256: "a".repeat(64),
+    windowSeconds: 30,
+    thresholdBytes: 100,
+    releaseSha,
+  },
 };
-const payload = Buffer.from(JSON.stringify({
-  event,
-  signature: createHmac("sha256", key)
-    .update(Buffer.from(JSON.stringify(event), "utf8"))
-    .digest("hex"),
-}), "utf8");
 const socket = createSocket("udp4");
-await new Promise((resolve, reject) => {
-  socket.send(payload, Number(portValue), "127.0.0.1", (error) => {
-    socket.close();
-    if (error) reject(error);
-    else resolve();
+for (const [type, egressEvidence] of Object.entries(evidenceByType)) {
+  const event = {
+    type,
+    severity: "high",
+    result: "success",
+    route: "/system/host",
+    actorClass: "service",
+    timestampUtc: new Date().toISOString(),
+    requestId: randomUUID(),
+    egressEvidence,
+  };
+  const payload = Buffer.from(JSON.stringify({
+    event,
+    signature: createHmac("sha256", key)
+      .update(Buffer.from(JSON.stringify(event), "utf8"))
+      .digest("hex"),
+  }), "utf8");
+  await new Promise((resolve, reject) => {
+    socket.send(payload, 5515, "127.0.0.1", (error) => {
+      if (error) reject(error);
+      else resolve();
+    });
   });
-});
+}
+socket.close();
 NODE
-  assert_security_alert_email EGRESS_NEW_DESTINATION "$STACK_ID"
+  assert_security_alert_email EGRESS_NEW_DESTINATION "$STACK_ID" 203.0.113.10
 
   assert_security_alert_email EGRESS_VOLUME_HIGH "$STACK_ID"
+  sleep 1
+
+  evidence_list=$("${compose[@]}" exec --no-TTY --user node security-monitor \
+    node "$SECURITY_ALERT_EVIDENCE_CLI" list)
+  evidence_integrity=$("${compose[@]}" exec --no-TTY --user node security-monitor \
+    node "$SECURITY_ALERT_EVIDENCE_CLI" verify)
+  destination_alert_id=$(printf '%s' "$evidence_list" | node -e '
+    const assert = require("node:assert/strict");
+    let input = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => { input += chunk; });
+    process.stdin.on("end", () => {
+      const alerts = JSON.parse(input);
+      const alert = alerts.find((candidate) =>
+        candidate.records.some((record) =>
+          record.ruleCode === "EGRESS_NEW_DESTINATION" &&
+          record.evidence.destinationIp === "203.0.113.10" &&
+          record.evidence.service === "api",
+        ),
+      );
+      assert.ok(alert, "the destination evidence must be persisted and queryable");
+      assert.equal(alert.investigation[0].state, "pending");
+      assert.ok(alert.notifications.some((entry) => entry.state === "submitted"));
+      process.stdout.write(alert.alertId);
+    });
+  ')
+  printf '%s' "$evidence_integrity" | node -e '
+    const assert = require("node:assert/strict");
+    let input = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => { input += chunk; });
+    process.stdin.on("end", () => assert.equal(JSON.parse(input).valid, true));
+  '
+  destination_alert=$("${compose[@]}" exec --no-TTY --user node security-monitor \
+    node "$SECURITY_ALERT_EVIDENCE_CLI" show "$destination_alert_id")
+  printf '%s' "$destination_alert" | node -e '
+    const assert = require("node:assert/strict");
+    let input = "";
+    process.stdin.setEncoding("utf8");
+    process.stdin.on("data", (chunk) => { input += chunk; });
+    process.stdin.on("end", () => {
+      const alert = JSON.parse(input);
+      assert.ok(alert.eventIds.length >= 1);
+      assert.equal(alert.records[0].evidence.destinationIp, "203.0.113.10");
+    });
+  '
+  "${compose[@]}" exec --no-TTY --user node security-monitor \
+    node "$SECURITY_ALERT_EVIDENCE_CLI" update "$destination_alert_id" investigating \
+    --classification no_sufficient_evidence --justification evidence_incomplete \
+    >/dev/null
 fi
 assert_api_security_event() {
   local event_type=$1 attempt=0

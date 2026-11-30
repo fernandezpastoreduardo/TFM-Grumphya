@@ -3,6 +3,7 @@ set -eu
 
 readonly SOURCE_SECRET_DIRECTORY=/run/secrets
 readonly RUNTIME_SECRET_DIRECTORY=/run/grumphya-security-secrets
+readonly EVIDENCE_DIRECTORY=/var/lib/grumphya-security-alerts
 readonly REQUIRED_SECRET_FILES="mail_settings security_alert_settings host_security_event_key"
 
 fail_startup() {
@@ -17,6 +18,13 @@ for secret_name in $REQUIRED_SECRET_FILES; do
   fi
 done
 
+if [ -L "$EVIDENCE_DIRECTORY" ]; then
+  fail_startup
+fi
+mkdir -p "$EVIDENCE_DIRECTORY"
+chmod 0700 "$EVIDENCE_DIRECTORY"
+chown node:node "$EVIDENCE_DIRECTORY"
+
 mkdir -p "$RUNTIME_SECRET_DIRECTORY"
 
 for secret_name in $REQUIRED_SECRET_FILES; do
@@ -30,6 +38,7 @@ chown node:node "$RUNTIME_SECRET_DIRECTORY"
 export MAIL_SETTINGS_FILE="$RUNTIME_SECRET_DIRECTORY/mail_settings"
 export SECURITY_ALERT_SETTINGS_FILE="$RUNTIME_SECRET_DIRECTORY/security_alert_settings"
 export SECURITY_HOST_EVENT_HMAC_KEY_FILE="$RUNTIME_SECRET_DIRECTORY/host_security_event_key"
+export SECURITY_ALERT_EVIDENCE_DIRECTORY="$EVIDENCE_DIRECTORY"
 
 exec setpriv \
   --bounding-set=-all \

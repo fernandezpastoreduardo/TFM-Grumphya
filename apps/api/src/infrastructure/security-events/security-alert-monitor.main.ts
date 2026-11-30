@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { MailService } from "../mail/mail.service";
 import { buildSecurityAlertMailMessage } from "./security-alert-notification";
 import {
@@ -11,13 +12,19 @@ import { createSecurityMonitorFilesystemObserver } from "./security-monitor-file
 import { listenForAuthenticatedSecurityEvents } from "./security-alert-authenticated-udp-server";
 import { parseSecurityEventHmacKey } from "./security-event-hmac-envelope";
 import { listenForSecurityEvents } from "./security-alert-udp-server";
+import { createSecurityAlertEvidenceStore } from "./security-alert-evidence-store";
+import { deriveSecurityEvidenceIntegrityKey } from "./security-evidence-integrity-key";
+import { createSecurityAlertDelivery } from "./security-alert-delivery";
 
 const DEFAULT_ALERT_SETTINGS_FILE = "/run/secrets/security_alert_settings";
 const DEFAULT_MAIL_SETTINGS_FILE = "/run/secrets/mail_settings";
 const DEFAULT_HOST_EVENT_HMAC_KEY_FILE = "/run/secrets/host_security_event_key";
+const DEFAULT_EVIDENCE_DIRECTORY = "/var/lib/grumphya-security-alerts";
+const EVIDENCE_FILE_NAME = "security-alert-evidence.jsonl";
 const DEFAULT_UDP_PORT = 5514;
 const DEFAULT_HOST_EVENT_UDP_PORT = 5515;
 const MONITOR_CHECK_INTERVAL_MS = 30_000;
+const EVIDENCE_PRUNE_INTERVAL_MS = 30_000;
 const RELEASE_SHA_PATTERN = /^[0-9a-f]{40}$/iu;
 const ALERT_DELIVERY_FAILED_MESSAGE = "SECURITY_ALERT_DELIVERY_FAILED\n";
 const ALERT_INPUT_FAILED_MESSAGE = "SECURITY_ALERT_INPUT_UNAVAILABLE\n";
@@ -28,6 +35,8 @@ const AUTHENTICATED_EVENT_REJECTED_MESSAGE =
 const MONITOR_START_FAILED_MESSAGE = "SECURITY_ALERT_MONITOR_START_FAILED\n";
 const FILESYSTEM_CHECK_FAILED_MESSAGE =
   "SECURITY_MONITOR_FILESYSTEM_CHECK_FAILED\n";
+const EVIDENCE_PERSISTENCE_FAILED_MESSAGE =
+  "SECURITY_ALERT_EVIDENCE_PERSISTENCE_FAILED\n";
 
 async function bootstrapSecurityAlertMonitor(): Promise<void> {
   const settings = loadSettings();
@@ -41,16 +50,39 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
   }
   process.env.NODE_ENV = "production";
   const mail = new MailService();
-  const monitor = createSecurityAlertMonitor({
-    notify: async (transition) => {
+  const hostEventKey = loadHostEventKey();
+  const evidenceDirectory =
+    process.env.SECURITY_ALERT_EVIDENCE_DIRECTORY ?? DEFAULT_EVIDENCE_DIRECTORY;
+  const evidenceStore = createSecurityAlertEvidenceStore({
+    filePath: join(evidenceDirectory, EVIDENCE_FILE_NAME),
+    integrityKey: deriveSecurityEvidenceIntegrityKey(hostEventKey),
+  });
+  await evidenceStore.verify();
+  await evidenceStore.pruneExpired();
+  const delivery = createSecurityAlertDelivery({
+    store: evidenceStore,
+    releaseSha,
+    sendNotification: async (transition, alertId, evidenceAvailable) => {
       await mail.send(
         buildSecurityAlertMailMessage(
           settings.recipient,
           releaseSha,
-          transition,
+          {
+            ruleCode: transition.ruleCode,
+            state: transition.state,
+            severity: transition.severity,
+            timestampUtc: transition.timestampUtc,
+            windowMinutes: transition.windowMinutes,
+          },
+          { alertId, evidenceAvailable },
         ),
       );
     },
+    reportPersistenceFailure: reportEvidencePersistenceFailure,
+    reportDeliveryFailure,
+  });
+  const monitor = createSecurityAlertMonitor({
+    notify: delivery.deliver,
     reportInvalid: () => undefined,
     reportDeliveryFailure,
   });
@@ -63,7 +95,6 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
     process.env.SECURITY_HOST_EVENT_PORT,
     DEFAULT_HOST_EVENT_UDP_PORT,
   );
-  const hostEventKey = loadHostEventKey();
   const authenticatedServer = await listenForAuthenticatedSecurityEvents({
     monitor,
     host: "0.0.0.0",
@@ -85,19 +116,25 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
     () => void filesystemObserver.check(),
     MONITOR_CHECK_INTERVAL_MS,
   );
+  const evidencePruneTimer = setInterval(() => {
+    void evidenceStore.pruneExpired().catch(reportEvidencePersistenceFailure);
+  }, EVIDENCE_PRUNE_INTERVAL_MS);
   checkTimer.unref();
   filesystemTimer.unref();
+  evidencePruneTimer.unref();
   void filesystemObserver.check();
 
   process.once("SIGTERM", () => {
     clearInterval(checkTimer);
     clearInterval(filesystemTimer);
+    clearInterval(evidencePruneTimer);
     void server.close();
     void authenticatedServer.close();
   });
   process.once("SIGINT", () => {
     clearInterval(checkTimer);
     clearInterval(filesystemTimer);
+    clearInterval(evidencePruneTimer);
     void server.close();
     void authenticatedServer.close();
   });
@@ -167,6 +204,10 @@ function reportAuthenticatedInputFailure(
 
 function reportFilesystemFailure(): void {
   writeGenericFailure(FILESYSTEM_CHECK_FAILED_MESSAGE);
+}
+
+function reportEvidencePersistenceFailure(): void {
+  writeGenericFailure(EVIDENCE_PERSISTENCE_FAILED_MESSAGE);
 }
 
 function reportMonitorStartFailure(): void {
