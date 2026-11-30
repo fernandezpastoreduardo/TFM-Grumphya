@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
+import {
+  constants,
+  createHash,
+  generateKeyPairSync,
+  privateDecrypt,
+} from "node:crypto";
 import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -53,6 +58,9 @@ async function runScenario({
   expectedActiveSha,
   auditEnabled = false,
   auditStatus = 401,
+  monitorStatusPublicKeyB64 = "",
+  monitorStatusPrivateKey,
+  monitorStatus = "",
 }) {
   await writeFile(statePath, previousSha);
   await writeFile(logPath, "");
@@ -75,11 +83,13 @@ async function runScenario({
       AUDIT_RELEASE_SIGNING_KEY: auditEnabled
         ? "synthetic-test-private-key"
         : "",
+      MONITOR_STATUS_PUBLIC_KEY_B64: monitorStatusPublicKeyB64,
       GITHUB_SHA: NEW_SHA,
       MOCK_STATE: statePath,
       MOCK_LOG: logPath,
       MOCK_FAIL_ACCOUNT: failAccount ? "1" : "0",
       MOCK_AUDIT_STATUS: String(auditStatus),
+      MOCK_MONITOR_STATUS: monitorStatus,
     },
   });
   assert.equal(
@@ -93,6 +103,26 @@ async function runScenario({
     .filter(Boolean);
   assert.deepEqual(commands, expectedCommands, name);
   assert.equal(await readFile(statePath, "utf8"), expectedActiveSha, name);
+  if (monitorStatusPrivateKey) {
+    const encryptedStatus = result.stdout.match(
+      /^security_monitor_status_ciphertext=(\S+)$/mu,
+    )?.[1];
+    assert.ok(encryptedStatus, `${name}: encrypted status was not emitted`);
+    assert.ok(
+      !result.stdout.includes(monitorStatus),
+      `${name}: plaintext monitor status was exposed in workflow logs`,
+    );
+    const decryptedStatus = privateDecrypt(
+      {
+        key: monitorStatusPrivateKey,
+        padding: constants.RSA_PKCS1_OAEP_PADDING,
+        oaepHash: "sha256",
+      },
+      Buffer.from(encryptedStatus, "base64"),
+    ).toString("utf8");
+    assert.equal(decryptedStatus, monitorStatus, name);
+  }
+  return result;
 }
 
 try {
@@ -114,6 +144,7 @@ try {
     'case "$command" in',
     '  deploy*) printf "deploy\\n" >> "$MOCK_LOG"; printf "%s" "$GITHUB_SHA" > "$MOCK_STATE" ;;',
     '  provision-audit-signing-key) printf "provision-audit-signing-key\\n" >> "$MOCK_LOG" ;;',
+    '  security-monitor-status) printf "security-monitor-status\\n" >> "$MOCK_LOG"; printf "%s" "$MOCK_MONITOR_STATUS" ;;',
     '  rollback) printf "rollback\\n" >> "$MOCK_LOG"; printf "%s" "$PREVIOUS_RELEASE_SHA" > "$MOCK_STATE" ;;',
     '  status) cat "$MOCK_STATE" ;;',
     "  *) exit 2 ;;",
@@ -171,6 +202,25 @@ try {
     expectedCommands: ["deploy", "provision-audit-signing-key"],
     expectedActiveSha: NEW_SHA,
     auditEnabled: true,
+  });
+  const monitorStatusPair = generateKeyPairSync("rsa", {
+    modulusLength: 4096,
+  });
+  const monitorStatusPublicKeyB64 = Buffer.from(
+    monitorStatusPair.publicKey.export({ type: "spki", format: "pem" }),
+  ).toString("base64");
+  const monitorStatus =
+    '{"container_state":"running","container_health":"not-configured","image_revision":"match","evidence_volume":"attached","journal_integrity":"valid","journal_entries":2}';
+  await runScenario({
+    name: "monitor status is fetched through the root gateway and encrypted in public logs",
+    previousSha: OLD_SHA,
+    failAccount: false,
+    expectedStatus: 0,
+    expectedCommands: ["deploy", "security-monitor-status"],
+    expectedActiveSha: NEW_SHA,
+    monitorStatusPublicKeyB64,
+    monitorStatusPrivateKey: monitorStatusPair.privateKey,
+    monitorStatus,
   });
   await runScenario({
     name: "audited endpoint rejects a runner outside its allowlisted network",

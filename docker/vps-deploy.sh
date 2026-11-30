@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=8
+readonly HELPER_VERSION=9
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
 
@@ -855,6 +855,107 @@ status() {
   printf '%s\n' "${current:-none}"
 }
 
+security_monitor_status() {
+  [[ $# -eq 0 ]] || die 'usage: security-monitor-status'
+  require_root
+
+  local monitor_container container_state=absent container_health=not-configured
+  local container_image=not-available deploy_sha=not-available release_match=not_checked
+  local raw_image='' image_sha='' raw_deploy_sha='' mount_record=''
+  local evidence_volume_type=not-available evidence_volume_name=not-available
+  local evidence_volume_mount=not-available evidence_volume_read_write=not-available
+  local journal_integrity=not_checked journal_entries=not_checked journal_result=''
+  local journal_result_pattern='^[{]"entries":(0|[1-9][0-9]*),"valid":true[}]$'
+  local invalid_journal_pattern='^[{]"entries":(0|[1-9][0-9]*),"valid":false[}]$'
+  local ps_failed=false
+
+  monitor_container=$(docker ps -a --quiet \
+    --filter label=com.docker.compose.project=grumphya \
+    --filter label=com.docker.compose.service=security-monitor 2>/dev/null) || {
+      monitor_container=''
+      ps_failed=true
+    }
+  if [[ $ps_failed == true ]]; then
+    container_state=unavailable
+  elif [[ -n $monitor_container ]]; then
+    if [[ $monitor_container == *$'\n'* ]]; then
+      container_state=ambiguous
+    else
+      local raw_state raw_health
+      raw_state=$(docker inspect --format '{{.State.Status}}' \
+        "$monitor_container" 2>/dev/null) || raw_state=''
+      case $raw_state in
+        created|restarting|running|removing|paused|exited|dead) container_state=$raw_state ;;
+        *) container_state=invalid ;;
+      esac
+
+      # The Compose service has no healthcheck; running must not imply healthy.
+      container_health=not-configured
+
+      raw_image=$(docker inspect --format '{{.Config.Image}}' \
+        "$monitor_container" 2>/dev/null) || raw_image=''
+      if [[ $raw_image =~ ^grumphya-api:([0-9a-f]{40})$ ]]; then
+        container_image=$raw_image
+        image_sha=${BASH_REMATCH[1]}
+      else
+        container_image=invalid
+      fi
+
+      raw_deploy_sha=$(docker inspect --format \
+        '{{range .Config.Env}}{{if eq (printf "%.11s" .) "DEPLOY_SHA="}}{{slice . 11}}{{end}}{{end}}' \
+        "$monitor_container" 2>/dev/null) || raw_deploy_sha=''
+      if [[ $raw_deploy_sha =~ $SHA_PATTERN ]]; then
+        deploy_sha=$raw_deploy_sha
+      else
+        deploy_sha=invalid
+      fi
+      if [[ -n $image_sha && $deploy_sha =~ $SHA_PATTERN ]]; then
+        if [[ $image_sha == "$deploy_sha" ]]; then
+          release_match=match
+        else
+          release_match=mismatch
+        fi
+      fi
+
+      mount_record=$(docker inspect --format \
+        '{{range .Mounts}}{{if eq .Destination "/var/lib/grumphya-security-alerts"}}{{.Type}}|{{.Name}}|{{.Destination}}|{{.RW}}{{end}}{{end}}' \
+        "$monitor_container" 2>/dev/null) || mount_record=''
+      if [[ $mount_record =~ ^(volume|bind|tmpfs)\|([a-zA-Z0-9][a-zA-Z0-9_.-]*)?\|/var/lib/grumphya-security-alerts\|(true|false)$ ]]; then
+        evidence_volume_type=${BASH_REMATCH[1]}
+        [[ -n ${BASH_REMATCH[2]} ]] && evidence_volume_name=${BASH_REMATCH[2]}
+        evidence_volume_mount=/var/lib/grumphya-security-alerts
+        evidence_volume_read_write=${BASH_REMATCH[3]}
+      elif [[ -n $mount_record ]]; then
+        evidence_volume_type=invalid
+      else
+        evidence_volume_type=missing
+      fi
+
+      if [[ $container_state == running && $evidence_volume_type == volume ]]; then
+        journal_result=$(docker exec --user node "$monitor_container" node \
+          apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js \
+          verify 2>/dev/null) || journal_result=''
+        if [[ $journal_result =~ $journal_result_pattern ]]; then
+          journal_entries=${BASH_REMATCH[1]}
+          journal_integrity=valid
+        elif [[ $journal_result =~ $invalid_journal_pattern ]]; then
+          journal_entries=${BASH_REMATCH[1]}
+          journal_integrity=invalid
+        else
+          journal_entries=not_available
+          journal_integrity=unavailable
+        fi
+      fi
+    fi
+  fi
+
+  printf 'container_state=%s\ncontainer_health=%s\ncontainer_image=%s\nDEPLOY_SHA=%s\nrelease_match=%s\nevidence_volume_type=%s\nevidence_volume_name=%s\nevidence_volume_mount=%s\nevidence_volume_read_write=%s\njournal_entries=%s\njournal_integrity=%s\n' \
+    "$container_state" "$container_health" "$container_image" "$deploy_sha" \
+    "$release_match" "$evidence_volume_type" "$evidence_volume_name" \
+    "$evidence_volume_mount" "$evidence_volume_read_write" "$journal_entries" \
+    "$journal_integrity"
+}
+
 helper_version() {
   [[ $# -eq 0 ]] || die 'usage: helper-version'
   printf '%s\n' "$HELPER_VERSION"
@@ -880,6 +981,9 @@ gateway() {
   fi
   if [[ $command == status ]]; then
     exec "$0" status
+  fi
+  if [[ $command == security-monitor-status ]]; then
+    exec "$0" security-monitor-status
   fi
   if [[ $command == provision-audit-signing-key ]]; then
     exec "$0" provision-audit-signing-key
@@ -963,7 +1067,7 @@ EOF
 }
 
 main() {
-  [[ $# -ge 1 ]] || die 'usage: preflight|deploy|rollback|status|helper-version|provision-audit-signing-key|bootstrap|gateway'
+  [[ $# -ge 1 ]] || die 'usage: preflight|deploy|rollback|status|security-monitor-status|helper-version|provision-audit-signing-key|bootstrap|gateway'
   local action=$1
   shift
   case "$action" in
@@ -971,6 +1075,7 @@ main() {
     deploy) deploy "$@" ;;
     rollback) rollback "$@" ;;
     status) status "$@" ;;
+    security-monitor-status) security_monitor_status "$@" ;;
     helper-version) helper_version "$@" ;;
     provision-audit-signing-key) provision_audit_signing_key "$@" ;;
     bootstrap) bootstrap "$@" ;;

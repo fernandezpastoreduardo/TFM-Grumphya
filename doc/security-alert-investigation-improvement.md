@@ -46,6 +46,7 @@ El almacén purga evidencia caducada al inicio, antes de añadir evidencia nueva
 ## Pendientes antes de producción
 
 - Verificar en VPS la versión instalada del helper, la imagen y el `DEPLOY_SHA` de `security-monitor`, su volumen `security_alert_evidence` y la disponibilidad de `SEC-ID` en alertas nuevas. Si el monitor activo no se actualizó, recrearlo con Compose de la release correcta sin borrar el volumen.
+- La consulta `security-monitor-status` de helper v9 puede pedirse solo tras completar una ejecución manual autorizada de `CI` desde `main`, proporcionando la clave pública RSA opcional para cifrar el resultado. En este entorno no resuelve el alias SSH local `production` y la clave privada de despliegue no está disponible fuera de Actions. No se obtuvo aquí ningún informe: el estado actual del contenedor, del diario y del volumen sigue sin confirmar. El comando tampoco comprueba el observador systemd ni recupera las alertas antiguas sin `SEC-ID`.
 - Confirmar límites de retención durante una parada prolongada, borrado en backups, acceso administrativo y persistencia tras recrear el contenedor.
 - Completar revisión profesional de necesidad, ponderación y proporcionalidad del interés legítimo declarado.
 - Evaluar una cola durable de reintentos SMTP y, si se necesitan garantías de transporte más fuertes, diseñar ACK/outbox para UDP.

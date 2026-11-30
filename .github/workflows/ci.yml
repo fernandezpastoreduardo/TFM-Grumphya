@@ -9,6 +9,10 @@ on:
         type: boolean
         required: true
         default: false
+      monitor_status_public_key_b64:
+        description: Clave pública RSA opcional para cifrar un informe root de solo lectura del monitor
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -594,8 +598,8 @@ jobs:
             echo '::error::The VPS deployment helper is outdated or unreachable. Recover administrative SSH access and install the reviewed helper before retrying.'
             exit 1
           fi
-          if [[ ! "$helper_version" =~ ^(4|5|6|7|8)$ ]]; then
-            echo "::error::The VPS deployment helper is version $helper_version; version 4, 5, 6, 7 or 8 is required. Recover administrative SSH access and install the reviewed helper before retrying."
+          if [[ ! "$helper_version" =~ ^(4|5|6|7|8|9)$ ]]; then
+            echo "::error::The VPS deployment helper is version $helper_version; version 4, 5, 6, 7, 8 or 9 is required. Recover administrative SSH access and install the reviewed helper before retrying."
             exit 1
           fi
           echo "Checking VPS capacity and current release before transferring $release_bytes bytes."
@@ -628,6 +632,7 @@ jobs:
           PRODUCTION_DOMAIN: ${{ vars.PRODUCTION_DOMAIN }}
           AUDIT_ENABLED: ${{ vars.AUDIT_ENABLED }}
           AUDIT_RELEASE_SIGNING_KEY: ${{ secrets.AUDIT_RELEASE_SIGNING_KEY }}
+          MONITOR_STATUS_PUBLIC_KEY_B64: ${{ inputs.monitor_status_public_key_b64 }}
           RELEASE_BYTES: ${{ steps.production-preflight.outputs.release_bytes }}
           RELEASE_SHA256: ${{ steps.production-preflight.outputs.release_sha256 }}
           PREVIOUS_RELEASE_SHA: ${{ steps.production-preflight.outputs.previous_sha }}
@@ -659,6 +664,15 @@ jobs:
           chmod 600 "$RUNNER_TEMP/production-ssh/id_ed25519" "$RUNNER_TEMP/production-ssh/known_hosts"
           ssh_args=(-i "$RUNNER_TEMP/production-ssh/id_ed25519" -p "$ssh_port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$RUNNER_TEMP/production-ssh/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15)
           ssh_target="$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST"
+          monitor_status_public_key=''
+          if [[ -n "${MONITOR_STATUS_PUBLIC_KEY_B64:-}" ]]; then
+            [[ ${#MONITOR_STATUS_PUBLIC_KEY_B64} -le 8192 && "$MONITOR_STATUS_PUBLIC_KEY_B64" =~ ^[A-Za-z0-9+/=]+$ ]]
+            monitor_status_public_key="$RUNNER_TEMP/security-monitor-status-public.pem"
+            printf '%s' "$MONITOR_STATUS_PUBLIC_KEY_B64" | base64 --decode > "$monitor_status_public_key"
+            openssl pkey -pubin -in "$monitor_status_public_key" -noout >/dev/null 2>&1
+            monitor_status_key_details=$(openssl pkey -pubin -in "$monitor_status_public_key" -text -noout)
+            [[ "$monitor_status_key_details" == *'Public-Key: (4096 bit)'* ]]
+          fi
           verify_previous_release() {
             curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "https://$PRODUCTION_DOMAIN/" >/dev/null
             curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "https://$PRODUCTION_DOMAIN/api/health" > "$RUNNER_TEMP/health.json"
@@ -708,6 +722,23 @@ jobs:
           curl --fail --silent --show-error "https://$PRODUCTION_DOMAIN/build.json" > "$RUNNER_TEMP/web-build.json"
           node -e 'const build = require(process.argv[1]); if (build.revision !== process.argv[2]) process.exit(1)' "$RUNNER_TEMP/web-build.json" "$GITHUB_SHA"
           bash scripts/smoke-public-certification.sh "$PRODUCTION_DOMAIN"
+          trap - ERR
+          if [[ -n "$monitor_status_public_key" ]]; then
+            if monitor_status=$(ssh "${ssh_args[@]}" "$ssh_target" security-monitor-status); then
+              monitor_status_ciphertext_file="$RUNNER_TEMP/security-monitor-status.enc"
+              printf '%s' "$monitor_status" | openssl pkeyutl -encrypt -pubin \
+                -inkey "$monitor_status_public_key" \
+                -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
+                -out "$monitor_status_ciphertext_file"
+              encrypted_monitor_status=$(base64 < "$monitor_status_ciphertext_file" | tr -d '\n')
+              printf 'Encrypted security-monitor-status (decryptable only with supplied private key):\n'
+              printf 'security_monitor_status_ciphertext=%s\n' "$encrypted_monitor_status"
+              rm -f "$monitor_status_ciphertext_file"
+            else
+              echo '::warning::The read-only security monitor status command failed.'
+            fi
+            rm -f "$monitor_status_public_key"
+          fi
           if [[ "${AUDIT_ENABLED:-false}" == "true" ]]; then
             audit_status=$(curl --silent --show-error --output "$RUNNER_TEMP/audit-processors-response.json" --write-out '%{http_code}' "https://$PRODUCTION_DOMAIN/audit/processors")
             if [[ "$audit_status" != 401 && "$audit_status" != 403 ]]; then

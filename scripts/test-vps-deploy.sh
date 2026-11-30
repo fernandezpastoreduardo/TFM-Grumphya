@@ -29,6 +29,10 @@ assert_contains() {
   grep -Fq -- "$2" "$1" || fail "expected '$2' in $1"
 }
 
+assert_text_contains() {
+  [[ $1 == *"$2"* ]] || fail "expected '$2' in captured output: $1"
+}
+
 new_fixture() {
   TEST_ROOT=$(mktemp -d)
   TEST_BIN="$TEST_ROOT/bin"
@@ -64,6 +68,14 @@ fi
 if [[ $1 == info ]]; then exit 0; fi
 if [[ $1 == load ]]; then exit 0; fi
 if [[ $1 == exec ]]; then
+  if [[ " $* " == *"security-alert-evidence.cli.js verify"* ]]; then
+    if [[ -n ${TEST_SECURITY_MONITOR_JOURNAL_RESULT:-} ]]; then
+      printf '%s\n' "$TEST_SECURITY_MONITOR_JOURNAL_RESULT"
+    else
+      printf '%s\n' '{"entries":2,"valid":true}'
+    fi
+    exit 0
+  fi
   if [[ " $* " == *"process.env.DEPLOY_SHA"* && ${TEST_SECURITY_MONITOR_SHA_MATCH:-1} != 1 ]]; then
     exit 1
   fi
@@ -97,13 +109,36 @@ if [[ $1 == save ]]; then
   done
 fi
 if [[ $1 == ps ]]; then
+  if [[ ${TEST_SECURITY_MONITOR_PS_FAILURE:-0} == 1 && " $* " == *"service=security-monitor"* ]]; then
+    exit 1
+  fi
   service=''
+  include_stopped=0
   while (($#)); do
     case $1 in
       *com.docker.compose.service=*) service=${1##*=} ;;
+      -a|--all) include_stopped=1 ;;
     esac
     shift
   done
+  if [[ $service == security-monitor && -n ${TEST_SECURITY_MONITOR_STATUS_MODE:-} ]]; then
+    case $TEST_SECURITY_MONITOR_STATUS_MODE in
+      absent) exit 0 ;;
+      stopped)
+        [[ $include_stopped == 1 ]] || exit 0
+        printf 'container-security-monitor\n'
+        exit 0
+        ;;
+      ambiguous)
+        printf 'container-security-monitor-one\ncontainer-security-monitor-two\n'
+        exit 0
+        ;;
+      active)
+        printf 'container-security-monitor\n'
+        exit 0
+        ;;
+    esac
+  fi
   if [[ $service == security-monitor && ${TEST_SECURITY_MONITOR_ACTIVE:-0} != 1 ]]; then
     exit 0
   fi
@@ -114,8 +149,23 @@ if [[ $1 == inspect ]]; then
   case ${2:-} in
     --format)
       case ${3:-} in
-        '{{.State.Status}}') echo running ;;
+        '{{.State.Status}}') echo "${TEST_SECURITY_MONITOR_STATE:-running}" ;;
         '{{.State.Health.Status}}') echo healthy ;;
+        '{{if .State.Health}}{{.State.Health.Status}}{{else}}not-configured{{end}}')
+          echo "${TEST_SECURITY_MONITOR_HEALTH:-not-configured}"
+          ;;
+        '{{.Config.Image}}')
+          echo "${TEST_SECURITY_MONITOR_IMAGE:-grumphya-api:${TEST_SECURITY_MONITOR_DEPLOY_SHA:-2222222222222222222222222222222222222222}}"
+          ;;
+        '{{range .Config.Env}}{{if eq (printf "%.11s" .) "DEPLOY_SHA="}}{{slice . 11}}{{end}}{{end}}')
+          echo "${TEST_SECURITY_MONITOR_DEPLOY_SHA:-2222222222222222222222222222222222222222}"
+          ;;
+        '{{range .Mounts}}{{if eq .Destination "/var/lib/grumphya-security-alerts"}}{{.Type}}|{{.Name}}|{{.Destination}}|{{.RW}}{{end}}{{end}}')
+          if [[ ${TEST_SECURITY_MONITOR_EVIDENCE_MOUNT:-} == __missing__ ]]; then
+            exit 0
+          fi
+          printf '%s\n' "${TEST_SECURITY_MONITOR_EVIDENCE_MOUNT:-volume|grumphya_security_alert_evidence|/var/lib/grumphya-security-alerts|true}"
+          ;;
         '{{.Image}}') echo sha256:fake-id ;;
         '{{.Id}}') echo sha256:fake-id ;;
       esac
@@ -195,7 +245,7 @@ MV_STUB
   export GRUMPHYA_ROOT="$TEST_ROOT"
   export GRUMPHYA_DEPLOY_HELPER_PATH="$TEST_ROOT/usr/local/sbin/grumphya-deploy"
   export GRUMPHYA_TESTING=1
-  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH || true
+  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH TEST_SECURITY_MONITOR_STATUS_MODE TEST_SECURITY_MONITOR_STATE TEST_SECURITY_MONITOR_HEALTH TEST_SECURITY_MONITOR_IMAGE TEST_SECURITY_MONITOR_DEPLOY_SHA TEST_SECURITY_MONITOR_EVIDENCE_MOUNT TEST_SECURITY_MONITOR_JOURNAL_RESULT TEST_SECURITY_MONITOR_PS_FAILURE || true
 }
 
 cleanup_fixture() {
@@ -848,9 +898,10 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 8 'gateway helper version command'
+  assert_eq "$status_output" 9 'gateway helper version command'
   for command in \
     'status extra' \
+    'security-monitor-status extra' \
     'rollback --volumes' \
     'helper-version extra' \
     "status; touch $injection_file" \
@@ -860,6 +911,152 @@ test_gateway_accepts_only_allowlisted_commands() {
     fi
   done
   [[ ! -e $injection_file ]] || fail 'gateway executed shell text from SSH_ORIGINAL_COMMAND'
+  cleanup_fixture
+}
+
+test_security_monitor_status_when_active() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=active
+  export TEST_SECURITY_MONITOR_STATE=running
+  export TEST_SECURITY_MONITOR_HEALTH=healthy
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$NEW_SHA
+  local output expected
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  expected=$(cat <<EOF
+container_state=running
+container_health=not-configured
+container_image=grumphya-api:$NEW_SHA
+DEPLOY_SHA=$NEW_SHA
+release_match=match
+evidence_volume_type=volume
+evidence_volume_name=grumphya_security_alert_evidence
+evidence_volume_mount=/var/lib/grumphya-security-alerts
+evidence_volume_read_write=true
+journal_entries=2
+journal_integrity=valid
+EOF
+)
+  assert_eq "$output" "$expected" 'active security monitor status output'
+  (( ${#output} < 446 )) || fail 'security monitor status exceeded encrypted report size bound'
+  assert_contains "$DOCKER_LOG" 'ps -a --quiet --filter label=com.docker.compose.project=grumphya --filter label=com.docker.compose.service=security-monitor'
+  assert_contains "$DOCKER_LOG" 'exec --user node container-security-monitor node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js verify'
+  if [[ $output == *container-security-monitor* || $output == *TEST_SECRET* ]]; then
+    fail 'security monitor status disclosed a container identifier or secret'
+  fi
+  cleanup_fixture
+}
+
+test_security_monitor_status_when_stopped() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=stopped
+  export TEST_SECURITY_MONITOR_STATE=exited
+  export TEST_SECURITY_MONITOR_HEALTH=none
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$OLD_SHA
+  local output expected
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  expected=$(cat <<EOF
+container_state=exited
+container_health=not-configured
+container_image=grumphya-api:$OLD_SHA
+DEPLOY_SHA=$OLD_SHA
+release_match=match
+evidence_volume_type=volume
+evidence_volume_name=grumphya_security_alert_evidence
+evidence_volume_mount=/var/lib/grumphya-security-alerts
+evidence_volume_read_write=true
+journal_entries=not_checked
+journal_integrity=not_checked
+EOF
+)
+  assert_eq "$output" "$expected" 'stopped security monitor status output'
+  if grep -Fq 'security-alert-evidence.cli.js verify' "$DOCKER_LOG"; then
+    fail 'stopped security monitor attempted a journal integrity check'
+  fi
+  cleanup_fixture
+}
+
+test_security_monitor_status_reports_image_sha_mismatch() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=active
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$NEW_SHA
+  export TEST_SECURITY_MONITOR_IMAGE=grumphya-api:$OLD_SHA
+  local output
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  assert_text_contains "$output" 'release_match=mismatch'
+  cleanup_fixture
+}
+
+test_security_monitor_status_reports_docker_unavailable() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_PS_FAILURE=1
+  local output
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  assert_text_contains "$output" 'container_state=unavailable'
+  assert_text_contains "$output" 'journal_integrity=not_checked'
+  cleanup_fixture
+}
+
+test_security_monitor_status_when_absent_returns_safe_status() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=absent
+  local output=''
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  assert_text_contains "$output" 'container_state=absent'
+  assert_text_contains "$output" 'release_match=not_checked'
+  assert_text_contains "$output" 'journal_integrity=not_checked'
+  cleanup_fixture
+}
+
+test_security_monitor_status_when_ambiguous_returns_safe_status() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=ambiguous
+  local output=''
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  assert_text_contains "$output" 'container_state=ambiguous'
+  assert_text_contains "$output" 'journal_integrity=not_checked'
+  if grep -Fq 'docker inspect' "$DOCKER_LOG"; then
+    fail 'ambiguous security monitor status inspected a container'
+  fi
+  cleanup_fixture
+}
+
+test_security_monitor_status_reports_missing_evidence_volume() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=active
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$NEW_SHA
+  export TEST_SECURITY_MONITOR_EVIDENCE_MOUNT=__missing__
+  local output
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  assert_text_contains "$output" 'evidence_volume_type=missing'
+  assert_text_contains "$output" 'journal_integrity=not_checked'
+  if grep -Fq 'security-alert-evidence.cli.js verify' "$DOCKER_LOG"; then
+    fail 'security monitor without a named volume attempted journal verification'
+  fi
+  cleanup_fixture
+}
+
+test_security_monitor_status_rejects_unverified_journal() {
+  new_fixture
+  export TEST_SECURITY_MONITOR_STATUS_MODE=active
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$NEW_SHA
+  export TEST_SECURITY_MONITOR_JOURNAL_RESULT='{"entries":4,"valid":false}'
+  local output=''
+  output=$(SSH_ORIGINAL_COMMAND=security-monitor-status "$DEPLOY_HELPER" gateway)
+  assert_text_contains "$output" 'journal_entries=4'
+  assert_text_contains "$output" 'journal_integrity=invalid'
+  cleanup_fixture
+}
+
+test_security_monitor_status_requires_root() {
+  new_fixture
+  if (( EUID != 0 )); then
+    if GRUMPHYA_TESTING=0 SSH_ORIGINAL_COMMAND=security-monitor-status \
+      "$DEPLOY_HELPER" gateway >"$TEST_ROOT/status.out" 2>"$TEST_ROOT/status.err"; then
+      fail 'non-root security monitor status request unexpectedly succeeded'
+    fi
+    assert_contains "$TEST_ROOT/status.err" 'must run as root through the restricted deployment gateway'
+    [[ ! -s $TEST_ROOT/status.out ]] || fail 'non-root status request printed report data'
+  fi
   cleanup_fixture
 }
 
@@ -940,6 +1137,15 @@ for test_case in \
   test_changed_old_migration_is_blocked \
   test_bootstrap_snapshots_running_images_without_recreating \
   test_audit_signing_key_is_verified_and_provisioned_privately \
+  test_security_monitor_status_when_active \
+  test_security_monitor_status_when_stopped \
+  test_security_monitor_status_reports_image_sha_mismatch \
+  test_security_monitor_status_reports_docker_unavailable \
+  test_security_monitor_status_when_absent_returns_safe_status \
+  test_security_monitor_status_when_ambiguous_returns_safe_status \
+  test_security_monitor_status_reports_missing_evidence_volume \
+  test_security_monitor_status_rejects_unverified_journal \
+  test_security_monitor_status_requires_root \
   test_gateway_accepts_only_allowlisted_commands; do
   "$test_case"
   printf 'PASS %s\n' "$test_case"
