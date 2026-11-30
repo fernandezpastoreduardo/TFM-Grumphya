@@ -3,6 +3,8 @@ import { readFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 
 const WORKFLOW_PATH = ".github/workflows/ci.yml";
+const MONITOR_STATUS_WORKFLOW_PATH =
+  ".github/workflows/security-monitor-status.yml";
 const CI_VERIFY_PATH = "scripts/ci-verify.sh";
 const PRODUCTION_COMPOSE_PATH = "compose.production.yaml";
 const VPS_DEPLOY_HELPER_PATH = "docker/vps-deploy.sh";
@@ -31,6 +33,10 @@ const DEPLOY_ONLY_SECRETS = [
 ];
 
 const workflow = await readFile(WORKFLOW_PATH, "utf8");
+const monitorStatusWorkflow = await readFile(
+  MONITOR_STATUS_WORKFLOW_PATH,
+  "utf8",
+);
 const lockfile = await readFile("pnpm-lock.yaml", "utf8");
 const ciVerify = await readFile(CI_VERIFY_PATH, "utf8");
 const productionCompose = await readFile(PRODUCTION_COMPOSE_PATH, "utf8");
@@ -786,6 +792,31 @@ assert.match(
   deploymentStep,
   /build\.revision !== process\.argv\[2\]/,
   "deployment must confirm that the public web build serves the deployed revision",
+);
+
+assert.match(monitorStatusWorkflow, /github\.ref == 'refs\/heads\/main'/);
+assert.match(
+  monitorStatusWorkflow,
+  /github\.actor == 'fernandezpastoreduardo'/,
+);
+assert.match(
+  monitorStatusWorkflow,
+  /github\.triggering_actor == 'fernandezpastoreduardo'/,
+);
+assert.match(
+  monitorStatusWorkflow,
+  /vars\.PRODUCTION_DEPLOY_ENABLED == 'true'/,
+);
+assert.match(monitorStatusWorkflow, /StrictHostKeyChecking=yes/);
+assert.match(monitorStatusWorkflow, /GlobalKnownHostsFile=\/dev\/null/);
+assert.match(monitorStatusWorkflow, /security-monitor-status/);
+assert.match(monitorStatusWorkflow, /Public-Key: \(4096 bit\)/);
+assert.match(monitorStatusWorkflow, /rsa_oaep_md:sha256/);
+assert.match(monitorStatusWorkflow, /security_monitor_status_ciphertext=/);
+assert.doesNotMatch(
+  monitorStatusWorkflow,
+  /docker (?:compose|inspect|exec|ps)|deploy\s|rollback|sudo\s+-i/,
+  "the status-only workflow must not perform Docker mutations or open an interactive root shell",
 );
 
 console.log("Deployment policy guards are present.");

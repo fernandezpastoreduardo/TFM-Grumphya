@@ -1,0 +1,77 @@
+name: Security monitor status
+
+on:
+  workflow_dispatch:
+    inputs:
+      monitor_status_public_key_b64:
+        description: Clave pública RSA-4096 en Base64 para cifrar el informe
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  read-monitor-status:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.actor == 'fernandezpastoreduardo' &&
+      github.triggering_actor == 'fernandezpastoreduardo' &&
+      vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    env:
+      PRODUCTION_SSH_HOST: ${{ secrets.PRODUCTION_SSH_HOST }}
+      PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+      PRODUCTION_SSH_PORT: ${{ vars.PRODUCTION_SSH_PORT }}
+      PRODUCTION_SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
+      PRODUCTION_SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+      MONITOR_STATUS_PUBLIC_KEY_B64: ${{ inputs.monitor_status_public_key_b64 }}
+    steps:
+      - name: Query root monitor status and encrypt it for the operator
+        shell: bash
+        run: |
+          set -Eeuo pipefail
+          : "${PRODUCTION_SSH_HOST:?Create secret PRODUCTION_SSH_HOST}"
+          : "${PRODUCTION_SSH_USER:?Create secret PRODUCTION_SSH_USER}"
+          : "${PRODUCTION_SSH_PRIVATE_KEY:?Create secret PRODUCTION_SSH_PRIVATE_KEY}"
+          : "${PRODUCTION_SSH_KNOWN_HOSTS:?Create secret PRODUCTION_SSH_KNOWN_HOSTS}"
+          : "${MONITOR_STATUS_PUBLIC_KEY_B64:?Provide an RSA public key}"
+          [[ "$PRODUCTION_SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$PRODUCTION_SSH_USER" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]
+          [[ ${#MONITOR_STATUS_PUBLIC_KEY_B64} -le 8192 ]]
+          [[ "$MONITOR_STATUS_PUBLIC_KEY_B64" =~ ^[A-Za-z0-9+/=]+$ ]]
+          ssh_port=${PRODUCTION_SSH_PORT:-22}
+          [[ "$ssh_port" =~ ^[0-9]{1,5}$ ]]
+          (( 10#$ssh_port > 0 && 10#$ssh_port <= 65535 ))
+
+          temp_dir="$RUNNER_TEMP/security-monitor-status"
+          install -d -m 700 "$temp_dir"
+          trap 'rm -rf "$temp_dir"' EXIT
+          private_key="$temp_dir/id_ed25519"
+          known_hosts="$temp_dir/known_hosts"
+          public_key="$temp_dir/status-public.pem"
+          ciphertext="$temp_dir/status.enc"
+          printf '%s\n' "$PRODUCTION_SSH_PRIVATE_KEY" > "$private_key"
+          printf '%s\n' "$PRODUCTION_SSH_KNOWN_HOSTS" > "$known_hosts"
+          printf '%s' "$MONITOR_STATUS_PUBLIC_KEY_B64" | base64 --decode > "$public_key"
+          chmod 600 "$private_key" "$known_hosts" "$public_key"
+          ssh-keygen -y -f "$private_key" >/dev/null 2>&1
+          openssl pkey -pubin -in "$public_key" -noout >/dev/null 2>&1
+          public_key_details=$(openssl pkey -pubin -in "$public_key" -text -noout)
+          [[ "$public_key_details" == *'Public-Key: (4096 bit)'* ]]
+
+          ssh_args=(-i "$private_key" -p "$ssh_port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15)
+          ssh_target="$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST"
+          monitor_status=$(ssh "${ssh_args[@]}" "$ssh_target" security-monitor-status)
+          (( ${#monitor_status} <= 446 ))
+          printf '%s' "$monitor_status" | openssl pkeyutl -encrypt -pubin \
+            -inkey "$public_key" \
+            -pkeyopt rsa_padding_mode:oaep -pkeyopt rsa_oaep_md:sha256 \
+            -out "$ciphertext"
+          encrypted_monitor_status=$(base64 < "$ciphertext" | tr -d '\n')
+          printf 'security_monitor_status_ciphertext=%s\n' "$encrypted_monitor_status"
