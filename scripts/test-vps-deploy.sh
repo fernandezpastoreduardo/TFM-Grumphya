@@ -99,6 +99,9 @@ if [[ $1 == ps ]]; then
     esac
     shift
   done
+  if [[ $service == security-monitor && ${TEST_SECURITY_MONITOR_ACTIVE:-0} != 1 ]]; then
+    exit 0
+  fi
   printf 'container-%s\n' "$service"
   exit 0
 fi
@@ -187,7 +190,7 @@ MV_STUB
   export GRUMPHYA_ROOT="$TEST_ROOT"
   export GRUMPHYA_DEPLOY_HELPER_PATH="$TEST_ROOT/usr/local/sbin/grumphya-deploy"
   export GRUMPHYA_TESTING=1
-  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY || true
+  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE || true
 }
 
 cleanup_fixture() {
@@ -285,6 +288,9 @@ ALTER TABLE baseline ADD COLUMN note text;'
     fail 'default deployment depended on the external ingress network'
   fi
   assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml run --rm --no-deps -T api sh /workspace/docker/api-entrypoint.sh node apps/api/dist/infrastructure/ai/production-ai-smoke.js"
+  if grep -Fq -- '--profile security-alerts up' "$DOCKER_LOG"; then
+    fail 'deployment activated the optional security monitor when it was not already running'
+  fi
   assert_contains "$DOCKER_LOG" "image inspect grumphya-api:$NEW_SHA"
   assert_contains "$DOCKER_LOG" "image inspect grumphya-api:$OLD_SHA"
   cmp -s "$DEPLOY_HELPER" "$GRUMPHYA_DEPLOY_HELPER_PATH" || fail 'successful deploy did not update the persistent helper'
@@ -558,6 +564,7 @@ test_failed_compose_restores_previous() {
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
 ALTER TABLE baseline ADD COLUMN note text;'
   export FAIL_UP_SHA=$NEW_SHA
+  export TEST_SECURITY_MONITOR_ACTIVE=1
   if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
     fail 'failed compose scenario unexpectedly succeeded'
   fi
@@ -565,7 +572,8 @@ ALTER TABLE baseline ADD COLUMN note text;'
   assert_eq "$(cat "$TEST_ROOT/state/previous")" "$THIRD_SHA" 'previous state after failed deploy'
   [[ -d $TEST_ROOT/releases/$OLD_SHA ]] || fail 'rollback target release was removed'
   [[ -d $TEST_ROOT/releases/$THIRD_SHA ]] || fail 'previous release was removed during rollback'
-  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$OLD_SHA/compose.production.yaml up -d --no-build --wait"
+  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
+  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$OLD_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
   assert_contains "$DOCKER_LOG" "image inspect grumphya-database:$OLD_SHA"
   [[ ! -e $TEST_ROOT/releases/$NEW_SHA ]] || fail 'failed release directory was retained after rollback'
   if grep -Fq "image rm grumphya-api:$OLD_SHA" "$DOCKER_LOG"; then
@@ -574,6 +582,34 @@ ALTER TABLE baseline ADD COLUMN note text;'
   if grep -Eq '(^| )down( |$)|-v|--volumes|volume prune' "$DOCKER_LOG"; then
     fail 'rollback used a volume-destructive command'
   fi
+  cleanup_fixture
+}
+
+test_active_security_monitor_tracks_successful_release() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  export TEST_SECURITY_MONITOR_ACTIVE=1
+  make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
+ALTER TABLE baseline ADD COLUMN note text;'
+  run_deploy "$NEW_SHA" >/dev/null ||
+    fail 'deployment with an active security monitor failed'
+  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \
+    'current state after updating an active security monitor'
+  cleanup_fixture
+}
+
+test_interrupted_recovery_preserves_active_security_monitor() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  printf '%s\n' "$NEW_SHA" > "$TEST_ROOT/state/deploying"
+  : > "$TEST_ROOT/state/deploying_previous"
+  printf '%s\n' 1 > "$TEST_ROOT/state/deploying_security_alerts_active"
+  run_status=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
+  assert_eq "$run_status" "$OLD_SHA" 'status after recovering an interrupted deployment'
+  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$OLD_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
+  [[ ! -e $TEST_ROOT/state/deploying_security_alerts_active ]] ||
+    fail 'successful recovery retained the security profile journal state'
   cleanup_fixture
 }
 
@@ -784,7 +820,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 7 'gateway helper version command'
+  assert_eq "$status_output" 8 'gateway helper version command'
   for command in \
     'status extra' \
     'rollback --volumes' \
@@ -860,6 +896,8 @@ for test_case in \
   test_illuminado_repricing_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_allowlist_requires_exact_migration_name \
   test_failed_compose_restores_previous \
+  test_active_security_monitor_tracks_successful_release \
+  test_interrupted_recovery_preserves_active_security_monitor \
   test_failed_ai_smoke_restores_previous \
   test_bundle_digest_mismatch_is_rejected_before_image_load \
   test_release_retention_keeps_current_and_previous_only \

@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=7
+readonly HELPER_VERSION=8
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
 
@@ -42,6 +42,7 @@ ADDITIONAL_COMPOSE_FILE="$ROOT/integrations/compose.yaml"
 LOCK_FD=9
 DEPLOY_TEMP_DIR=''
 ROLLOUT_IN_PROGRESS=0
+SECURITY_ALERTS_PROFILE_ACTIVE=
 AUDIT_KEY_STAGING_FILE=''
 AUDIT_PUBLIC_STAGING_FILE=''
 
@@ -208,6 +209,29 @@ compose_for() {
     --env-file "$ENV_FILE" \
     --env-file "$dir/release.env" \
     "${compose_files[@]}" "$@"
+}
+
+capture_security_alert_profile() {
+  local running_monitor
+  running_monitor=$(docker ps --quiet \
+    --filter label=com.docker.compose.project=grumphya \
+    --filter label=com.docker.compose.service=security-monitor) ||
+    die 'cannot determine whether the security monitor is active'
+  if [[ -n $running_monitor ]]; then
+    SECURITY_ALERTS_PROFILE_ACTIVE=1
+  else
+    SECURITY_ALERTS_PROFILE_ACTIVE=0
+  fi
+}
+
+compose_up_release() {
+  local dir=$1
+  shift
+  if [[ $SECURITY_ALERTS_PROFILE_ACTIVE == 1 ]]; then
+    compose_for "$dir" --profile security-alerts up "$@"
+  else
+    compose_for "$dir" up "$@"
+  fi
 }
 
 free_bytes() {
@@ -600,11 +624,12 @@ verify_bootstrap_revision() {
 }
 
 clear_pending_state() {
-  rm -f -- "$STATE_DIR/deploying" "$STATE_DIR/deploying_previous"
+  rm -f -- "$STATE_DIR/deploying" "$STATE_DIR/deploying_previous" \
+    "$STATE_DIR/deploying_security_alerts_active"
 }
 
 recover_pending_state() {
-  local pending current previous
+  local pending current previous saved_profile_state
   [[ -f $STATE_DIR/deploying ]] || return 0
   pending=$(read_state deploying)
   current=$(read_state current)
@@ -618,8 +643,17 @@ recover_pending_state() {
   fi
   release_is_complete "$current" || die 'interrupted deployment has no complete last-known-good release'
   verify_release_images "$current" || die 'last-known-good images are unavailable for interrupted deployment recovery'
+  if [[ -e $STATE_DIR/deploying_security_alerts_active ]]; then
+    saved_profile_state=$(cat "$STATE_DIR/deploying_security_alerts_active") ||
+      die 'interrupted deployment security profile state is unreadable'
+    [[ $saved_profile_state == 0 || $saved_profile_state == 1 ]] ||
+      die 'interrupted deployment security profile state is invalid'
+    SECURITY_ALERTS_PROFILE_ACTIVE=$saved_profile_state
+  elif [[ -z $SECURITY_ALERTS_PROFILE_ACTIVE ]]; then
+    capture_security_alert_profile
+  fi
   log "recovering interrupted deployment by restoring release $current"
-  compose_for "$RELEASES_DIR/$current" up -d --no-build --wait >/dev/null ||
+  compose_up_release "$RELEASES_DIR/$current" -d --no-build --wait >/dev/null ||
     die 'interrupted deployment recovery could not restore the last-known-good release'
   write_state previous "$previous"
   prune_old_releases "$current" "$previous"
@@ -690,6 +724,7 @@ deploy() {
   recover_pending_state
   previous=$(check_current_release)
   [[ -n $previous ]] || die 'no current release exists; bootstrap the running production stack before deployment'
+  capture_security_alert_profile
   original_previous=$(read_state previous)
   validate_previous_release "$original_previous"
   check_free_space "$payload_bytes"
@@ -730,13 +765,17 @@ deploy() {
   candidate_dir=$release_path
   install_release_helper "$release_path/docker/vps-deploy.sh"
 
+  printf '%s\n' "$SECURITY_ALERTS_PROFILE_ACTIVE" > "$STATE_DIR/.deploying_security_alerts_active.$$"
+  chmod 600 "$STATE_DIR/.deploying_security_alerts_active.$$"
+  mv -f "$STATE_DIR/.deploying_security_alerts_active.$$" \
+    "$STATE_DIR/deploying_security_alerts_active"
   write_state deploying_previous "$original_previous"
-  write_state deploying "$sha"
   write_state previous "$previous"
+  write_state deploying "$sha"
   ROLLOUT_IN_PROGRESS=1
   trap 'deploy_exit_recovery $?' EXIT
   log "starting atomic Compose rollout for $sha"
-  if compose_for "$candidate_dir" up -d --no-build --wait >/dev/null; then
+  if compose_up_release "$candidate_dir" -d --no-build --wait >/dev/null; then
     log 'checking production AI providers before committing the release'
     compose_for "$candidate_dir" run --rm --no-deps -T api \
       sh /workspace/docker/api-entrypoint.sh node apps/api/dist/infrastructure/ai/production-ai-smoke.js >/dev/null ||
@@ -776,8 +815,9 @@ rollback() {
   release_is_complete "$previous" || die 'previous release state is incomplete'
   verify_release_images "$current" || die 'current release images are unavailable'
   verify_release_images "$previous" || die 'previous release images are unavailable'
+  capture_security_alert_profile
   compose_for "$RELEASES_DIR/$previous" config --quiet >/dev/null || die 'previous Compose configuration is invalid'
-  compose_for "$RELEASES_DIR/$previous" up -d --no-build --wait >/dev/null ||
+  compose_up_release "$RELEASES_DIR/$previous" -d --no-build --wait >/dev/null ||
     die 'previous release failed to become healthy; state was not changed'
   write_state current "$previous"
   write_state previous "$current"

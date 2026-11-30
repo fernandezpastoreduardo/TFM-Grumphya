@@ -723,8 +723,10 @@ const deploymentPreflightStep = deploymentStep.slice(
   deploymentExecutionStepStart - deploymentStepStart,
 );
 assert.ok(
-  deploymentPreflightStep.includes('[[ ! "$helper_version" =~ ^(4|5|6|7)$ ]]'),
-  "preflight must accept the installed v4 helper and upgraded v5/v6/v7 helpers",
+  deploymentPreflightStep.includes(
+    '[[ ! "$helper_version" =~ ^(4|5|6|7|8)$ ]]',
+  ),
+  "preflight must accept the installed v4 helper and upgraded v5/v6/v7/v8 helpers",
 );
 assert.match(
   deploymentPreflightStep,
