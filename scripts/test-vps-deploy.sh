@@ -79,8 +79,13 @@ if [[ $1 == exec ]]; then
     fi
     exit 0
   fi
-  if [[ " $* " == *"process.env.DEPLOY_SHA"* && ${TEST_SECURITY_MONITOR_SHA_MATCH:-1} != 1 ]]; then
-    exit 1
+  if [[ " $* " == *"process.env.DEPLOY_SHA"* ]]; then
+    if [[ ${TEST_SECURITY_MONITOR_SHA_MATCH:-1} != 1 ]]; then
+      printf '%s\n' "${TEST_SECURITY_MONITOR_DEPLOY_SHA:-2222222222222222222222222222222222222222}"
+    else
+      printf '%s\n' "${TEST_SECURITY_MONITOR_DEPLOY_SHA:-$NEW_SHA}"
+    fi
+    exit 0
   fi
   exit 0
 fi
@@ -647,6 +652,7 @@ test_active_security_monitor_tracks_successful_release() {
   new_fixture
   seed_release "$OLD_SHA"
   export TEST_SECURITY_MONITOR_ACTIVE=1
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$NEW_SHA
   export DEPLOY_SHA=$OLD_SHA
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
 ALTER TABLE baseline ADD COLUMN note text;'
@@ -654,7 +660,7 @@ ALTER TABLE baseline ADD COLUMN note text;'
     fail 'deployment with an active security monitor failed'
   assert_contains "$DOCKER_LOG" 'compose DEPLOY_SHA=<unset>'
   assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
-  assert_contains "$DOCKER_LOG" "exec container-security-monitor node -e if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1) $NEW_SHA"
+  assert_contains "$DOCKER_LOG" "exec container-security-monitor node -p process.env.DEPLOY_SHA || \"\""
   assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \
     'current state after updating an active security monitor'
   cleanup_fixture
@@ -665,14 +671,17 @@ test_active_security_monitor_revision_mismatch_rolls_back() {
   seed_release "$OLD_SHA"
   export TEST_SECURITY_MONITOR_ACTIVE=1
   export TEST_SECURITY_MONITOR_SHA_MATCH=0
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$OLD_SHA
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
 ALTER TABLE baseline ADD COLUMN note text;'
-  if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
+  local deploy_output=''
+  if deploy_output=$(run_deploy "$NEW_SHA" 2>&1 >/dev/null); then
     fail 'security monitor revision mismatch unexpectedly committed the release'
   fi
+  assert_text_contains "$deploy_output" "expected $NEW_SHA, observed $OLD_SHA"
   assert_eq "$(cat "$TEST_ROOT/state/current")" "$OLD_SHA" \
     'current state after active security monitor revision mismatch'
-  assert_contains "$DOCKER_LOG" "exec container-security-monitor node -e if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1) $NEW_SHA"
+  assert_contains "$DOCKER_LOG" 'exec container-security-monitor node -p process.env.DEPLOY_SHA || ""'
   assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$OLD_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
   if grep -Fq "production-ai-smoke.js" "$DOCKER_LOG"; then
     fail 'deployment continued to AI smoke after a security monitor revision mismatch'

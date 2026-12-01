@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=9
+readonly HELPER_VERSION=10
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
 
@@ -240,7 +240,7 @@ compose_up_release() {
 }
 
 verify_active_security_monitor_revision() {
-  local sha=$1 monitor_container
+  local sha=$1 monitor_container active_sha
   [[ $SECURITY_ALERTS_PROFILE_ACTIVE == 1 ]] || return 0
   monitor_container=$(docker ps --quiet \
     --filter label=com.docker.compose.project=grumphya \
@@ -248,10 +248,14 @@ verify_active_security_monitor_revision() {
     die 'cannot determine the active security monitor revision'
   [[ -n $monitor_container && $monitor_container != *$'\n'* ]] ||
     die 'active security monitor is missing or ambiguous after rollout'
-  docker exec "$monitor_container" node -e \
-    'if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1)' \
-    "$sha" >/dev/null 2>&1 ||
-    die 'active security monitor revision does not match the candidate release'
+  active_sha=$(docker exec "$monitor_container" node -p \
+    'process.env.DEPLOY_SHA || ""' 2>/dev/null) || active_sha=''
+  if [[ $active_sha != "$sha" ]]; then
+    if [[ $active_sha =~ $SHA_PATTERN ]]; then
+      die "active security monitor revision mismatch (expected $sha, observed $active_sha)"
+    fi
+    die "active security monitor revision mismatch (expected $sha, observed revision unavailable or invalid)"
+  fi
 }
 
 free_bytes() {
