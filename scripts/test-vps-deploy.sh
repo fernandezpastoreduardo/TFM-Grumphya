@@ -90,6 +90,10 @@ if [[ $1 == exec ]]; then
   exit 0
 fi
 if [[ $1 == logs ]]; then
+  if [[ -n ${TEST_SECURITY_MONITOR_ENTRYPOINT_STAGE:-} ]]; then
+    printf 'SECURITY_MONITOR_ENTRYPOINT_FAILED stage=%s\n' \
+      "$TEST_SECURITY_MONITOR_ENTRYPOINT_STAGE"
+  fi
   if [[ -n ${TEST_SECURITY_MONITOR_STARTUP_STAGE:-} ]]; then
     printf 'SECURITY_ALERT_MONITOR_START_FAILED stage=%s\n' \
       "$TEST_SECURITY_MONITOR_STARTUP_STAGE"
@@ -260,7 +264,7 @@ MV_STUB
   export GRUMPHYA_ROOT="$TEST_ROOT"
   export GRUMPHYA_DEPLOY_HELPER_PATH="$TEST_ROOT/usr/local/sbin/grumphya-deploy"
   export GRUMPHYA_TESTING=1
-  unset DEPLOY_SHA API_IMAGE WEB_IMAGE DATABASE_IMAGE PROXY_IMAGE POSTGRES_MAJOR POSTGRES_DATA_MOUNT POSTGRES_DATA_DIRECTORY POSTGRES_VOLUME FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH TEST_SECURITY_MONITOR_STATUS_MODE TEST_SECURITY_MONITOR_STATE TEST_SECURITY_MONITOR_HEALTH TEST_SECURITY_MONITOR_IMAGE TEST_SECURITY_MONITOR_DEPLOY_SHA TEST_SECURITY_MONITOR_EVIDENCE_MOUNT TEST_SECURITY_MONITOR_JOURNAL_RESULT TEST_SECURITY_MONITOR_PS_FAILURE || true
+  unset DEPLOY_SHA API_IMAGE WEB_IMAGE DATABASE_IMAGE PROXY_IMAGE POSTGRES_MAJOR POSTGRES_DATA_MOUNT POSTGRES_DATA_DIRECTORY POSTGRES_VOLUME FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH TEST_SECURITY_MONITOR_STATUS_MODE TEST_SECURITY_MONITOR_STATE TEST_SECURITY_MONITOR_HEALTH TEST_SECURITY_MONITOR_IMAGE TEST_SECURITY_MONITOR_DEPLOY_SHA TEST_SECURITY_MONITOR_ENTRYPOINT_STAGE TEST_SECURITY_MONITOR_STARTUP_STAGE TEST_SECURITY_MONITOR_EVIDENCE_MOUNT TEST_SECURITY_MONITOR_JOURNAL_RESULT TEST_SECURITY_MONITOR_PS_FAILURE || true
 }
 
 cleanup_fixture() {
@@ -699,6 +703,25 @@ ALTER TABLE baseline ADD COLUMN note text;'
   cleanup_fixture
 }
 
+test_active_security_monitor_entrypoint_failure_reports_safe_stage() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  export TEST_SECURITY_MONITOR_ACTIVE=1
+  export TEST_SECURITY_MONITOR_SHA_MATCH=0
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=unavailable
+  export TEST_SECURITY_MONITOR_ENTRYPOINT_STAGE=privilege_drop
+  make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
+ALTER TABLE baseline ADD COLUMN note text;'
+  local deploy_output=''
+  if deploy_output=$(run_deploy "$NEW_SHA" 2>&1 >/dev/null); then
+    fail 'security monitor entrypoint failure unexpectedly committed the release'
+  fi
+  assert_text_contains "$deploy_output" 'entrypoint failed at stage privilege_drop'
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$OLD_SHA" \
+    'current state after security monitor entrypoint failure'
+  cleanup_fixture
+}
+
 test_interrupted_recovery_preserves_active_security_monitor() {
   new_fixture
   seed_release "$OLD_SHA"
@@ -920,7 +943,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 11 'gateway helper version command'
+  assert_eq "$status_output" 12 'gateway helper version command'
   for command in \
     'status extra' \
     'security-monitor-status extra' \
@@ -1145,6 +1168,7 @@ for test_case in \
   test_failed_compose_restores_previous \
   test_active_security_monitor_tracks_successful_release \
   test_active_security_monitor_revision_mismatch_rolls_back \
+  test_active_security_monitor_entrypoint_failure_reports_safe_stage \
   test_interrupted_recovery_preserves_active_security_monitor \
   test_failed_ai_smoke_restores_previous \
   test_bundle_digest_mismatch_is_rejected_before_image_load \

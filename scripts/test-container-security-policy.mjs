@@ -321,14 +321,14 @@ assert.doesNotMatch(
   additionalSitesCompose,
   /development-security-edge|^  (api|db|web):/m,
 );
-assert.match(vpsDeployHelper, /readonly HELPER_VERSION=11/);
+assert.match(vpsDeployHelper, /readonly HELPER_VERSION=12/);
 assert.match(
   vpsDeployHelper,
   /docker network inspect --format '\{\{\.Internal\}\}'/,
 );
 assert.match(
   workflow,
-  /if \[\[ ! "\$helper_version" =~ \^\(4\|5\|6\|7\|8\|9\|10\|11\)\$ \]\]/,
+  /if \[\[ ! "\$helper_version" =~ \^\(4\|5\|6\|7\|8\|9\|10\|11\|12\)\$ \]\]/,
 );
 assert.match(
   caddyfile,
@@ -478,6 +478,8 @@ assert.match(
 );
 for (const expectedSetup of [
   'REQUIRED_SECRET_FILES="mail_settings security_alert_settings host_security_event_key"',
+  "trap 'report_startup_failure \"$?\"' EXIT",
+  "SECURITY_MONITOR_ENTRYPOINT_FAILED stage=",
   "EVIDENCE_DIRECTORY=/var/lib/grumphya-security-alerts",
   'chmod 0700 "$EVIDENCE_DIRECTORY"',
   'chown node:node "$EVIDENCE_DIRECTORY"',

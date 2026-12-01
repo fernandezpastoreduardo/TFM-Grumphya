@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=11
+readonly HELPER_VERSION=12
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
 
@@ -255,11 +255,18 @@ verify_active_security_monitor_revision() {
       die "active security monitor revision mismatch (expected $sha, observed $active_sha)"
     fi
     startup_stage=$(docker logs --tail 200 "$monitor_container" 2>/dev/null |
-      sed -nE 's/^SECURITY_ALERT_MONITOR_START_FAILED stage=(settings|release_identity|mail_service|host_event_key|evidence_setup|evidence_verify|evidence_prune|delivery_setup|monitor_setup|filesystem_observer_setup|udp_configuration|authenticated_listener|event_listener|filesystem_observer_check)$/\1/p' |
+      sed -nE \
+        -e 's/^SECURITY_MONITOR_ENTRYPOINT_FAILED stage=(secret_validation|evidence_directory_setup|runtime_secret_directory_setup|secret_installation|privilege_drop)$/entrypoint:\1/p' \
+        -e 's/^SECURITY_ALERT_MONITOR_START_FAILED stage=(settings|release_identity|mail_service|host_event_key|evidence_setup|evidence_verify|evidence_prune|delivery_setup|monitor_setup|filesystem_observer_setup|udp_configuration|authenticated_listener|event_listener|filesystem_observer_check)$/monitor:\1/p' |
       tail -n 1) || startup_stage=''
-    if [[ -n $startup_stage ]]; then
-      die "active security monitor failed during startup stage $startup_stage (expected release $sha)"
-    fi
+    case "$startup_stage" in
+      entrypoint:*)
+        die "security monitor entrypoint failed at stage ${startup_stage#entrypoint:} (expected release $sha)"
+        ;;
+      monitor:*)
+        die "security monitor process failed at startup stage ${startup_stage#monitor:} (expected release $sha)"
+        ;;
+    esac
     die "active security monitor revision mismatch (expected $sha, observed revision unavailable or invalid)"
   fi
 }
