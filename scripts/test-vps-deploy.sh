@@ -89,6 +89,13 @@ if [[ $1 == exec ]]; then
   fi
   exit 0
 fi
+if [[ $1 == logs ]]; then
+  if [[ -n ${TEST_SECURITY_MONITOR_STARTUP_STAGE:-} ]]; then
+    printf 'SECURITY_ALERT_MONITOR_START_FAILED stage=%s\n' \
+      "$TEST_SECURITY_MONITOR_STARTUP_STAGE"
+  fi
+  exit 0
+fi
 if [[ $1 == volume && ${2:-} == inspect ]]; then exit 0; fi
 if [[ $1 == run ]]; then
   if [[ " $* " == *" --entrypoint node "* ]]; then
@@ -671,14 +678,15 @@ test_active_security_monitor_revision_mismatch_rolls_back() {
   seed_release "$OLD_SHA"
   export TEST_SECURITY_MONITOR_ACTIVE=1
   export TEST_SECURITY_MONITOR_SHA_MATCH=0
-  export TEST_SECURITY_MONITOR_DEPLOY_SHA=$OLD_SHA
+  export TEST_SECURITY_MONITOR_DEPLOY_SHA=unavailable
+  export TEST_SECURITY_MONITOR_STARTUP_STAGE=evidence_verify
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
 ALTER TABLE baseline ADD COLUMN note text;'
   local deploy_output=''
   if deploy_output=$(run_deploy "$NEW_SHA" 2>&1 >/dev/null); then
     fail 'security monitor revision mismatch unexpectedly committed the release'
   fi
-  assert_text_contains "$deploy_output" "expected $NEW_SHA, observed $OLD_SHA"
+  assert_text_contains "$deploy_output" "startup stage evidence_verify"
   assert_eq "$(cat "$TEST_ROOT/state/current")" "$OLD_SHA" \
     'current state after active security monitor revision mismatch'
   assert_contains "$DOCKER_LOG" 'exec container-security-monitor node -p process.env.DEPLOY_SHA || ""'
@@ -912,7 +920,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 10 'gateway helper version command'
+  assert_eq "$status_output" 11 'gateway helper version command'
   for command in \
     'status extra' \
     'security-monitor-status extra' \

@@ -15,6 +15,10 @@ import { listenForSecurityEvents } from "./security-alert-udp-server";
 import { createSecurityAlertEvidenceStore } from "./security-alert-evidence-store";
 import { deriveSecurityEvidenceIntegrityKey } from "./security-evidence-integrity-key";
 import { createSecurityAlertDelivery } from "./security-alert-delivery";
+import {
+  formatSecurityAlertMonitorStartFailure,
+  type SecurityAlertMonitorStartupStage,
+} from "./security-alert-monitor-startup-diagnostic";
 
 const DEFAULT_ALERT_SETTINGS_FILE = "/run/secrets/security_alert_settings";
 const DEFAULT_MAIL_SETTINGS_FILE = "/run/secrets/mail_settings";
@@ -32,14 +36,16 @@ const AUTHENTICATED_ALERT_INPUT_FAILED_MESSAGE =
   "SECURITY_ALERT_AUTHENTICATED_INPUT_UNAVAILABLE\n";
 const AUTHENTICATED_EVENT_REJECTED_MESSAGE =
   "SECURITY_EVENT_AUTHENTICATED_INPUT_REJECTED\n";
-const MONITOR_START_FAILED_MESSAGE = "SECURITY_ALERT_MONITOR_START_FAILED\n";
 const FILESYSTEM_CHECK_FAILED_MESSAGE =
   "SECURITY_MONITOR_FILESYSTEM_CHECK_FAILED\n";
 const EVIDENCE_PERSISTENCE_FAILED_MESSAGE =
   "SECURITY_ALERT_EVIDENCE_PERSISTENCE_FAILED\n";
 
+let startupStage: SecurityAlertMonitorStartupStage = "settings";
+
 async function bootstrapSecurityAlertMonitor(): Promise<void> {
   const settings = loadSettings();
+  startupStage = "release_identity";
   const releaseSha = process.env.DEPLOY_SHA ?? "";
   if (!RELEASE_SHA_PATTERN.test(releaseSha)) {
     throw new Error("Security alert monitor release identity is invalid.");
@@ -48,17 +54,23 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
   for (const [name, value] of Object.entries(settings.smtp)) {
     process.env[name] = value;
   }
+  startupStage = "mail_service";
   process.env.NODE_ENV = "production";
   const mail = new MailService();
+  startupStage = "host_event_key";
   const hostEventKey = loadHostEventKey();
+  startupStage = "evidence_setup";
   const evidenceDirectory =
     process.env.SECURITY_ALERT_EVIDENCE_DIRECTORY ?? DEFAULT_EVIDENCE_DIRECTORY;
   const evidenceStore = createSecurityAlertEvidenceStore({
     filePath: join(evidenceDirectory, EVIDENCE_FILE_NAME),
     integrityKey: deriveSecurityEvidenceIntegrityKey(hostEventKey),
   });
+  startupStage = "evidence_verify";
   await evidenceStore.verify();
+  startupStage = "evidence_prune";
   await evidenceStore.pruneExpired();
+  startupStage = "delivery_setup";
   const delivery = createSecurityAlertDelivery({
     store: evidenceStore,
     releaseSha,
@@ -86,20 +98,24 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
     reportPersistenceFailure: reportEvidencePersistenceFailure,
     reportDeliveryFailure,
   });
+  startupStage = "monitor_setup";
   const monitor = createSecurityAlertMonitor({
     notify: delivery.deliver,
     reportInvalid: () => undefined,
     reportDeliveryFailure,
   });
+  startupStage = "filesystem_observer_setup";
   const filesystemObserver = createSecurityMonitorFilesystemObserver({
     emit: (event) => monitor.ingest(Buffer.from(JSON.stringify(event))),
     reportFailure: reportFilesystemFailure,
   });
+  startupStage = "udp_configuration";
   const port = readUdpPort(process.env.SECURITY_EVENT_MONITOR_PORT);
   const authenticatedPort = readUdpPort(
     process.env.SECURITY_HOST_EVENT_PORT,
     DEFAULT_HOST_EVENT_UDP_PORT,
   );
+  startupStage = "authenticated_listener";
   const authenticatedServer = await listenForAuthenticatedSecurityEvents({
     monitor,
     host: "0.0.0.0",
@@ -107,6 +123,7 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
     key: hostEventKey,
     reportFailure: reportAuthenticatedInputFailure,
   });
+  startupStage = "event_listener";
   const server = await listenForSecurityEvents({
     monitor,
     host: "0.0.0.0",
@@ -127,6 +144,7 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
   checkTimer.unref();
   filesystemTimer.unref();
   evidencePruneTimer.unref();
+  startupStage = "filesystem_observer_check";
   void filesystemObserver.check();
 
   process.once("SIGTERM", () => {
@@ -215,8 +233,10 @@ function reportEvidencePersistenceFailure(): void {
   writeGenericFailure(EVIDENCE_PERSISTENCE_FAILED_MESSAGE);
 }
 
-function reportMonitorStartFailure(): void {
-  writeGenericFailure(MONITOR_START_FAILED_MESSAGE);
+function reportMonitorStartFailure(
+  stage: SecurityAlertMonitorStartupStage,
+): void {
+  writeGenericFailure(formatSecurityAlertMonitorStartFailure(stage));
 }
 
 function writeGenericFailure(message: string): void {
@@ -228,6 +248,6 @@ function writeGenericFailure(message: string): void {
 }
 
 void bootstrapSecurityAlertMonitor().catch(() => {
-  reportMonitorStartFailure();
+  reportMonitorStartFailure(startupStage);
   process.exitCode = 1;
 });
