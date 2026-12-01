@@ -57,6 +57,9 @@ new_fixture() {
 #!/usr/bin/env bash
 set -Eeuo pipefail
 printf '%s\n' "$*" >> "$DOCKER_LOG"
+if [[ $1 == compose && ${2:-} != version ]]; then
+  printf 'compose DEPLOY_SHA=%s\n' "${DEPLOY_SHA:-<unset>}" >> "$DOCKER_LOG"
+fi
 if [[ $1 == compose && ${2:-} == version ]]; then
   echo 'Docker Compose version v2.test'
   exit 0
@@ -245,7 +248,7 @@ MV_STUB
   export GRUMPHYA_ROOT="$TEST_ROOT"
   export GRUMPHYA_DEPLOY_HELPER_PATH="$TEST_ROOT/usr/local/sbin/grumphya-deploy"
   export GRUMPHYA_TESTING=1
-  unset FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH TEST_SECURITY_MONITOR_STATUS_MODE TEST_SECURITY_MONITOR_STATE TEST_SECURITY_MONITOR_HEALTH TEST_SECURITY_MONITOR_IMAGE TEST_SECURITY_MONITOR_DEPLOY_SHA TEST_SECURITY_MONITOR_EVIDENCE_MOUNT TEST_SECURITY_MONITOR_JOURNAL_RESULT TEST_SECURITY_MONITOR_PS_FAILURE || true
+  unset DEPLOY_SHA API_IMAGE WEB_IMAGE DATABASE_IMAGE PROXY_IMAGE POSTGRES_MAJOR POSTGRES_DATA_MOUNT POSTGRES_DATA_DIRECTORY POSTGRES_VOLUME FAIL_UP_SHA FAIL_CONFIG_SHA FAIL_AI_SMOKE_SHA FAIL_CURRENT_STATE_MOVE_ONCE MOCK_INGRESS_INTERNAL BUNDLE_POSTGRES_MAJOR TEST_PG19_READY TEST_SECURITY_MONITOR_ACTIVE TEST_SECURITY_MONITOR_SHA_MATCH TEST_SECURITY_MONITOR_STATUS_MODE TEST_SECURITY_MONITOR_STATE TEST_SECURITY_MONITOR_HEALTH TEST_SECURITY_MONITOR_IMAGE TEST_SECURITY_MONITOR_DEPLOY_SHA TEST_SECURITY_MONITOR_EVIDENCE_MOUNT TEST_SECURITY_MONITOR_JOURNAL_RESULT TEST_SECURITY_MONITOR_PS_FAILURE || true
 }
 
 cleanup_fixture() {
@@ -644,10 +647,12 @@ test_active_security_monitor_tracks_successful_release() {
   new_fixture
   seed_release "$OLD_SHA"
   export TEST_SECURITY_MONITOR_ACTIVE=1
+  export DEPLOY_SHA=$OLD_SHA
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
 ALTER TABLE baseline ADD COLUMN note text;'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'deployment with an active security monitor failed'
+  assert_contains "$DOCKER_LOG" 'compose DEPLOY_SHA=<unset>'
   assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml --profile security-alerts up -d --no-build --wait"
   assert_contains "$DOCKER_LOG" "exec container-security-monitor node -e if (process.env.DEPLOY_SHA !== process.argv[1]) process.exit(1) $NEW_SHA"
   assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \

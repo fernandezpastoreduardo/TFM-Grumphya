@@ -164,7 +164,7 @@ check_secrets() {
 
 check_tools() {
   local tool
-  for tool in docker flock tar sha256sum df awk wc head mktemp mv cp rm find sort grep stat tr install; do
+  for tool in docker env flock tar sha256sum df awk wc head mktemp mv cp rm find sort grep stat tr install; do
     command -v "$tool" >/dev/null 2>&1 || die "required command is unavailable: $tool"
   done
   docker compose version >/dev/null 2>&1 || die 'Docker Compose v2 is unavailable'
@@ -186,6 +186,10 @@ check_current_release() {
 compose_for() {
   local dir=$1 ingress_internal=''
   local audit_manifest_file=/dev/null audit_signature_file=/dev/null
+  local -a release_env_unsets=(
+    -u API_IMAGE -u WEB_IMAGE -u DATABASE_IMAGE -u PROXY_IMAGE -u DEPLOY_SHA
+    -u POSTGRES_MAJOR -u POSTGRES_DATA_MOUNT -u POSTGRES_DATA_DIRECTORY -u POSTGRES_VOLUME
+  )
   local -a compose_files=(--file "$dir/compose.production.yaml")
   shift
   if [[ -f $dir/release-manifest.json && -f $dir/release-manifest.sig ]]; then
@@ -201,7 +205,8 @@ compose_for() {
       log 'optional Caddy sites disabled: development-security-ingress is absent or not internal'
     fi
   fi
-  AUDIT_MANIFEST_FILE="$audit_manifest_file" \
+  env "${release_env_unsets[@]}" \
+    AUDIT_MANIFEST_FILE="$audit_manifest_file" \
     AUDIT_MANIFEST_SIGNATURE_FILE="$audit_signature_file" \
     GRUMPHYA_SECRETS_DIR="$SECRETS_DIR" \
     GRUMPHYA_ADDITIONAL_SITES_DIR="$ADDITIONAL_SITES_DIR" \
