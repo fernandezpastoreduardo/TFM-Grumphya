@@ -203,7 +203,7 @@ describe("ProcessorInventoryService", () => {
       inventoryStatus: "complete",
       privacyPolicy: {
         url: "https://grumphya.com/politica-de-privacidad",
-        revision: "v9",
+        revision: "v10",
       },
       processors: [],
       attestation: { alg: "EdDSA", kid: RELEASE_KID },

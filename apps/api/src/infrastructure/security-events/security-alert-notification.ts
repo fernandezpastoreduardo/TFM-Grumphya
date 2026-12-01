@@ -1,3 +1,4 @@
+import { isIP } from "node:net";
 import { isEmailAddress } from "../validation/email-address";
 import type { MailMessage } from "../mail/mail.service";
 import type { SecurityAlertTransition } from "./security-alert-rules";
@@ -54,10 +55,25 @@ const ALERT_DESCRIPTIONS: Record<SecurityAlertTransition["ruleCode"], string> =
     EGRESS_VOLUME_HIGH:
       "El volumen saliente ha alcanzado el umbral configurado para el servicio.",
   };
+const EGRESS_ALLOWLIST_EXPLANATION =
+  "La señal compara el destino con la allowlist técnica activa; no comprueba por sí sola la lista de servicios declarados en la política de privacidad.";
 
 export type SecurityAlertMailEvidence = {
   alertId: string;
   evidenceAvailable: boolean;
+  egressDestination?: SecurityAlertMailDestination;
+};
+
+export type SecurityAlertMailDestination = {
+  project: string;
+  service: string;
+  destinationIp: string;
+  destinationPort: number;
+  protocol: "tcp" | "udp" | "unknown";
+  connectionCount: number | null;
+  outboundBytes: number | null;
+  byteMeasurement: "measured" | "unavailable";
+  evidenceTruncated: boolean;
 };
 
 export function buildSecurityAlertMailMessage(
@@ -74,7 +90,10 @@ export function buildSecurityAlertMailMessage(
   if (
     evidenceContext &&
     (!ALERT_ID_PATTERN.test(evidenceContext.alertId) ||
-      typeof evidenceContext.evidenceAvailable !== "boolean")
+      typeof evidenceContext.evidenceAvailable !== "boolean" ||
+      (evidenceContext.egressDestination !== undefined &&
+        (transition.ruleCode !== "EGRESS_NEW_DESTINATION" ||
+          !isValidMailDestination(evidenceContext.egressDestination))))
   ) {
     throw new TypeError("Security alert evidence context is invalid.");
   }
@@ -217,6 +236,10 @@ function formatTextMessage(
     evidenceContext && !evidenceContext.evidenceAvailable
       ? "Estado degradado: el registro de evidencia no pudo confirmarse; conserva este aviso como señal disponible."
       : undefined;
+  const destinationDetails =
+    alert.ruleCode === "EGRESS_NEW_DESTINATION"
+      ? formatEgressDestination(evidenceContext?.egressDestination)
+      : undefined;
   return [
     `[Grumphya] Alerta de seguridad: ${getAlertName(alert.ruleCode)}`,
     `Identificador: ${alertId}`,
@@ -230,6 +253,10 @@ function formatTextMessage(
     "",
     "¿Qué ha sucedido?",
     ALERT_DESCRIPTIONS[alert.ruleCode],
+    alert.ruleCode === "EGRESS_NEW_DESTINATION"
+      ? EGRESS_ALLOWLIST_EXPLANATION
+      : undefined,
+    destinationDetails,
     "",
     "La alerta señala una condición que requiere revisión; por sí sola no confirma una extracción de datos ni una intrusión.",
     persistenceStatus,
@@ -237,6 +264,82 @@ function formatTextMessage(
     evidenceInstructions,
     "Acción recomendada: revisar la evidencia asociada y registrar la clasificación y resolución de la investigación.",
   ].join("\n");
+}
+
+function isValidMailDestination(
+  input: unknown,
+): input is SecurityAlertMailDestination {
+  return (
+    isRecord(input) &&
+    Object.keys(input).length === MAIL_DESTINATION_FIELDS.length &&
+    MAIL_DESTINATION_FIELDS.every((field) => field in input) &&
+    typeof input.project === "string" &&
+    /^[a-z0-9][a-z0-9_-]{0,63}$/u.test(input.project) &&
+    typeof input.service === "string" &&
+    /^[a-z0-9][a-z0-9_-]{0,63}$/u.test(input.service) &&
+    typeof input.destinationIp === "string" &&
+    isIP(input.destinationIp) !== 0 &&
+    typeof input.destinationPort === "number" &&
+    Number.isInteger(input.destinationPort) &&
+    input.destinationPort >= 1 &&
+    input.destinationPort <= 65_535 &&
+    (input.protocol === "tcp" ||
+      input.protocol === "udp" ||
+      input.protocol === "unknown") &&
+    (input.connectionCount === null ||
+      (typeof input.connectionCount === "number" &&
+        Number.isSafeInteger(input.connectionCount) &&
+        input.connectionCount > 0)) &&
+    (input.outboundBytes === null ||
+      (typeof input.outboundBytes === "number" &&
+        Number.isSafeInteger(input.outboundBytes) &&
+        input.outboundBytes >= 0)) &&
+    (input.byteMeasurement === "measured" ||
+      input.byteMeasurement === "unavailable") &&
+    typeof input.evidenceTruncated === "boolean"
+  );
+}
+
+const MAIL_DESTINATION_FIELDS = [
+  "project",
+  "service",
+  "destinationIp",
+  "destinationPort",
+  "protocol",
+  "connectionCount",
+  "outboundBytes",
+  "byteMeasurement",
+  "evidenceTruncated",
+] as const;
+
+function formatEgressDestination(
+  destination: SecurityAlertMailDestination | undefined,
+): string {
+  if (!destination) {
+    return "Destino observado: no disponible en la evidencia de esta notificación.";
+  }
+  const address =
+    isIP(destination.destinationIp) === 6
+      ? `[${destination.destinationIp}]`
+      : destination.destinationIp;
+  const byteCount =
+    destination.byteMeasurement === "measured" &&
+    destination.outboundBytes !== null
+      ? `${destination.outboundBytes} bytes`
+      : "no disponible";
+  const truncatedNote = destination.evidenceTruncated
+    ? "La muestra estaba truncada; puede haber más destinos."
+    : undefined;
+  return [
+    `Destino observado: ${address}:${destination.destinationPort} (${destination.protocol.toUpperCase()})`,
+    `Proyecto y servicio: ${destination.project}/${destination.service}`,
+    `Conexiones observadas: ${destination.connectionCount ?? "no disponible"}`,
+    `Bytes salientes: ${byteCount}`,
+    "Dominio: no determinado por la IP; no se ha inferido mediante DNS inverso.",
+    truncatedNote,
+  ]
+    .filter((line): line is string => line !== undefined)
+    .join("\n");
 }
 
 function getAlertName(ruleCode: SecurityAlertTransition["ruleCode"]): string {

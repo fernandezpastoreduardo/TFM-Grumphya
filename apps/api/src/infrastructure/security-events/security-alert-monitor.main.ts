@@ -62,7 +62,12 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
   const delivery = createSecurityAlertDelivery({
     store: evidenceStore,
     releaseSha,
-    sendNotification: async (transition, alertId, evidenceAvailable) => {
+    sendNotification: async (
+      transition,
+      alertId,
+      evidenceAvailable,
+      egressDestination,
+    ) => {
       await mail.send(
         buildSecurityAlertMailMessage(
           settings.recipient,
@@ -74,7 +79,7 @@ async function bootstrapSecurityAlertMonitor(): Promise<void> {
             timestampUtc: transition.timestampUtc,
             windowMinutes: transition.windowMinutes,
           },
-          { alertId, evidenceAvailable },
+          { alertId, evidenceAvailable, egressDestination },
         ),
       );
     },

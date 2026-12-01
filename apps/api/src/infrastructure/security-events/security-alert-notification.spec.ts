@@ -13,6 +13,17 @@ const ALERT: SecurityAlertTransition = {
   windowMinutes: 1,
 };
 const PRIVATE_CANARY = "PRIVATE-CANARY-SHOULD-NEVER-REACH-EMAIL";
+const EGRESS_DESTINATION = {
+  project: "grumphya",
+  service: "api",
+  destinationIp: "203.0.113.8",
+  destinationPort: 443,
+  protocol: "tcp" as const,
+  connectionCount: 3,
+  outboundBytes: 1200,
+  byteMeasurement: "measured" as const,
+  evidenceTruncated: false,
+};
 
 describe("security alert notification", () => {
   it("builds an email containing only the approved alert metadata", () => {
@@ -56,6 +67,56 @@ describe("security alert notification", () => {
     expect(message.subject).toContain("triggered");
     expect(message.text).toContain(`Código: ${ruleCode}`);
     expect(JSON.stringify(message)).not.toContain(PRIVATE_CANARY);
+  });
+
+  it("includes validated destination details only for a new egress destination", () => {
+    const message = buildSecurityAlertMailMessage(
+      ALERT_RECIPIENT,
+      RELEASE_SHA,
+      { ...ALERT, ruleCode: "EGRESS_NEW_DESTINATION" },
+      {
+        alertId: ALERT_ID,
+        evidenceAvailable: true,
+        egressDestination: EGRESS_DESTINATION,
+      },
+    );
+
+    expect(message.text).toContain("Destino observado: 203.0.113.8:443 (TCP)");
+    expect(message.text).toContain("Proyecto y servicio: grumphya/api");
+    expect(message.text).toContain("Conexiones observadas: 3");
+    expect(message.text).toContain("Bytes salientes: 1200 bytes");
+    expect(message.text).toContain(
+      "Dominio: no determinado por la IP; no se ha inferido mediante DNS inverso.",
+    );
+    expect(message.text).toContain(
+      "no comprueba por sí sola la lista de servicios declarados en la política de privacidad.",
+    );
+  });
+
+  it.each([
+    { ...EGRESS_DESTINATION, destinationIp: "invalid-ip" },
+    { ...EGRESS_DESTINATION, extra: "unexpected" },
+  ])("rejects malformed egress destination context", (egressDestination) => {
+    expect(() =>
+      buildSecurityAlertMailMessage(
+        ALERT_RECIPIENT,
+        RELEASE_SHA,
+        { ...ALERT, ruleCode: "EGRESS_NEW_DESTINATION" },
+        { alertId: ALERT_ID, evidenceAvailable: true, egressDestination },
+      ),
+    ).toThrow(TypeError);
+  });
+
+  it("does not render a destination for non-egress alerts", () => {
+    const message = buildSecurityAlertMailMessage(
+      ALERT_RECIPIENT,
+      RELEASE_SHA,
+      ALERT,
+      { alertId: ALERT_ID, evidenceAvailable: true },
+    );
+
+    expect(message.text).not.toContain("Destino observado:");
+    expect(message.text).not.toContain("203.0.113.8");
   });
 
   it.each([

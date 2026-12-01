@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { mapSecurityAlertEvidence } from "./security-alert-evidence-mapper";
+import type { SecurityAlertMailDestination } from "./security-alert-notification";
 import type { SecurityAlertEvidenceStore } from "./security-alert-evidence-store";
 import type { SecurityEvent } from "./security-event";
 import type { SecurityAlertTransition } from "./security-alert-rules";
@@ -13,6 +14,7 @@ export type SecurityAlertDeliveryOptions = {
     transition: SecurityAlertTransition,
     alertId: string,
     evidenceAvailable: boolean,
+    egressDestination?: SecurityAlertMailDestination,
   ) => Promise<void>;
   reportPersistenceFailure: () => void;
   reportDeliveryFailure: () => void;
@@ -57,6 +59,23 @@ export function createSecurityAlertDelivery(
         anchorEvent,
         context,
       );
+      const egressDestination =
+        anchorEvidence.type === "egress_destination" &&
+        anchorEvidence.reasonCode === "destination_not_allowlisted" &&
+        anchorEvidence.destinationIp !== null &&
+        anchorEvidence.destinationPort !== null
+          ? {
+              project: anchorEvidence.project,
+              service: anchorEvidence.service,
+              destinationIp: anchorEvidence.destinationIp,
+              destinationPort: anchorEvidence.destinationPort,
+              protocol: anchorEvidence.protocol,
+              connectionCount: anchorEvidence.connectionCount,
+              outboundBytes: anchorEvidence.outboundBytes,
+              byteMeasurement: anchorEvidence.byteMeasurement,
+              evidenceTruncated: anchorEvidence.evidenceTruncated,
+            }
+          : undefined;
 
       if (transition.evidenceOnly) {
         const alertId = currentAlertIdsByRule.get(transition.ruleCode);
@@ -88,7 +107,7 @@ export function createSecurityAlertDelivery(
         if (anchorAppend.duplicate) return;
         await options.store.pruneExpired();
         currentAlertIdsByRule.delete(transition.ruleCode);
-        await notify(existingAlertId, transition);
+        await notify(existingAlertId, transition, egressDestination);
         return;
       }
 
@@ -113,12 +132,17 @@ export function createSecurityAlertDelivery(
         await appendEvent(appended.alertId, transition, event, context);
       }
       if (appended.duplicate) return;
-      await notify(appended.alertId, transition);
+      await notify(appended.alertId, transition, egressDestination);
     } catch {
       options.reportPersistenceFailure();
       if (!transition.evidenceOnly) {
         try {
-          await options.sendNotification(transition, fallbackAlertId, false);
+          await options.sendNotification(
+            transition,
+            fallbackAlertId,
+            false,
+            getTransitionEgressDestination(transition),
+          );
         } catch {
           options.reportDeliveryFailure();
         }
@@ -153,9 +177,15 @@ export function createSecurityAlertDelivery(
   async function notify(
     alertId: string,
     transition: SecurityAlertTransition,
+    egressDestination: SecurityAlertMailDestination | undefined,
   ): Promise<void> {
     try {
-      await options.sendNotification(transition, alertId, true);
+      await options.sendNotification(
+        transition,
+        alertId,
+        true,
+        egressDestination,
+      );
     } catch {
       try {
         await options.store.recordNotification(alertId, "failed");
@@ -173,6 +203,30 @@ export function createSecurityAlertDelivery(
   }
 
   return { deliver };
+}
+
+function getTransitionEgressDestination(
+  transition: SecurityAlertTransition,
+): SecurityAlertMailDestination | undefined {
+  const event = transition.event ?? transition.correlatedEvents?.[0];
+  const evidence = event?.egressEvidence;
+  if (
+    transition.ruleCode !== "EGRESS_NEW_DESTINATION" ||
+    evidence?.ruleCode !== "EGRESS_NEW_DESTINATION"
+  ) {
+    return undefined;
+  }
+  return {
+    project: evidence.project,
+    service: evidence.service,
+    destinationIp: evidence.destinationAddress,
+    destinationPort: evidence.destinationPort,
+    protocol: evidence.protocol,
+    connectionCount: evidence.connectionCount,
+    outboundBytes: evidence.outboundBytes,
+    byteMeasurement: evidence.byteMeasurement,
+    evidenceTruncated: evidence.evidenceTruncated,
+  };
 }
 
 function getEvidenceEvents(

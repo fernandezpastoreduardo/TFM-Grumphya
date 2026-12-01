@@ -532,12 +532,18 @@ POSTGRES_UNKNOWN_APPLICATION="synthetic-unexpected-app"
 assert_security_alert_email() {
   local expected_rule=$1
   shift
+  local value_mode=forbidden
+  if [[ ${1:-} == --contains ]]; then
+    value_mode=required
+    shift
+  fi
   local attempt=0
   while (( attempt < 15 )); do
     if "${compose[@]}" exec --no-TTY test-smtp cat \
       /tmp/security-alert-messages.eml 2>/dev/null | node -e '
         const expectedRule = process.argv[1];
-        const forbiddenValues = process.argv.slice(2);
+        const valueMode = process.argv[2];
+        const values = process.argv.slice(3);
         let mail = "";
         process.stdin.setEncoding("utf8");
         process.stdin.on("data", (chunk) => { mail += chunk; });
@@ -546,21 +552,27 @@ assert_security_alert_email() {
             const body = message.match(/Content-Transfer-Encoding: base64\r?\n\r?\n([A-Za-z0-9+/=\r\n]+)/u)?.[1] ?? "";
             return Buffer.from(body.replace(/\s/gu, ""), "base64").toString("utf8");
           });
-          const containsForbiddenValue = forbiddenValues.some((value) =>
-            decodedMessages.some((message) => message.includes(value)),
+          const matchingMessages = decodedMessages.filter((message) =>
+            message.includes(expectedRule),
           );
-          if (!decodedMessages.some((message) => message.includes(expectedRule)) ||
-              containsForbiddenValue) {
+          const valueMismatch = valueMode === "required"
+            ? !values.every((value) =>
+                matchingMessages.some((message) => message.includes(value)),
+              )
+            : values.some((value) =>
+            matchingMessages.some((message) => message.includes(value)),
+          );
+          if (matchingMessages.length === 0 || valueMismatch) {
             process.exitCode = 1;
           }
         });
-      ' "$expected_rule" "$@"; then
+      ' "$expected_rule" "$value_mode" "$@"; then
       return 0
     fi
     sleep 1
     attempt=$((attempt + 1))
   done
-  printf 'Expected privacy-safe SMTP alert for %s was not received.\n' \
+  printf 'Expected SMTP alert contract for %s was not received.\n' \
     "$expected_rule" >&2
   return 1
 }
@@ -635,7 +647,9 @@ for (const [type, egressEvidence] of Object.entries(evidenceByType)) {
 }
 socket.close();
 NODE
-  assert_security_alert_email EGRESS_NEW_DESTINATION "$STACK_ID" 203.0.113.10
+  assert_security_alert_email EGRESS_NEW_DESTINATION --contains \
+    'Destino observado: 203.0.113.10:443 (TCP)' \
+    "Proyecto y servicio: $STACK_ID/api"
 
   assert_security_alert_email EGRESS_VOLUME_HIGH "$STACK_ID"
   sleep 1

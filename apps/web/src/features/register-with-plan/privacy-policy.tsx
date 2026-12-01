@@ -16,7 +16,7 @@ export function PrivacyPolicy() {
           comparten y durante cuánto tiempo los conservamos.
         </p>
         <p className="privacy-policy-version">
-          Versión 9 · 30 de noviembre de 2026
+          Versión 10 · 1 de diciembre de 2026
         </p>
       </header>
 
@@ -117,8 +117,14 @@ export function PrivacyPolicy() {
             servicio, puerto, protocolo, fecha y motivo de la alerta. Una
             dirección IP puede ser un dato personal según el contexto. El acceso
             a estas evidencias se restringe a personas autorizadas para atender
-            incidentes; no se incluyen en correos de alerta. Se conservarán como
-            máximo 30 días y se eliminarán al vencer ese plazo.
+            incidentes. En las alertas de destino saliente, el correo dirigido
+            al destinatario operativo autorizado incluye la IP y el puerto de
+            destino, el protocolo y el proyecto y servicio observados para
+            facilitar la investigación; no se infiere un dominio a partir de la
+            IP. El diario y las copias del correo se conservarán como máximo 30
+            días y se eliminarán al vencer ese plazo. La purga del diario no
+            elimina las copias del buzón, cuyo acceso y borrado también deben
+            controlarse.
           </li>
           <li>
             <strong>Evidencias de auditoría:</strong> los informes externos se

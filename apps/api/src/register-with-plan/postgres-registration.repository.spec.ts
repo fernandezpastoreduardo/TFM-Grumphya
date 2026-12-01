@@ -213,7 +213,7 @@ describe("PostgresRegistrationRepository retention cleanup", () => {
     const userInsert = clientQuery.mock.calls.find(([sql]) =>
       String(sql).includes("privacy_policy_version"),
     );
-    expect(userInsert?.[1]).toContain("v9");
+    expect(userInsert?.[1]).toContain("v10");
     expect(client.release).toHaveBeenCalledOnce();
   });
 

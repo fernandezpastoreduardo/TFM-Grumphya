@@ -15,6 +15,8 @@ const FOLLOWUP_EVENT_ID = "22aa22bb-33cc-44dd-8ee1-1234567890ab";
 const INTEGRITY_KEY = Buffer.from("01234567890123456789012345678901");
 const CORRELATED_EVENT_LIMIT = 20;
 const CORRELATED_EVENT_COUNT = 25;
+const EGRESS_DESTINATION_IP = "203.0.113.8";
+const EGRESS_POLICY_SHA256 = "a".repeat(64);
 const temporaryDirectories: string[] = [];
 
 async function createStore(): Promise<SecurityAlertEvidenceStore> {
@@ -65,6 +67,43 @@ function authenticationEvent(index: number) {
   };
 }
 
+function egressDestinationTransition(): SecurityAlertTransition {
+  const event = {
+    type: "egress_unexpected_destination" as const,
+    severity: "high" as const,
+    result: "success" as const,
+    route: "/system/host" as const,
+    actorClass: "service" as const,
+    timestampUtc: "2026-11-30T12:00:00.000Z",
+    requestId: EVENT_ID,
+    egressEvidence: {
+      ruleCode: "EGRESS_NEW_DESTINATION" as const,
+      project: "grumphya",
+      service: "api",
+      destinationAddress: EGRESS_DESTINATION_IP,
+      destinationPort: 443,
+      protocol: "tcp" as const,
+      connectionCount: 3,
+      outboundBytes: 1200,
+      byteMeasurement: "measured" as const,
+      evidenceTruncated: false,
+      reason: "destination_not_allowlisted" as const,
+      policySha256: EGRESS_POLICY_SHA256,
+      windowSeconds: 30,
+      releaseSha: RELEASE_SHA,
+    },
+  };
+  return {
+    ruleCode: "EGRESS_NEW_DESTINATION",
+    state: "triggered",
+    severity: "high",
+    timestampUtc: event.timestampUtc,
+    windowMinutes: 1,
+    event,
+    correlatedEvents: [event],
+  };
+}
+
 afterEach(async () => {
   await Promise.all(
     temporaryDirectories
@@ -74,6 +113,37 @@ afterEach(async () => {
 });
 
 describe("security alert delivery", () => {
+  it("passes only the typed destination details needed for an egress email", async () => {
+    const store = await createStore();
+    const sendNotification = vi.fn(async () => undefined);
+    const delivery = createSecurityAlertDelivery({
+      store,
+      releaseSha: RELEASE_SHA,
+      sendNotification,
+      reportPersistenceFailure: vi.fn(),
+      reportDeliveryFailure: vi.fn(),
+    });
+
+    await delivery.deliver(egressDestinationTransition());
+
+    expect(sendNotification).toHaveBeenCalledWith(
+      expect.objectContaining({ ruleCode: "EGRESS_NEW_DESTINATION" }),
+      `SEC-${EVENT_ID.toUpperCase()}`,
+      true,
+      {
+        project: "grumphya",
+        service: "api",
+        destinationIp: EGRESS_DESTINATION_IP,
+        destinationPort: 443,
+        protocol: "tcp",
+        connectionCount: 3,
+        outboundBytes: 1200,
+        byteMeasurement: "measured",
+        evidenceTruncated: false,
+      },
+    );
+  });
+
   it("persists evidence before notification and suppresses duplicate mail", async () => {
     const store = await createStore();
     const sendNotification = vi.fn(async (_alert, alertId: string) => {
@@ -245,6 +315,7 @@ describe("security alert delivery", () => {
       expect.objectContaining({ ruleCode: "PRIVILEGED_ACTION" }),
       `SEC-${EVENT_ID.toUpperCase()}`,
       false,
+      undefined,
     );
     expect(recordNotification).not.toHaveBeenCalled();
     expect(reportPersistenceFailure).toHaveBeenCalledOnce();

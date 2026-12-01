@@ -12,7 +12,7 @@ describe("PrivacyPolicy", () => {
       screen.getByRole("heading", { name: /política de privacidad/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Versión 9 · 30 de noviembre de 2026/i),
+      screen.getByText(/Versión 10 · 1 de diciembre de 2026/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/borrador/i)).not.toBeInTheDocument();
     expect(
@@ -45,6 +45,16 @@ describe("PrivacyPolicy", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/renueva cada hora/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /el correo dirigido al destinatario operativo autorizado incluye la IP y el puerto/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /las copias del correo se conservarán como máximo 30 días/i,
+      ),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/retira el sello de la interfaz/i),
     ).toBeInTheDocument();
