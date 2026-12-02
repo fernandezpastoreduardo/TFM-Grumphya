@@ -271,6 +271,11 @@ assert.match(
 );
 assert.match(
   releaseJob,
+  /APK_UPGRADE_CACHE_BUST: \$\{\{ github\.run_id \}\}-\$\{\{ github\.run_attempt \}\}[\s\S]*?build --pull api web db proxy/,
+  "each release build must invalidate the cached Caddy OS package upgrade",
+);
+assert.match(
+  releaseJob,
   /--file compose\.production\.yaml[\s\S]*?--file "\$RUNNER_TEMP\/compose\.build-cache\.yaml"/,
   "the BuildKit cache must be applied as a CI-only Compose override",
 );

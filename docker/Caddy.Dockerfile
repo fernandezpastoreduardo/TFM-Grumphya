@@ -8,5 +8,6 @@ RUN go get golang.org/x/net@v0.62.0 github.com/go-jose/go-jose/v4@v4.1.6 \
   && CGO_ENABLED=0 go build -trimpath -o /caddy .
 
 FROM caddy:2.11.7-alpine
-RUN apk upgrade --no-cache
+ARG APK_UPGRADE_CACHE_BUST=local
+RUN test -n "$APK_UPGRADE_CACHE_BUST" && apk upgrade --no-cache
 COPY --from=caddy-build /caddy /usr/bin/caddy

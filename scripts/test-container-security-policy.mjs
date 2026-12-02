@@ -152,7 +152,10 @@ const runtimeStageStart = caddyDockerfile.lastIndexOf("FROM caddy:");
 assert.ok(runtimeStageStart >= 0, "a Caddy runtime stage must exist");
 const runtimeStage = caddyDockerfile.slice(runtimeStageStart);
 assert.match(runtimeStage, /^FROM caddy:2\.11\.7-alpine$/m);
-const apkUpgradeIndex = runtimeStage.indexOf("RUN apk upgrade --no-cache");
+assert.match(runtimeStage, /ARG APK_UPGRADE_CACHE_BUST=local/);
+const apkUpgradeIndex = runtimeStage.indexOf(
+  'RUN test -n "$APK_UPGRADE_CACHE_BUST" && apk upgrade --no-cache',
+);
 const caddyCopyIndex = runtimeStage.indexOf(
   "COPY --from=caddy-build /caddy /usr/bin/caddy",
 );

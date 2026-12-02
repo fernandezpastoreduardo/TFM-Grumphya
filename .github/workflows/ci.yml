@@ -262,6 +262,7 @@ jobs:
         env:
           DOMAIN: ci.invalid
           DEPLOY_SHA: ${{ github.sha }}
+          APK_UPGRADE_CACHE_BUST: ${{ github.run_id }}-${{ github.run_attempt }}
           POSTGRES_MAJOR: "19"
           API_IMAGE: grumphya-api:${{ github.sha }}
           WEB_IMAGE: grumphya-web:${{ github.sha }}
