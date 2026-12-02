@@ -230,7 +230,7 @@ function formatTextMessage(
     ? "disponible"
     : "no confirmada";
   const evidenceInstructions = evidenceContext?.evidenceAvailable
-    ? `Consulta: ejecutar en el servidor autorizado: docker compose exec -T -u node security-monitor node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show ${alertId}`
+    ? `Consulta: ejecutar en el servidor autorizado: docker exec --user node grumphya-security-monitor-1 node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show ${alertId}`
     : "Consulta: no hay un registro persistido confirmado para esta alerta.";
   const persistenceStatus =
     evidenceContext && !evidenceContext.evidenceAvailable

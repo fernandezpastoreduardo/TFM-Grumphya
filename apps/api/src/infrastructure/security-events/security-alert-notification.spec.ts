@@ -42,7 +42,7 @@ describe("security alert notification", () => {
     expect(message.text).toContain("(Europe/Madrid)");
     expect(message.text).toContain("Evidencia interna: disponible");
     expect(message.text).toContain(
-      `exec -T -u node security-monitor node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show ${ALERT_ID}`,
+      `docker exec --user node grumphya-security-monitor-1 node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show ${ALERT_ID}`,
     );
     expect(message.text).toContain("Severidad: high");
     expect(message.text).toContain("Ventana: 1 minuto");

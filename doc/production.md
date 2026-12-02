@@ -190,6 +190,14 @@ El helper v9 añade `security-monitor-status`, un comando root read-only y sin a
 
 El informe no consulta el estado de `grumphya-egress-observer.service` en systemd, no confirma la salud de la aplicación dentro del monitor y no recupera alertas anteriores. No devuelve IPs, destinos ni secretos. Las alertas anteriores sin un ID `SEC-…` en el correo no son consultables por este comando.
 
+Para consultar una alerta con ID desde el VPS autorizado, el correo proporciona un comando `docker exec` que no depende del directorio actual ni de que Compose encuentre un fichero de configuración:
+
+```sh
+docker exec --user node grumphya-security-monitor-1 node apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js show SEC-<UUID>
+```
+
+Sustituye `SEC-<UUID>` por el identificador completo del correo. El contenedor debe estar activo; el usuario `node` solo obtiene la salida de la CLI y no permisos de escritura sobre el diario.
+
 Para solicitar el informe usa el workflow manual independiente **Security monitor status** (`.github/workflows/security-monitor-status.yml`), no `CI`. Selecciona `main` y proporciona la clave pública RSA-4096 obligatoria en Base64 (`monitor_status_public_key_b64`, hasta 8192 caracteres). El job solo corre para `fernandezpastoreduardo` cuando tanto `github.actor` como `github.triggering_actor` coinciden y `PRODUCTION_DEPLOY_ENABLED=true`. Usa la clave privada SSH guardada como secreto de Actions y llama por el gateway restringido únicamente a `security-monitor-status`; no despliega, hace rollback, activa ni recrea servicios. El alias local SSH `production` no resuelve y la clave privada de despliegue no está disponible fuera de Actions. Tras la consulta, el workflow cifra el informe con RSA-OAEP/SHA-256 y solo imprime `security_monitor_status_ciphertext` en Base64; no imprime el informe en claro ni contiene IPs o secretos. Mantén la clave privada RSA de descifrado bajo control del operador, fuera de Actions; descifra el ciphertext localmente y no compartas el resultado en logs o tickets. Una ejecución rechazada por los guards, una clave inválida o un fallo de la consulta no aporta estado del monitor.
 
 Para reactivar el perfil tras detenerlo, confirma primero la autorización vigente del destinatario y la existencia, permisos `600 root:root` y formato de `mail_settings`, `security_alert_settings` y `host_security_event_key`. La API también debe recibir `SECURITY_EVENT_MONITOR_HOST=security-monitor`. Conserva la versión publicada y los mounts de la integración del sitio usando el Compose de la release activa:
