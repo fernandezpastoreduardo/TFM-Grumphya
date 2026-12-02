@@ -15,13 +15,14 @@ actualizaron para usar los SVG y conservar los dos WebP.
 
 ## Método
 
-Se inspeccionó `ideas-and-designs/revision-vectorial/revisados/grumphya_boxeo_vectorizado_v2.svg` como referencia visual. No se encontró el script ni un registro verificable de los pasos exactos de aquella conversión, así que estas propuestas usan un procedimiento equivalente: cuantización adaptativa de hasta 64 colores, contornos por regiones, curvas Bézier con vértices angulares conservados, suavizado espacial leve y transparencia exterior. Los SVG contienen trazados vectoriales; no incrustan los PNG/WebP.
+Se inspeccionó `agentic-guidelines/ideas-and-designs/revision-vectorial/revisados/grumphya_boxeo_vectorizado_v2.svg` como referencia visual. No se encontró el script ni un registro verificable de los pasos exactos de aquella conversión, así que estas propuestas usan un procedimiento equivalente: cuantización adaptativa de hasta 64 colores, contornos por regiones, curvas Bézier con vértices angulares conservados, suavizado espacial leve y transparencia exterior. Los SVG contienen trazados vectoriales; no incrustan los PNG/WebP.
 
 El telón y el público se trazaron desde los WebP actualmente referenciados por la app; las vectorizaciones de pruebas antiguas se dejaron fuera.
 
 ## Archivos
 
 Los SVG mantienen el nombre base de cada asset fuente:
+
 - `admin-dashboard-audit.png` → [`svg/admin-dashboard-audit.svg`](svg/admin-dashboard-audit.svg)
 - `contact-form-vanishing.png` → [`svg/contact-form-vanishing.svg`](svg/contact-form-vanishing.svg)
 - `contact-hero-phone.png` → [`svg/contact-hero-phone.svg`](svg/contact-hero-phone.svg)

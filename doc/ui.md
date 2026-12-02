@@ -4,7 +4,7 @@ Este documento recoge para lectores humanos las decisiones visuales aprobadas
 que guían la Home y el resto de las secciones. La guía interna de
 [`agentic-guidelines/UI-aestethics.md`](../agentic-guidelines/UI-aestethics.md)
 detalla instrucciones de implementación para agentes; la lámina maestra está en
-[`ideas-and-designs/revision-vectorial/referencia-maestra.png`](../ideas-and-designs/revision-vectorial/referencia-maestra.png).
+[`agentic-guidelines/ideas-and-designs/revision-vectorial/referencia-maestra.png`](../agentic-guidelines/ideas-and-designs/revision-vectorial/referencia-maestra.png).
 
 ## Identidad y composición
 
@@ -93,7 +93,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
 - Fredoka se usa en titulares y Nunito Sans en lectura y controles. Ambas se
   sirven como fuentes variables WOFF2 desde `apps/web/public/assets/fonts/`, con
   fuentes de sistema como alternativa. Los TTF fuente y copias de sus licencias
-  OFL se conservan en `ideas-and-designs/tipografias-originales/`, fuera de los
+  OFL se conservan en `agentic-guidelines/ideas-and-designs/tipografias-originales/`, fuera de los
   recursos estáticos publicados. Las licencias OFL también se distribuyen junto
   a los WOFF2. Los pesos altos deben mantener buena separación entre caracteres.
   `apps/web/index.html` precarga los WOFF2 variables de Nunito Sans y Fredoka
@@ -117,7 +117,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   desenfoque de su borde superior y el desvanecido a transparencia forman parte
   del WebP; CSS no aplica opacidad ni filtro al público.
 - Los assets SVG revisados se guardan en
-  `ideas-and-designs/revision-vectorial/revisados/`. Se colocan según la lámina
+  `agentic-guidelines/ideas-and-designs/revision-vectorial/revisados/`. Se colocan según la lámina
   maestra; no se autotracean ni se reinterpretan. El marco común usa el WebP
   transparente `stage-curtain-v2.webp` y el WebP transparente
   `audience-rounded.webp`; el haz de luz de Home se dibuja con CSS. Las capas
@@ -228,7 +228,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   entran al desplazarse y los controles responden al hover; las animaciones se
   desactivan con `prefers-reduced-motion`.
 - Para crear nuevas poses se usan como modelo los SVG aprobados de
-  `ideas-and-designs/revision-vectorial/revisados/` y las escenas completas
+  `agentic-guidelines/ideas-and-designs/revision-vectorial/revisados/` y las escenas completas
   `error-scene-404.svg`, `error-scene-429.svg` y `error-scene-500.svg`. La
   especie, silueta, proporciones, cara gruñona, paleta turquesa y contorno
   grueso de Grumphya no se reinterpretan. Solo varían la pose y los accesorios
@@ -408,9 +408,9 @@ Los assets SVG sustituyen las ilustraciones PNG de la app, excepto el telón y e
 público, que se conservan como WebP. Las versiones activas son SVGOMG en
 `apps/web/public/assets/grumphya/`; las vectorizaciones adjuntas sin optimizar
 se archivan en
-`ideas-and-designs/revision-vectorial/revision-png-svg-fase1-2026-10/svg-vectorizados-originales-adjuntos-2026-10/`,
+`agentic-guidelines/ideas-and-designs/revision-vectorial/revision-png-svg-fase1-2026-10/svg-vectorizados-originales-adjuntos-2026-10/`,
 y las salidas de SVGOMG junto con el detalle de pesos están en
-`ideas-and-designs/revision-vectorial/revision-png-svg-fase1-2026-10/svgomg-optimized/adjuntos-rondas-recientes-2026-10/`.
+`agentic-guidelines/ideas-and-designs/revision-vectorial/revision-png-svg-fase1-2026-10/svgomg-optimized/adjuntos-rondas-recientes-2026-10/`.
 El isotipo activo mide 144 × 117 px y pesa 19.013 B; `admin-dashboard-audit.svg`
 mide 900 × 900 px y pesa 73.585 B. No se ha medido el efecto de este cambio
 en Lighthouse.

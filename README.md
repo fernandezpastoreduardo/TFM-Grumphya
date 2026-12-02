@@ -107,4 +107,4 @@ Las especificaciones para agentes y criterios internos de implementación están
 en [`agentic-guidelines/`](agentic-guidelines/README.md); su guía de lectura
 indica qué documento consultar según la tarea. [`AGENTS.md`](AGENTS.md) recoge
 las reglas generales del repositorio. Las referencias visuales están en
-[`ideas-and-designs/`](ideas-and-designs/).
+[`agentic-guidelines/ideas-and-designs/`](agentic-guidelines/ideas-and-designs/).

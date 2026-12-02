@@ -25,6 +25,6 @@ apps/*/.env*
 apps/web/public/assets/.DS_Store
 
 # Local SVG exploration rounds (source assets and visual comparisons)
-ideas-and-designs/revision-vectorial/prueba-metodologia-pottrace-2026-10/
-ideas-and-designs/revision-vectorial/revision-png-svg-ronda2-2026-10/
-ideas-and-designs/revision-vectorial/revision-png-svg-ronda3-2026-10/
+agentic-guidelines/ideas-and-designs/revision-vectorial/prueba-metodologia-pottrace-2026-10/
+agentic-guidelines/ideas-and-designs/revision-vectorial/revision-png-svg-ronda2-2026-10/
+agentic-guidelines/ideas-and-designs/revision-vectorial/revision-png-svg-ronda3-2026-10/
