@@ -5,10 +5,11 @@ import { createRequire } from "node:module";
 const WORKFLOW_PATH = ".github/workflows/ci.yml";
 const MONITOR_STATUS_WORKFLOW_PATH =
   ".github/workflows/security-monitor-status.yml";
-const CI_VERIFY_PATH = "scripts/ci-verify.sh";
+const CI_VERIFY_PATH = "scripts/ci/ci-verify.sh";
 const PRODUCTION_COMPOSE_PATH = "compose.production.yaml";
 const VPS_DEPLOY_HELPER_PATH = "docker/vps-deploy.sh";
-const PRODUCTION_COMPOSE_SMOKE_PATH = "scripts/test-production-compose.sh";
+const PRODUCTION_COMPOSE_SMOKE_PATH =
+  "scripts/release/test-production-compose.sh";
 const EXPECTED_PRODUCTION_SECRET_MOUNT_COUNT = 17;
 const REQUIRED_DEPLOY_GUARDS = [
   "success()",
@@ -82,7 +83,7 @@ const performanceLabJob = workflow.slice(
   lighthousePublishStart,
 );
 const require = createRequire(import.meta.url);
-const lighthouseConfigPath = require.resolve("../apps/web/lighthouserc.cjs");
+const lighthouseConfigPath = require.resolve("../../apps/web/lighthouserc.cjs");
 const previousFormFactor = process.env.GRUMPHYA_LHCI_FORM_FACTOR;
 process.env.GRUMPHYA_LHCI_FORM_FACTOR = "desktop";
 const desktopLighthouseConfig = require(lighthouseConfigPath);

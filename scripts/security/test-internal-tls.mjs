@@ -11,7 +11,7 @@ import { join, resolve } from "node:path";
 import { spawnSync } from "node:child_process";
 import { X509Certificate } from "node:crypto";
 
-const GENERATOR_PATH = resolve("scripts/generate-internal-tls.sh");
+const GENERATOR_PATH = resolve("scripts/security/generate-internal-tls.sh");
 const TEMP_DIRECTORY = mkdtempSync(join(tmpdir(), "grumphya-internal-tls-"));
 const PRIVATE_FILES = [
   "internal_tls_ca.key",

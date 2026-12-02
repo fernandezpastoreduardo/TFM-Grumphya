@@ -125,4 +125,4 @@ Este control es del cliente Git. Se puede omitir con `git push --no-verify`, y n
 
 Para conservar evidencia, registra SHA, fecha y estado del Quality Gate en el registro interno de releases. El análisis transmite el código fuente y los informes LCOV únicamente a la instancia privada SonarQube. No incluyas texto de ideas de usuarios, datos personales ni secretos en los artefactos de análisis. Aplica controles de acceso, backup y retención al servidor.
 
-Las pruebas `node scripts/test-sonarqube-config.mjs` y `node scripts/test-pre-push-hook.mjs` verifican la configuración privada y que un fallo de SonarQube bloquee el push a `main`. Estas pruebas de política no sustituyen la ejecución del análisis real.
+Las pruebas `node scripts/ci/test-sonarqube-config.mjs` y `node scripts/ci/test-pre-push-hook.mjs` verifican la configuración privada y que un fallo de SonarQube bloquee el push a `main`. Estas pruebas de política no sustituyen la ejecución del análisis real.

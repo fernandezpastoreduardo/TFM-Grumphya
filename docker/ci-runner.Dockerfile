@@ -17,7 +17,7 @@ RUN npm install --global pnpm@${PNPM_VERSION} \
   && mkdir -p /workspace /artifacts \
   && chmod 0755 /workspace /artifacts
 
-COPY scripts/ci-runner-entrypoint.sh /usr/local/bin/ci-runner-entrypoint
+COPY scripts/ci/ci-runner-entrypoint.sh /usr/local/bin/ci-runner-entrypoint
 RUN chmod 0555 /usr/local/bin/ci-runner-entrypoint
 
 ENV CI=true

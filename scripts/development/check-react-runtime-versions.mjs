@@ -1,6 +1,9 @@
 import { readFile } from "node:fs/promises";
 
-const WEB_PACKAGE_PATH = new URL("../apps/web/package.json", import.meta.url);
+const WEB_PACKAGE_PATH = new URL(
+  "../../apps/web/package.json",
+  import.meta.url,
+);
 const EXACT_VERSION_PATTERN = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
 const REACT_PACKAGE_NAMES = ["react", "react-dom"];
 

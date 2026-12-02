@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 umask 077
 
-readonly REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+readonly REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
 readonly SECURITY_ALERT_EVIDENCE_CLI="apps/api/dist/infrastructure/security-events/security-alert-evidence.cli.js"
 
@@ -147,7 +147,7 @@ while IFS='=' read -r setting_name setting_value; do
     GRUMPHYA_DB_PASSWORD) POSTGRES_TEST_PASSWORD=$setting_value ;;
   esac
 done < "$TEMP_ROOT/.secrets/database_settings"
-bash "$REPO_ROOT/scripts/generate-internal-tls.sh" "$TEMP_ROOT/.secrets"
+bash "$REPO_ROOT/scripts/security/generate-internal-tls.sh" "$TEMP_ROOT/.secrets"
 openssl req -new -newkey rsa:2048 -nodes -sha256 \
   -keyout "$TEMP_ROOT/.secrets/smtp-test_tls.key" \
   -out "$TEMP_ROOT/.secrets/smtp-test_tls.csr" \
@@ -183,7 +183,7 @@ services:
     command: ["node", "/workspace/scripts/fake-security-alert-smtp.mjs"]
     user: node
     volumes:
-      - $REPO_ROOT/scripts/fixtures/fake-security-alert-smtp.mjs:/workspace/scripts/fake-security-alert-smtp.mjs:ro
+      - $REPO_ROOT/scripts/security/fixtures/fake-security-alert-smtp.mjs:/workspace/scripts/fake-security-alert-smtp.mjs:ro
       - $TEMP_ROOT/.secrets/smtp-test_tls.crt:/run/test-smtp/smtp-test.crt:ro
       - $TEMP_ROOT/.secrets/smtp-test_tls.key:/run/test-smtp/smtp-test.key:ro
     networks:
@@ -243,12 +243,12 @@ cat > "$TEMP_ROOT/browser-audit-evidence.json" <<'EOF'
 {"responseTimeMs":210,"firstContentfulPaintMs":700,"interactionToNextPaintMs":32,"criticalAccessibilityViolations":0,"firstPartyCookiesOnly":true,"essentialStorageOnly":true,"thirdPartyOriginCount":1,"thirdPartyOriginsAllowlisted":true,"privacyChoiceSelected":true,"privacyPolicyVisible":true,"aiDisclosureVisible":true,"noticeAcknowledged":true}
 EOF
 CI_QUALITY_RESULT=success CI_E2E_RESULT=success CI_DEPENDENCY_RESULT=success \
-  node "$REPO_ROOT/scripts/build-release-audit-evidence.mjs" \
+  node "$REPO_ROOT/scripts/release/build-release-audit-evidence.mjs" \
   "$TEMP_ROOT/security-results.json" \
   "$TEMP_ROOT/compose-audit-evidence.json" \
   "$TEMP_ROOT/browser-audit-evidence.json" \
   "$TEMP_ROOT/audit-evidence.json"
-node "$REPO_ROOT/scripts/create-release-manifest.mjs" \
+node "$REPO_ROOT/scripts/release/create-release-manifest.mjs" \
   "$AUDIT_MANIFEST_FILE" \
   "$TEMP_ROOT/dependency-inventory.json" \
   "$TEMP_ROOT/security-results.json" \
@@ -314,7 +314,7 @@ if ! docker info >/dev/null; then
   exit 1
 fi
 if [[ $MODE != --audit-only ]]; then
-  bash "$REPO_ROOT/scripts/test-caddy-additional-sites.sh" \
+  bash "$REPO_ROOT/scripts/release/test-caddy-additional-sites.sh" \
     "grumphya-proxy:$DEPLOY_SHA" "$TEMP_ROOT/.secrets/internal_tls_ca.crt"
 fi
 started=0
@@ -423,7 +423,7 @@ fi
 if [[ $MODE == --audit-only ]]; then
   "${compose[@]}" --profile security-alerts up --detach --pull never --no-build \
     --wait --wait-timeout 30 security-monitor test-smtp
-  python3 "$REPO_ROOT/scripts/test_security_egress_observer_compose.py" \
+  python3 "$REPO_ROOT/scripts/security/test_security_egress_observer_compose.py" \
     "$STACK_ID"
   host_event_container=$("${compose[@]}" ps --quiet security-monitor)
   host_event_ports=$(docker inspect --format '{{json .NetworkSettings.Ports}}' \

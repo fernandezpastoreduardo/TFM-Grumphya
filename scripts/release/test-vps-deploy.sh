@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 
-readonly SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
-readonly DEPLOY_HELPER="$SCRIPT_DIR/../docker/vps-deploy.sh"
+readonly SCRIPT_DIR=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
+readonly DEPLOY_HELPER="$SCRIPT_DIR/docker/vps-deploy.sh"
 readonly OLD_SHA=1111111111111111111111111111111111111111
 readonly NEW_SHA=2222222222222222222222222222222222222222
 readonly THIRD_SHA=3333333333333333333333333333333333333333
@@ -404,9 +404,9 @@ test_optional_caddy_sites_survive_new_release() {
   new_fixture
   seed_release "$OLD_SHA"
   mkdir -p "$TEST_ROOT/integrations/sites"
-  cp "$SCRIPT_DIR/../docker/additional-sites.compose.yaml.example" \
+  cp "$SCRIPT_DIR/docker/additional-sites.compose.yaml.example" \
     "$TEST_ROOT/integrations/compose.yaml"
-  cp "$SCRIPT_DIR/../docker/additional-sites/desarrolloseguro.caddy.example" \
+  cp "$SCRIPT_DIR/docker/additional-sites/desarrolloseguro.caddy.example" \
     "$TEST_ROOT/integrations/sites/desarrolloseguro.caddy"
   export MOCK_INGRESS_INTERNAL=true
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
@@ -423,9 +423,9 @@ test_missing_ingress_keeps_default_deployment() {
   new_fixture
   seed_release "$OLD_SHA"
   mkdir -p "$TEST_ROOT/integrations/sites"
-  cp "$SCRIPT_DIR/../docker/additional-sites.compose.yaml.example" \
+  cp "$SCRIPT_DIR/docker/additional-sites.compose.yaml.example" \
     "$TEST_ROOT/integrations/compose.yaml"
-  cp "$SCRIPT_DIR/../docker/additional-sites/desarrolloseguro.caddy.example" \
+  cp "$SCRIPT_DIR/docker/additional-sites/desarrolloseguro.caddy.example" \
     "$TEST_ROOT/integrations/sites/desarrolloseguro.caddy"
   make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
 ALTER TABLE baseline ADD COLUMN note text;'
@@ -459,7 +459,7 @@ ALTER TABLE baseline ADD COLUMN note text;'
 test_all_time_ranking_migration_is_rollback_compatible() {
   new_fixture
   seed_release "$OLD_SHA"
-  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/../apps/api/migrations/032_worst_ideas_all_time_ranking.sql")"
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/032_worst_ideas_all_time_ranking.sql")"
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'the all-time ranking migration was incorrectly rejected'
   assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" 'current state after compatible aggregate migration'
@@ -470,7 +470,7 @@ test_ai_cached_input_migration_is_rollback_compatible() {
   new_fixture
   seed_release "$OLD_SHA"
   make_bundle "$NEW_SHA" \
-    "$(<"$SCRIPT_DIR/../apps/api/migrations/035_admin_ai_cached_input_tokens.sql")" \
+    "$(<"$SCRIPT_DIR/apps/api/migrations/035_admin_ai_cached_input_tokens.sql")" \
     '035_admin_ai_cached_input_tokens.sql'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'the AI cached-input migration was incorrectly rejected'
@@ -482,7 +482,7 @@ test_ai_cached_input_migration_is_rollback_compatible() {
 test_approved_illuminado_repricing_migration_is_rollback_compatible() {
   new_fixture
   seed_release "$OLD_SHA"
-  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/../apps/api/migrations/034_illuminado_price_retroactive.sql")" \
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/034_illuminado_price_retroactive.sql")" \
     '034_illuminado_price_retroactive.sql'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'the explicitly approved Illuminado price backfill was incorrectly rejected'
@@ -524,7 +524,7 @@ DROP TABLE users;" '036_redact_application_error_context.sql'
 test_audit_contract_migration_is_rollback_compatible() {
   new_fixture
   seed_release "$OLD_SHA"
-  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/../apps/api/migrations/040_audit_contract_beta_d02.sql")" \
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/040_audit_contract_beta_d02.sql")" \
     '040_audit_contract_beta_d02.sql'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'the audit contract constraint replacement was incorrectly rejected'
@@ -537,7 +537,7 @@ test_audit_contract_migration_rejects_extra_destructive_sql() {
   new_fixture
   seed_release "$OLD_SHA"
   local migration_content
-  migration_content=$(<"$SCRIPT_DIR/../apps/api/migrations/040_audit_contract_beta_d02.sql")
+  migration_content=$(<"$SCRIPT_DIR/apps/api/migrations/040_audit_contract_beta_d02.sql")
   make_bundle "$NEW_SHA" "$migration_content
 DROP TABLE users;" '040_audit_contract_beta_d02.sql'
   if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
@@ -551,7 +551,7 @@ DROP TABLE users;" '040_audit_contract_beta_d02.sql'
 test_audit_writer_migration_is_rollback_compatible() {
   new_fixture
   seed_release "$OLD_SHA"
-  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/../apps/api/migrations/041_audit_writer_upsert.sql")" \
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/041_audit_writer_upsert.sql")" \
     '041_audit_writer_upsert.sql'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'the audit writer migration was incorrectly rejected'
@@ -564,7 +564,7 @@ test_audit_writer_migration_rejects_extra_destructive_sql() {
   new_fixture
   seed_release "$OLD_SHA"
   local migration_content
-  migration_content=$(<"$SCRIPT_DIR/../apps/api/migrations/041_audit_writer_upsert.sql")
+  migration_content=$(<"$SCRIPT_DIR/apps/api/migrations/041_audit_writer_upsert.sql")
   make_bundle "$NEW_SHA" "$migration_content
 DROP TABLE users;" '041_audit_writer_upsert.sql'
   if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
@@ -578,7 +578,7 @@ DROP TABLE users;" '041_audit_writer_upsert.sql'
 test_audit_evidence_shape_migration_is_rollback_compatible() {
   new_fixture
   seed_release "$OLD_SHA"
-  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/../apps/api/migrations/042_audit_evidence_shape.sql")" \
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/042_audit_evidence_shape.sql")" \
     '042_audit_evidence_shape.sql'
   run_deploy "$NEW_SHA" >/dev/null ||
     fail 'the audit evidence shape migration was incorrectly rejected'
@@ -591,7 +591,7 @@ test_audit_evidence_shape_migration_rejects_extra_destructive_sql() {
   new_fixture
   seed_release "$OLD_SHA"
   local migration_content
-  migration_content=$(<"$SCRIPT_DIR/../apps/api/migrations/042_audit_evidence_shape.sql")
+  migration_content=$(<"$SCRIPT_DIR/apps/api/migrations/042_audit_evidence_shape.sql")
   make_bundle "$NEW_SHA" "$migration_content
 DROP TABLE users;" '042_audit_evidence_shape.sql'
   if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
@@ -606,7 +606,7 @@ test_illuminado_repricing_migration_rejects_extra_destructive_sql() {
   new_fixture
   seed_release "$OLD_SHA"
   local migration_content
-  migration_content=$(<"$SCRIPT_DIR/../apps/api/migrations/034_illuminado_price_retroactive.sql")
+  migration_content=$(<"$SCRIPT_DIR/apps/api/migrations/034_illuminado_price_retroactive.sql")
   make_bundle "$NEW_SHA" "$migration_content
 DROP TABLE users;" '034_illuminado_price_retroactive.sql'
   if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
@@ -619,7 +619,7 @@ DROP TABLE users;" '034_illuminado_price_retroactive.sql'
 test_illuminado_repricing_allowlist_requires_exact_migration_name() {
   new_fixture
   seed_release "$OLD_SHA"
-  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/../apps/api/migrations/034_illuminado_price_retroactive.sql")" \
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/034_illuminado_price_retroactive.sql")" \
     '035_illuminado_price_retroactive.sql'
   if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
     fail 'the Illuminado repricing exception was accepted under a different migration name'

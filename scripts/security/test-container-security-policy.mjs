@@ -15,11 +15,13 @@ const NGINX_SPA_PATH = "docker/nginx-spa.conf";
 const WEB_INDEX_PATH = "apps/web/index.html";
 const WEB_PRERENDER_PATH = "apps/web/scripts/prerender-public-routes.mjs";
 const WORKFLOW_PATH = ".github/workflows/ci.yml";
-const PREFLIGHT_PATH = "scripts/ci-preflight.sh";
-const PRODUCTION_COMPOSE_SMOKE_PATH = "scripts/test-production-compose.sh";
-const PUBLIC_CERTIFICATION_SMOKE_PATH = "scripts/smoke-public-certification.sh";
+const PREFLIGHT_PATH = "scripts/ci/ci-preflight.sh";
+const PRODUCTION_COMPOSE_SMOKE_PATH =
+  "scripts/release/test-production-compose.sh";
+const PUBLIC_CERTIFICATION_SMOKE_PATH =
+  "scripts/release/smoke-public-certification.sh";
 const VPS_DEPLOY_HELPER_PATH = "docker/vps-deploy.sh";
-const INTERNAL_TLS_SCRIPT_PATH = "scripts/generate-internal-tls.sh";
+const INTERNAL_TLS_SCRIPT_PATH = "scripts/security/generate-internal-tls.sh";
 const POSTGRES_HBA_PATH = "docker/postgres-pg_hba.conf";
 const EGRESS_OBSERVER_UNIT_PATH =
   "deploy/systemd/grumphya-egress-observer.service";
@@ -27,7 +29,8 @@ const SECURITY_MONITOR_ENTRYPOINT_PATH =
   "docker/security-monitor-entrypoint.sh";
 const MIGRATIONS_DIRECTORY = "apps/api/migrations";
 const TYPESCRIPT_7_IGNORE = 'versions: [">=7.0.0"]';
-const POLICY_TEST_COMMAND = "node scripts/test-container-security-policy.mjs";
+const POLICY_TEST_COMMAND =
+  "node scripts/security/test-container-security-policy.mjs";
 const CADDY_SOURCE_COMMIT = "72dd0fb067f6d7826c7f79907670ba4a713bfe37";
 const CADDY_X_NET_VERSION = "golang.org/x/net@v0.62.0";
 const CADDY_GO_JOSE_VERSION = "github.com/go-jose/go-jose/v4@v4.1.6";
@@ -354,7 +357,7 @@ assert.ok(
   "CI must execute the container security policy guard",
 );
 assert.ok(
-  preflight.includes("node scripts/test-ci-local.mjs"),
+  preflight.includes("node scripts/ci/test-ci-local.mjs"),
   "CI preflight must test the local CI wrapper before dependency installation",
 );
 assert.match(
@@ -660,7 +663,9 @@ assert.ok(
 assert.ok(
   workflow
     .slice(smokeStepStart, packageStepStart)
-    .includes('bash scripts/test-production-compose.sh "${{ github.sha }}"'),
+    .includes(
+      'bash scripts/release/test-production-compose.sh "${{ github.sha }}"',
+    ),
   "the production Compose smoke must use the exact scanned revision",
 );
 assert.match(
@@ -684,7 +689,7 @@ const deployVerificationStart = workflow.indexOf(
 assert.ok(deployVerificationStart >= 0);
 const deployVerification = workflow.slice(deployVerificationStart);
 assert.ok(
-  deployVerification.split("bash scripts/smoke-public-certification.sh")
+  deployVerification.split("bash scripts/release/smoke-public-certification.sh")
     .length >= 3,
   "deploy verification and rollback verification must run the public certification smoke",
 );
@@ -702,7 +707,7 @@ assert.ok(
 assert.ok(
   qualityJob
     .slice(earlyGuardStep, installStep)
-    .includes("bash scripts/ci-preflight.sh"),
+    .includes("bash scripts/ci/ci-preflight.sh"),
   "early production source guards must execute the container security policy checks",
 );
 const webImageStageStart = dockerfile.indexOf(

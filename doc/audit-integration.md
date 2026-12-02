@@ -243,9 +243,9 @@ permitir el upsert idempotente, `audit.upsert_evidence` es una función
 Provisiona los roles con
 `AUDIT_API_ROLE`, `AUDIT_OWNER_ROLE`, `AUDIT_WRITER_ROLE` y
 `AUDIT_RETENTION_ROLE` usando
-`scripts/provision-audit-roles.sh`. El script exige
+`scripts/security/provision-audit-roles.sh`. El script exige
 `PGSSLMODE=verify-full`, no imprime contraseñas y comprueba que los roles
-sean distintos. `scripts/retire-audit-evidence.sh` solo ejecuta los dos
+sean distintos. `scripts/security/retire-audit-evidence.sh` solo ejecuta los dos
 `DELETE` sobre registros con más de 30 días.
 
 ## Instalación, smoke y reversión
@@ -269,7 +269,7 @@ sean distintos. `scripts/retire-audit-evidence.sh` solo ejecuta los dos
    ```bash
    AUDIT_BASE_URL=https://grumphya.com \
    AUDIT_JWT='<token efímero obtenido por canal seguro>' \
-   node scripts/smoke-audit-contract.mjs
+   node scripts/security/smoke-audit-contract.mjs
    ```
 
    El smoke no imprime el token, usa `redirect: "manual"`, comprueba
@@ -283,7 +283,7 @@ sean distintos. `scripts/retire-audit-evidence.sh` solo ejecuta los dos
    AUDIT_BASE_URL=https://grumphya.com \
    AUDIT_REJECTION_STATUS=401 \
    AUDIT_REJECTION_CODE=invalid_identity \
-   node scripts/smoke-audit-rejection.mjs
+   node scripts/security/smoke-audit-rejection.mjs
    ```
 
    En un entorno apagado, la misma prueba espera `404` y
@@ -312,7 +312,7 @@ permisos antes de publicar una release, usa el preflight aislado (no ejecuta
 E2E ni contacta con el VPS):
 
 ```bash
-bash scripts/test-production-compose.sh <sha-de-40-caracteres> --audit-only
+bash scripts/release/test-production-compose.sh <sha-de-40-caracteres> --audit-only
 ```
 
 Este modo levanta solo PostgreSQL, migraciones y API, genera un manifiesto y

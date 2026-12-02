@@ -4,8 +4,8 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 
-const CI_LOCAL_SCRIPT = "scripts/ci-local.sh";
-const CI_VERIFY_SCRIPT = "scripts/ci-verify.sh";
+const CI_LOCAL_SCRIPT = "scripts/ci/ci-local.sh";
+const CI_VERIFY_SCRIPT = "scripts/ci/ci-verify.sh";
 const PACKAGE_PATH = "package.json";
 const NODE_VERSION_PATH = ".node-version";
 const NVMRC_PATH = ".nvmrc";
@@ -68,10 +68,13 @@ assert.match(
     `ARG PLAYWRIGHT_VERSION=${playwrightVersion.replaceAll(".", "\\.")}`,
   ),
 );
-assert.equal(packageManifest.scripts["ci:verify"], "bash scripts/ci-verify.sh");
+assert.equal(
+  packageManifest.scripts["ci:verify"],
+  "bash scripts/ci/ci-verify.sh",
+);
 assert.equal(
   packageManifest.scripts["test:security-egress"],
-  "python3 scripts/test_security_egress_observer.py",
+  "python3 scripts/security/test_security_egress_observer.py",
 );
 assert.ok(
   packageManifest.scripts["quality:check"].includes(
@@ -160,16 +163,16 @@ try {
   assert.deepEqual(qualityCommands.trim().split("\n"), [
     "pnpm --filter @grumphya/api exec tsx scripts/prepare-test-database.ts",
     "pnpm NODE_OPTIONS=--no-experimental-webstorage quality:check",
-    "node scripts/test-audit-contract.mjs",
-    "node scripts/test-release-manifest.mjs",
-    "node scripts/test-deploy-policy.mjs",
-    "node scripts/test-security-evidence-integrity.mjs",
+    "node scripts/security/test-audit-contract.mjs",
+    "node scripts/release/test-release-manifest.mjs",
+    "node scripts/ci/test-deploy-policy.mjs",
+    "node scripts/security/test-security-evidence-integrity.mjs",
     "node apps/web/scripts/test-summarize-lighthouse.mjs",
-    "node scripts/test-deploy-workflow.mjs",
-    "node scripts/test-sonarqube-config.mjs",
-    "node scripts/test-pre-push-hook.mjs",
-    "bash -n docker/vps-deploy.sh scripts/test-vps-deploy.sh",
-    "bash scripts/test-vps-deploy.sh",
+    "node scripts/ci/test-deploy-workflow.mjs",
+    "node scripts/ci/test-sonarqube-config.mjs",
+    "node scripts/ci/test-pre-push-hook.mjs",
+    "bash -n docker/vps-deploy.sh scripts/release/test-vps-deploy.sh",
+    "bash scripts/release/test-vps-deploy.sh",
   ]);
 
   await rm(mockLogPath, { force: true });

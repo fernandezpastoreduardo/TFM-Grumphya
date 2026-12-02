@@ -128,9 +128,9 @@ async function runScenario({
 try {
   await mkdir(binDirectory);
   await mkdir(runnerTemp);
-  await mkdir(join(tempRoot, "scripts"));
+  await mkdir(join(tempRoot, "scripts/release"), { recursive: true });
   await writeFile(
-    join(tempRoot, "scripts/smoke-public-certification.sh"),
+    join(tempRoot, "scripts/release/smoke-public-certification.sh"),
     "#!/bin/bash\nexit 0\n",
     {
       mode: 0o755,

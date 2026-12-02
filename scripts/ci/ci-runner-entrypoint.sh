@@ -19,7 +19,7 @@ cp -a /source/. /workspace/
 node --version
 pnpm --version
 if [[ "$MODE" == all || "$MODE" == quality ]]; then
-  bash scripts/ci-preflight.sh
+  bash scripts/ci/ci-preflight.sh
 fi
 pnpm install --frozen-lockfile
 

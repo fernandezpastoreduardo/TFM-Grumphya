@@ -102,7 +102,7 @@ COPY --chown=node:node docker/database-entrypoint.sh /workspace/docker/database-
 COPY --chown=node:node docker/audit-writer-entrypoint.sh /workspace/docker/audit-writer-entrypoint.sh
 COPY --chown=node:node docker/admin-provision-entrypoint.sh /workspace/docker/admin-provision-entrypoint.sh
 COPY --chown=node:node docker/security-monitor-entrypoint.sh /workspace/docker/security-monitor-entrypoint.sh
-COPY --chown=node:node scripts/verify-release-manifest.mjs /workspace/scripts/verify-release-manifest.mjs
+COPY --chown=node:node scripts/release/verify-release-manifest.mjs /workspace/scripts/verify-release-manifest.mjs
 
 RUN mkdir -p /workspace/var/avatars \
   && chown -R node:node /workspace/var \

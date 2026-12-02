@@ -391,7 +391,7 @@ Antes de ejecutar una suite, comprueba en sus tests y configuración si levanta 
   en el entorno aislado.
 - Las pruebas que construyen o arrancan Compose necesitan acceso al daemon Docker.
   Ejecuta desde el principio con `require_escalated` cualquier comando que use
-  `docker`, `docker compose` o `scripts/test-production-compose.sh`; no pruebes
+  `docker`, `docker compose` o `scripts/release/test-production-compose.sh`; no pruebes
   primero desde el sandbox si el socket Docker está fuera de sus permisos.
 - La elevación solo amplía el acceso al índice Git o al daemon local requerido. No
   autoriza conexiones al VPS, despliegues ni workflows de GitHub Actions por sí sola.
@@ -580,7 +580,7 @@ These standards ensure **first-try success** with lint and tests, maintain code 
   después la batería local de calidad que siga siendo relevante (`pnpm lint`,
   `pnpm typecheck`, `pnpm test`, build o auditoría).
 - Para cambios de Compose, producción o auditoría, el preflight mínimo es
-  `bash scripts/test-production-compose.sh <sha-de-40-caracteres> --audit-only`
+  `bash scripts/release/test-production-compose.sh <sha-de-40-caracteres> --audit-only`
   cuando el cambio esté cubierto por ese modo. Debe ejecutarse con secretos y
   volúmenes efímeros, mantener `AUDIT_ENABLED=false` y no tocar el VPS.
 - No usar GitHub Actions para descubrir un bug que una comprobación local pueda

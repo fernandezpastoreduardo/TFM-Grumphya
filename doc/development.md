@@ -23,7 +23,7 @@ por los contratos y tests dirigidos; para cambios de producción o auditoría us
 preflight aislado documentado en [CI/CD](ci-cd.md):
 
 ```sh
-bash scripts/test-production-compose.sh "$(git rev-parse HEAD)" --audit-only
+bash scripts/release/test-production-compose.sh "$(git rev-parse HEAD)" --audit-only
 ```
 
 Este preflight no consume minutos de GitHub Actions, no toca el VPS y mantiene
@@ -190,7 +190,7 @@ pnpm build
 El hook `pre-commit` de Husky ejecuta `pnpm quality:check`. El hook `pre-push`
 comprueba el registro de migraciones en cada push y ejecuta E2E cuando el destino
 incluye `main`. Para ejecutar localmente las mismas puertas de CI dentro del
-runner aislado, usa `bash scripts/ci-local.sh`; admite `quality`, `e2e` y `audit`
+runner aislado, usa `bash scripts/ci/ci-local.sh`; admite `quality`, `e2e` y `audit`
 para ejecutar un solo grupo. Consulta [CI/CD](ci-cd.md) para los requisitos,
 artefactos y comprobaciones que solo se pueden realizar en GitHub.
 

@@ -64,7 +64,7 @@ try {
   const evidenceResult = spawnSync(
     process.execPath,
     [
-      "scripts/build-release-audit-evidence.mjs",
+      "scripts/release/build-release-audit-evidence.mjs",
       security,
       composeEvidence,
       browserEvidence,
@@ -102,7 +102,7 @@ try {
   const failedEvidenceResult = spawnSync(
     process.execPath,
     [
-      "scripts/build-release-audit-evidence.mjs",
+      "scripts/release/build-release-audit-evidence.mjs",
       security,
       composeEvidence,
       failedBrowserEvidence,
@@ -130,7 +130,7 @@ try {
   const result = spawnSync(
     process.execPath,
     [
-      "scripts/create-release-manifest.mjs",
+      "scripts/release/create-release-manifest.mjs",
       output,
       inventory,
       security,
@@ -173,7 +173,7 @@ try {
   const rejectedManifest = spawnSync(
     process.execPath,
     [
-      "scripts/create-release-manifest.mjs",
+      "scripts/release/create-release-manifest.mjs",
       join(root, "rejected-manifest.json"),
       inventory,
       security,
@@ -220,7 +220,7 @@ try {
   const verification = spawnSync(
     process.execPath,
     [
-      "scripts/verify-release-manifest.mjs",
+      "scripts/release/verify-release-manifest.mjs",
       output,
       signature,
       publicKeyPath,

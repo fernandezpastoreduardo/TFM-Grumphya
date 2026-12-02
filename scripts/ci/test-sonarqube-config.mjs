@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const COMPOSE_PATH = "compose.sonarqube.yaml";
 const PROPERTIES_PATH = "sonar-project.properties";
-const ANALYSIS_SCRIPT_PATH = "scripts/run-sonarqube-analysis.sh";
+const ANALYSIS_SCRIPT_PATH = "scripts/ci/run-sonarqube-analysis.sh";
 const PUSH_HOOK_PATH = ".husky/pre-push";
 const PACKAGE_PATH = "package.json";
 const GITIGNORE_PATH = ".gitignore";

@@ -60,7 +60,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Run production source preflight guards
-        run: bash scripts/ci-preflight.sh
+        run: bash scripts/ci/ci-preflight.sh
       - name: Build the PostgreSQL 19 production candidate
         run: >-
           docker build --pull --file Dockerfile --target database-production
@@ -69,7 +69,7 @@ jobs:
       - name: Rehearse PostgreSQL 17 to 19 data migration
         env:
           TARGET_IMAGE: grumphya-database:postgres-19-candidate
-        run: bash scripts/test-postgres-major-upgrade.sh
+        run: bash scripts/release/test-postgres-major-upgrade.sh
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.5.1
@@ -310,7 +310,7 @@ jobs:
             echo 'ACTIONS_CACHE_URL='
           } >> "$GITHUB_ENV"
       - name: Test production image contract
-        run: node scripts/test-production-image.mjs grumphya-api:${{ github.sha }}
+        run: node scripts/release/test-production-image.mjs grumphya-api:${{ github.sha }}
       - name: Scan production images sequentially
         shell: bash
         env:
@@ -352,7 +352,7 @@ jobs:
             fi
           done
           mkdir -p release
-          node scripts/summarize-image-security.mjs "$scan_dir" release/security-results.json || scan_status=1
+          node scripts/security/summarize-image-security.mjs "$scan_dir" release/security-results.json || scan_status=1
           exit "$scan_status"
       - name: Verify OpenAI idea evaluation and roast before release
         if: >-
@@ -379,7 +379,7 @@ jobs:
       - name: Smoke test the scanned production images with isolated Compose resources
         env:
           AUDIT_EVIDENCE_OUTPUT_PATH: release/compose-audit-evidence.json
-        run: bash scripts/test-production-compose.sh "${{ github.sha }}"
+        run: bash scripts/release/test-production-compose.sh "${{ github.sha }}"
       - name: Generate and sign the production release attestation
         if: >-
           success() &&
@@ -410,7 +410,7 @@ jobs:
             echo '::error::The browser evidence report could not be decoded.'
             exit 1
           fi
-          node scripts/build-release-audit-evidence.mjs \
+          node scripts/release/build-release-audit-evidence.mjs \
             release/security-results.json \
             release/compose-audit-evidence.json \
             "$browser_evidence" \
@@ -420,7 +420,7 @@ jobs:
           web_digest=$(docker image inspect --format '{{.Id}}' "grumphya-web:${GITHUB_SHA}")
           database_digest=$(docker image inspect --format '{{.Id}}' "grumphya-database:${GITHUB_SHA}")
           proxy_digest=$(docker image inspect --format '{{.Id}}' "grumphya-proxy:${GITHUB_SHA}")
-          node scripts/create-release-manifest.mjs \
+          node scripts/release/create-release-manifest.mjs \
             release/release-manifest.json \
             release/dependency-inventory.json \
             release/security-results.json \
@@ -474,7 +474,7 @@ jobs:
           const publicKeyPath = `${keyPath}.pub`;
           await writeFile(publicKeyPath, createPublicKey(key).export({ type: "spki", format: "pem" }), { mode: 0o600 });
           const verification = spawnSync(process.execPath, [
-            "scripts/verify-release-manifest.mjs",
+            "scripts/release/verify-release-manifest.mjs",
             manifestPath,
             "release/release-manifest.sig",
             publicKeyPath,
@@ -680,7 +680,7 @@ jobs:
             node -e 'const health = require(process.argv[1]); if (health.revision !== process.argv[2]) process.exit(1)' "$RUNNER_TEMP/health.json" "$PREVIOUS_RELEASE_SHA"
             curl --fail --silent --show-error --retry 12 --retry-all-errors --retry-delay 5 "https://$PRODUCTION_DOMAIN/build.json" > "$RUNNER_TEMP/web-build.json"
             node -e 'const build = require(process.argv[1]); if (build.revision !== process.argv[2]) process.exit(1)' "$RUNNER_TEMP/web-build.json" "$PREVIOUS_RELEASE_SHA"
-            bash scripts/smoke-public-certification.sh "$PRODUCTION_DOMAIN"
+            bash scripts/release/smoke-public-certification.sh "$PRODUCTION_DOMAIN"
             echo "Rollback health check passed for revision $PREVIOUS_RELEASE_SHA."
           }
           request_rollback_and_verify() {
@@ -722,7 +722,7 @@ jobs:
           node -e 'const health = require(process.argv[1]); if (health.revision !== process.argv[2] || health.status !== "ok") process.exit(1)' "$RUNNER_TEMP/health.json" "$GITHUB_SHA"
           curl --fail --silent --show-error "https://$PRODUCTION_DOMAIN/build.json" > "$RUNNER_TEMP/web-build.json"
           node -e 'const build = require(process.argv[1]); if (build.revision !== process.argv[2]) process.exit(1)' "$RUNNER_TEMP/web-build.json" "$GITHUB_SHA"
-          bash scripts/smoke-public-certification.sh "$PRODUCTION_DOMAIN"
+          bash scripts/release/smoke-public-certification.sh "$PRODUCTION_DOMAIN"
           trap - ERR
           if [[ -n "$monitor_status_public_key" ]]; then
             if monitor_status=$(ssh "${ssh_args[@]}" "$ssh_target" security-monitor-status); then

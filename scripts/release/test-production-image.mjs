@@ -4,7 +4,7 @@ const imageReference = process.argv[2];
 
 if (!imageReference) {
   process.stderr.write(
-    "Usage: node scripts/test-production-image.mjs <image>\n",
+    "Usage: node scripts/release/test-production-image.mjs <image>\n",
   );
   process.exit(2);
 }

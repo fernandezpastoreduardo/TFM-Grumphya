@@ -24,11 +24,11 @@ const retention = await readFile(
   "utf8",
 );
 const roleProvisioning = await readFile(
-  "scripts/provision-audit-roles.sh",
+  "scripts/security/provision-audit-roles.sh",
   "utf8",
 );
 const auditRetention = await readFile(
-  "scripts/retire-audit-evidence.sh",
+  "scripts/security/retire-audit-evidence.sh",
   "utf8",
 );
 const optionalCompose = await readFile(
@@ -36,12 +36,15 @@ const optionalCompose = await readFile(
   "utf8",
 );
 const productionComposeSmoke = await readFile(
-  "scripts/test-production-compose.sh",
+  "scripts/release/test-production-compose.sh",
   "utf8",
 );
-const auditSmoke = await readFile("scripts/smoke-audit-contract.mjs", "utf8");
+const auditSmoke = await readFile(
+  "scripts/security/smoke-audit-contract.mjs",
+  "utf8",
+);
 const rejectionSmoke = await readFile(
-  "scripts/smoke-audit-rejection.mjs",
+  "scripts/security/smoke-audit-rejection.mjs",
   "utf8",
 );
 const writer = await readFile(

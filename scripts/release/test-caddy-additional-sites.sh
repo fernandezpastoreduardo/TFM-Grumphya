@@ -8,7 +8,7 @@ set -Eeuo pipefail
 
 readonly PROXY_IMAGE=$1
 readonly INTERNAL_CA=$2
-readonly REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+readonly REPO_ROOT=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)
 readonly TEMP_ROOT=$(mktemp -d)
 trap 'rm -rf -- "$TEMP_ROOT"' EXIT
 

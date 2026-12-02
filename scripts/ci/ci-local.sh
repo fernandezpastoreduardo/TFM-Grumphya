@@ -2,11 +2,11 @@
 set -euo pipefail
 umask 077
 
-ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+ROOT=$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)
 MODE=${1:-all}
 case "$MODE" in
   all|quality|e2e|audit) ;;
-  *) echo "Usage: bash scripts/ci-local.sh [all|quality|e2e|audit]" >&2; exit 2 ;;
+  *) echo "Usage: bash scripts/ci/ci-local.sh [all|quality|e2e|audit]" >&2; exit 2 ;;
 esac
 
 NODE_VERSION=$(tr -d '[:space:]' < "$ROOT/.node-version")
@@ -130,6 +130,6 @@ if [[ "$MODE" == all || "$MODE" == quality ]]; then
     --tag grumphya-database:postgres-19-candidate "$ROOT" \
     | tee "$ARTIFACTS/postgres-major-upgrade-build.log"
   TARGET_IMAGE=grumphya-database:postgres-19-candidate \
-    bash "$ROOT/scripts/test-postgres-major-upgrade.sh"
+    bash "$ROOT/scripts/release/test-postgres-major-upgrade.sh"
 fi
 echo "CI-equivalent checks passed. Logs and Playwright artifacts: $ARTIFACTS"

@@ -9,7 +9,7 @@ import {
   writeFileSync,
 } from "node:fs";
 
-const envFile = new URL("../.env.docker", import.meta.url);
+const envFile = new URL("../../.env.docker", import.meta.url);
 
 if (existsSync(envFile)) {
   const current = readFileSync(envFile, "utf8");
