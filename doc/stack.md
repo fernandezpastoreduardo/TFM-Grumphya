@@ -18,7 +18,7 @@
 | pgvector             | Embeddings en PostgreSQL           | 0.8.7; habilitada al inicializar la base              |
 | node-postgres (`pg`) | Cliente PostgreSQL para Node       | 8.23.1                                                |
 | Vitest               | Pruebas unitarias                  | 4.1.12                                                |
-| Testing Library      | Pruebas de UI orientadas a usuario | React 16.3.3, user-event 14.6.13                       |
+| Testing Library      | Pruebas de UI orientadas a usuario | React 16.3.3, user-event 14.6.13                      |
 | jsdom                | Entorno DOM para pruebas web       | 31.0.1                                                |
 | ESLint               | Análisis estático                  | 10.15.0 + typescript-eslint 8.71.1                    |
 | Prettier             | Formato consistente                | 3.10.1                                                |
