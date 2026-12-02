@@ -421,6 +421,11 @@ fi
 "${compose[@]}" up --detach --pull never --no-build --wait --wait-timeout 180 \
   "${compose_services[@]}"
 if [[ $MODE == --audit-only ]]; then
+  docker run --rm --pull never \
+    --user 0:0 \
+    --volume "$STACK_ID-security-alert-evidence:/evidence" \
+    --entrypoint sh "grumphya-api:$DEPLOY_SHA" -ec \
+    'chown node:node /evidence && chmod 0700 /evidence'
   "${compose[@]}" --profile security-alerts up --detach --pull never --no-build \
     --wait --wait-timeout 30 security-monitor test-smtp
   python3 "$REPO_ROOT/scripts/security/test_security_egress_observer_compose.py" \

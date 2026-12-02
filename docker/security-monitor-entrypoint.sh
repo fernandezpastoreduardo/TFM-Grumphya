@@ -33,8 +33,10 @@ if [ -L "$EVIDENCE_DIRECTORY" ]; then
   fail_startup
 fi
 mkdir -p "$EVIDENCE_DIRECTORY"
-chmod 0700 "$EVIDENCE_DIRECTORY"
 chown node:node "$EVIDENCE_DIRECTORY"
+# Persistent volumes are node-owned on restarts; set their mode as the owner.
+setpriv --reuid=node --regid=node --init-groups \
+  chmod 0700 "$EVIDENCE_DIRECTORY"
 
 startup_stage=runtime_secret_directory_setup
 mkdir -p "$RUNTIME_SECRET_DIRECTORY"

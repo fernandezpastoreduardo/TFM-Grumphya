@@ -487,8 +487,9 @@ for (const expectedSetup of [
   "trap 'report_startup_failure \"$?\"' EXIT",
   "SECURITY_MONITOR_ENTRYPOINT_FAILED stage=",
   "EVIDENCE_DIRECTORY=/var/lib/grumphya-security-alerts",
-  'chmod 0700 "$EVIDENCE_DIRECTORY"',
   'chown node:node "$EVIDENCE_DIRECTORY"',
+  "--reuid=node",
+  "--regid=node",
   "install -m 0400",
   'chown node:node "$RUNTIME_SECRET_DIRECTORY/$secret_name"',
   "RUNTIME_SECRET_DIRECTORY=/run/grumphya-security-secrets",
@@ -504,9 +505,14 @@ for (const expectedSetup of [
   );
 }
 assert.ok(
-  securityMonitorEntrypoint.indexOf('chmod 0700 "$EVIDENCE_DIRECTORY"') <
-    securityMonitorEntrypoint.indexOf('chown node:node "$EVIDENCE_DIRECTORY"'),
-  "the evidence directory must be mode-restricted before ownership transfer",
+  securityMonitorEntrypoint.indexOf('chown node:node "$EVIDENCE_DIRECTORY"') <
+    securityMonitorEntrypoint.indexOf('chmod 0700 "$EVIDENCE_DIRECTORY"'),
+  "the evidence directory must be node-owned before node sets its mode",
+);
+assert.match(
+  securityMonitorEntrypoint,
+  /setpriv --reuid=node --regid=node --init-groups \\\s+chmod 0700 "\$EVIDENCE_DIRECTORY"/,
+  "the evidence volume mode must be set as node on restarts",
 );
 assert.match(
   securityMonitorService,
