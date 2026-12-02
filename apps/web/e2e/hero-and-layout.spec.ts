@@ -418,12 +418,6 @@ test("serves crawl metadata and preloads critical fonts and artwork", async ({
     expect(response.headers()["content-type"]).toContain("image/webp");
     expect(await assetHasTransparentPixels(page, assetPath)).toBe(true);
   }
-  const sealIcon = await page.request.get(
-    "/assets/desarrolloseguro.org/icon.svg",
-  );
-  expect(sealIcon.ok()).toBe(true);
-  expect(sealIcon.headers()["content-type"]).toContain("image/svg+xml");
-
   const crossedArmsDimensions = await page.evaluate(async () => {
     const image = new Image();
     image.src = "/assets/grumphya/mascot-crossed-arms.webp";

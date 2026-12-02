@@ -25,14 +25,6 @@ export function AccreditationVerification() {
       aria-label="Ficha de revisión interna de Grumphya"
     >
       <div className="accreditation-brand">
-        <img
-          src="/assets/desarrolloseguro.org/icon.svg"
-          width="128"
-          height="128"
-          alt=""
-          aria-hidden="true"
-          decoding="async"
-        />
         <span>Grumphya · revisión interna</span>
       </div>
       <p className="accreditation-status">{STATUS_LABELS[record.status]}</p>

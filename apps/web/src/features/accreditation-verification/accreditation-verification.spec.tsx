@@ -44,10 +44,7 @@ describe("AccreditationVerification", () => {
     expect(
       article.querySelector(".accreditation-brand span"),
     ).toHaveTextContent("Grumphya · revisión interna");
-    expect(article.querySelector("img")).toHaveAttribute(
-      "src",
-      "/assets/desarrolloseguro.org/icon.svg",
-    );
+    expect(article.querySelector("img")).toBeNull();
     expect(within(article).getByText("grumphya.com")).toBeVisible();
     expect(within(article).getByText("Prototipo académico")).toBeVisible();
     expect(
