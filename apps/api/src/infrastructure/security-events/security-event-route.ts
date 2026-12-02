@@ -12,10 +12,15 @@ const EVALUATION_ROUTE = "/api/evaluation-process";
 const ROAST_ROUTE = "/api/roast";
 const INTERNAL_ROUTE_PREFIX = "/api/internal/";
 const API_ROUTE_PREFIX = "/api/";
+const AUDIT_ROUTE_PREFIX = "/api/audit/";
 
 export function normalizeSecurityRoute(path: string): SecurityEvent["route"] {
   const normalizedPath = normalizePath(path);
   if (isKnownExactRoute(normalizedPath)) return normalizedPath;
+  if (isKnownAuditRoute(normalizedPath)) return normalizedPath;
+  if (normalizedPath.startsWith(AUDIT_ROUTE_PREFIX)) {
+    return "/api/{resource}";
+  }
   if (normalizedPath.startsWith(ADMIN_ROUTE_PREFIX)) {
     return "/api/admin/{resource}";
   }
@@ -48,6 +53,18 @@ export function normalizeSecurityRoute(path: string): SecurityEvent["route"] {
   }
   if (normalizedPath.startsWith(API_ROUTE_PREFIX)) return "/api/{resource}";
   return "/api/unknown";
+}
+
+function isKnownAuditRoute(path: string): path is SecurityEvent["route"] {
+  return (
+    path === "/api/audit/infrastructure" ||
+    path === "/api/audit/deployment" ||
+    path === "/api/audit/dependencies" ||
+    path === "/api/audit/auth" ||
+    path === "/api/audit/quality" ||
+    path === "/api/audit/privacy" ||
+    path === "/api/audit/ai"
+  );
 }
 
 function isContactMessageRetryRoute(path: string): boolean {

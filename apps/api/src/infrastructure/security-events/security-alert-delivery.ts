@@ -122,6 +122,9 @@ export function createSecurityAlertDelivery(
         windowMinutes: transition.windowMinutes,
         releaseSha: options.releaseSha,
         evidence: anchorEvidence,
+        ...(anchorEvent?.requestContext
+          ? { requestContext: anchorEvent.requestContext }
+          : {}),
       });
       if (transition.state === "resolved") {
         currentAlertIdsByRule.delete(transition.ruleCode);
@@ -171,6 +174,7 @@ export function createSecurityAlertDelivery(
         windowMinutes: transition.windowMinutes,
         releaseSha: options.releaseSha,
       },
+      event.requestContext,
     );
   }
 

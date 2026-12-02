@@ -1,3 +1,5 @@
+import type { SecurityRequestContext } from "./security-request-context";
+
 export const SECURITY_ALERT_EVIDENCE_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 export const SECURITY_ALERT_EVIDENCE_MAX_BYTES = 32 * 1024 * 1024;
 export const SECURITY_ALERT_EVIDENCE_MAX_RECORD_BYTES = 64 * 1024;
@@ -141,6 +143,8 @@ export type SecurityAlertEvidenceRecord = {
   windowMinutes: number;
   releaseSha: string;
   evidence: SecurityAlertEvidence;
+  /** Request data observed by the API; absent on host/database events and older records. */
+  requestContext?: SecurityRequestContext;
 };
 
 export type SecurityInvestigationState =
@@ -211,6 +215,7 @@ export type SecurityAlertEvidenceStore = {
         "state" | "severity" | "windowMinutes" | "releaseSha"
       >
     >,
+    requestContext?: SecurityAlertEvidenceRecord["requestContext"],
   ): Promise<{ persisted: true; duplicate: boolean }>;
   updateInvestigation(
     alertId: string,

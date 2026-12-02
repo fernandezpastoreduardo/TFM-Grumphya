@@ -122,6 +122,7 @@ export function createSecurityAlertEvidenceStore(
         "state" | "severity" | "windowMinutes" | "releaseSha"
       >
     > = {},
+    requestContext?: SecurityAlertEvidenceRecord["requestContext"],
   ): Promise<{ persisted: true; duplicate: boolean }> {
     const normalizedAlertId = parseAlertId(alertId);
     if (!isUuid(eventId) || !isUtc(observedAtUtc)) {
@@ -138,6 +139,8 @@ export function createSecurityAlertEvidenceStore(
         const sameEvidence =
           priorEvent.alertId === normalizedAlertId &&
           JSON.stringify(priorEvent.evidence) === JSON.stringify(evidence) &&
+          JSON.stringify(priorEvent.requestContext) ===
+            JSON.stringify(requestContext) &&
           priorEvent.observedAtUtc === observedAtUtc &&
           Object.entries(metadata).every(
             ([key, value]) =>
@@ -171,6 +174,7 @@ export function createSecurityAlertEvidenceStore(
             eventId,
             observedAtUtc,
             evidence,
+            ...(requestContext ? { requestContext } : {}),
           }),
         },
         journal,

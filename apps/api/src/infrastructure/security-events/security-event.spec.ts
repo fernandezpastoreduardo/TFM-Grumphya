@@ -52,6 +52,40 @@ describe("security event contract", () => {
     expect(parseSecurityEvent(SAFE_EVENT)).toEqual(SAFE_EVENT);
   });
 
+  it("keeps bounded request origin and verified technical identity evidence", () => {
+    const requestContext = {
+      sourceIp: "203.0.113.8",
+      method: "POST",
+      userAgent: "DesarrolloSeguroScanner/1.0",
+      technicalIdentity: {
+        issuer: "desarrolloseguro-audit",
+        subject: "desarrolloseguro-audit",
+        domain: "grumphya.com",
+        hostname: "grumphya.com",
+        keyId: "scanner-key-1",
+      },
+    };
+    expect(parseSecurityEvent({ ...SAFE_EVENT, requestContext })).toMatchObject(
+      {
+        requestContext,
+      },
+    );
+  });
+
+  it.each([
+    { sourceIp: "203.0.113.999", method: "GET", userAgent: null },
+    { sourceIp: "203.0.113.8", method: "GET\r\nX-Fake: true", userAgent: null },
+    {
+      sourceIp: "203.0.113.8",
+      method: "GET",
+      userAgent: "x\r\nInjected: true",
+    },
+  ])("rejects unsafe request context fields", (requestContext) => {
+    expect(() =>
+      parseSecurityEvent({ ...SAFE_EVENT, requestContext }),
+    ).toThrow();
+  });
+
   it("accepts only the normalized CSP violation event contract", () => {
     expect(parseSecurityEvent(SAFE_CSP_EVENT)).toEqual(SAFE_CSP_EVENT);
   });
@@ -302,6 +336,35 @@ describe("security event contract", () => {
     expect(forward).toHaveBeenCalledWith(`${JSON.stringify(SAFE_EVENT)}\n`);
     expect(() => emitter({ ...SAFE_EVENT, message: SENSITIVE_TEXT })).toThrow();
     expect(forward).toHaveBeenCalledOnce();
+  });
+
+  it("keeps request origin details out of API stdout while forwarding them to the monitor", () => {
+    const write = vi.fn();
+    const forward = vi.fn();
+    const event = {
+      ...SAFE_EVENT,
+      requestContext: {
+        sourceIp: "203.0.113.8",
+        method: "POST",
+        userAgent: "SyntheticScanner/1.0",
+      },
+    };
+    const emitter = createSecurityEventEmitter(
+      write,
+      undefined,
+      undefined,
+      forward,
+    );
+
+    emitter(event);
+
+    expect(JSON.parse(write.mock.calls[0]?.[0] ?? "{}")).not.toHaveProperty(
+      "requestContext",
+    );
+    expect(JSON.parse(forward.mock.calls[0]?.[0] ?? "{}")).toHaveProperty(
+      "requestContext.sourceIp",
+      "203.0.113.8",
+    );
   });
 
   it("keeps an event sink failure from affecting the caller", () => {

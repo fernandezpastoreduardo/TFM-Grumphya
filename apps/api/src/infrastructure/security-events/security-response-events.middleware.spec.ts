@@ -15,7 +15,19 @@ const ADMIN_RESOURCE_PATH = "/api/admin/contact-messages";
 const PRIVATE_QUERY = "email=synthetic-private@example.invalid";
 const USER_ID = "synthetic-user-id-must-not-be-logged";
 
-type TestRequest = Request & { user?: { userId: string } };
+type TestRequest = Request & {
+  ip?: string;
+  user?: { userId: string };
+  auditTechnicalIdentity?: {
+    issuer: string;
+    subject: string;
+    domain: string;
+    hostname: string;
+    kid: string;
+  };
+  get(name: string): string | undefined;
+  headers: Record<string, string>;
+};
 type TestResponse = Response &
   EventEmitter & {
     statusCode: number;
@@ -32,6 +44,10 @@ function createRequest(
     path,
     originalUrl: `${path}?${PRIVATE_QUERY}`,
     user,
+    ip: "203.0.113.8",
+    headers: { "user-agent": "SyntheticCrawler/2.0" },
+    get: (name: string) =>
+      name.toLowerCase() === "user-agent" ? "SyntheticCrawler/2.0" : undefined,
   } as TestRequest;
 }
 
@@ -54,10 +70,15 @@ function createObserver(
     byteThreshold: 10,
   }),
 ) {
-  const emitter = createSecurityEventEmitter((serializedEvent) => {
-    const input: unknown = JSON.parse(serializedEvent);
-    events.push(parseSecurityEvent(input));
-  });
+  const emitter = createSecurityEventEmitter(
+    () => undefined,
+    undefined,
+    undefined,
+    (serializedEvent) => {
+      const input: unknown = JSON.parse(serializedEvent);
+      events.push(parseSecurityEvent(input));
+    },
+  );
   return createSecurityResponseEventsMiddleware(emitter, extractionDetector);
 }
 
@@ -94,6 +115,40 @@ describe("security response events", () => {
     });
     expect(JSON.stringify(events[0])).not.toContain(PRIVATE_QUERY);
     expect(JSON.stringify(events[0])).not.toContain(USER_ID);
+    expect(events[0].requestContext).toMatchObject({
+      sourceIp: "203.0.113.8",
+      method: "GET",
+      userAgent: "SyntheticCrawler/2.0",
+    });
+  });
+
+  it("retains the validated audit identity and resource endpoint on a rejected scanner request", () => {
+    const events: SecurityEvent[] = [];
+    const request = createRequest("/api/audit/quality", "GET");
+    request.auditTechnicalIdentity = {
+      issuer: "desarrolloseguro-audit",
+      subject: "desarrolloseguro-audit",
+      domain: "grumphya.com",
+      hostname: "grumphya.com",
+      kid: "scanner-key-1",
+    };
+    const response = createResponse(429);
+    requestCorrelationMiddleware(request, response, () => undefined);
+    createObserver(events)(request, response, () => undefined);
+    response.emit("finish");
+
+    expect(events[0]).toMatchObject({
+      route: "/api/audit/quality",
+      requestContext: {
+        sourceIp: "203.0.113.8",
+        method: "GET",
+        userAgent: "SyntheticCrawler/2.0",
+        technicalIdentity: {
+          issuer: "desarrolloseguro-audit",
+          keyId: "scanner-key-1",
+        },
+      },
+    });
   });
 
   it("records authenticated contact-message retry ownership misses without the message id", () => {

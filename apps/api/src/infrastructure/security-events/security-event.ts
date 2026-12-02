@@ -3,6 +3,10 @@ import {
   parseSecurityEgressEvidence,
   type SecurityEgressEvidence,
 } from "./security-egress-evidence";
+import {
+  parseSecurityRequestContext,
+  type SecurityRequestContext,
+} from "./security-request-context";
 
 export const SECURITY_EVENT_TYPES = [
   "authentication_failed",
@@ -68,6 +72,13 @@ export const SECURITY_EVENT_ROUTES = [
   "/api/evaluation-process",
   "/api/roast",
   "/api/internal/{resource}",
+  "/api/audit/infrastructure",
+  "/api/audit/deployment",
+  "/api/audit/dependencies",
+  "/api/audit/auth",
+  "/api/audit/quality",
+  "/api/audit/privacy",
+  "/api/audit/ai",
   "/api/{resource}",
   "/api/unknown",
   "/system/postgresql",
@@ -100,6 +111,7 @@ const OPTIONAL_FIELDS = [
   "diskEvidence",
   "databaseEvidence",
   "extractionEvidence",
+  "requestContext",
 ] as const;
 
 export type SecurityDiskEvidence = {
@@ -141,6 +153,7 @@ export type SecurityEvent = {
   diskEvidence?: SecurityDiskEvidence;
   databaseEvidence?: SecurityDatabaseEvidence;
   extractionEvidence?: SecurityExtractionEvidence;
+  requestContext?: SecurityRequestContext;
 };
 
 function isOneOf<Value extends string>(
@@ -276,6 +289,10 @@ export function parseSecurityEvent(input: unknown): SecurityEvent {
     parseSecurityExtractionEvidence(input.extractionEvidence);
   }
 
+  if ("requestContext" in input) {
+    parseSecurityRequestContext(input.requestContext);
+  }
+
   if (
     isEgressObserverHealthEvent(input.type) &&
     (input.severity !== "low" ||
@@ -357,6 +374,9 @@ export function parseSecurityEvent(input: unknown): SecurityEvent {
     event.extractionEvidence = parseSecurityExtractionEvidence(
       input.extractionEvidence,
     );
+  }
+  if ("requestContext" in input) {
+    event.requestContext = parseSecurityRequestContext(input.requestContext);
   }
   return event;
 }
@@ -503,8 +523,11 @@ export function createSecurityEventEmitter(
     const event = parseSecurityEvent(input);
     if (!isEnabled()) return event;
     const serializedEvent = `${JSON.stringify(event)}\n`;
+    const serializedLogEvent = event.requestContext
+      ? `${JSON.stringify({ ...event, requestContext: undefined })}\n`
+      : serializedEvent;
     try {
-      write(serializedEvent);
+      write(serializedLogEvent);
     } catch {
       try {
         reportWriteFailure();

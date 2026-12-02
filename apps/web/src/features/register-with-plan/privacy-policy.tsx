@@ -16,7 +16,7 @@ export function PrivacyPolicy() {
           comparten y durante cuánto tiempo los conservamos.
         </p>
         <p className="privacy-policy-version">
-          Versión 10 · 1 de diciembre de 2026
+          Versión 11 · 2 de diciembre de 2026
         </p>
       </header>
 
@@ -112,19 +112,27 @@ export function PrivacyPolicy() {
             <strong>Evidencias de incidentes de seguridad:</strong> para
             investigar actividad potencialmente abusiva o fraudulenta, Grumphya
             puede conservar registros técnicos acotados de las alertas. En una
-            alerta de tráfico saliente, pueden incluir la dirección IP de
-            destino observada por un servicio de Grumphya y metadatos como el
-            servicio, puerto, protocolo, fecha y motivo de la alerta. Una
-            dirección IP puede ser un dato personal según el contexto. El acceso
-            a estas evidencias se restringe a personas autorizadas para atender
-            incidentes. En las alertas de destino saliente, el correo dirigido
-            al destinatario operativo autorizado incluye la IP y el puerto de
-            destino, el protocolo y el proyecto y servicio observados para
-            facilitar la investigación; no se infiere un dominio a partir de la
-            IP. El diario y las copias del correo se conservarán como máximo 30
-            días y se eliminarán al vencer ese plazo. La purga del diario no
-            elimina las copias del buzón, cuyo acceso y borrado también deben
-            controlarse.
+            alerta sobre una solicitud entrante, pueden incluir la IP de origen
+            que observa la API a través del proxy de confianza, una ruta
+            normalizada, método y estado HTTP, hora, identificador de solicitud
+            y el agente de usuario declarado por el cliente. Si se valida una
+            identidad técnica firmada, también pueden incluir su emisor,
+            dominio, hostname e identificador de clave; el agente de usuario no
+            verifica por sí mismo quién envió la solicitud. No se guardan en
+            esta evidencia el cuerpo, los parámetros de consulta, cookies ni
+            credenciales. En una alerta de tráfico saliente, pueden incluir la
+            dirección IP de destino observada por un servicio de Grumphya y
+            metadatos como el servicio, puerto, protocolo, fecha y motivo de la
+            alerta. Una dirección IP puede ser un dato personal según el
+            contexto. El acceso a estas evidencias se restringe a personas
+            autorizadas para atender incidentes. En las alertas de destino
+            saliente, el correo dirigido al destinatario operativo autorizado
+            incluye la IP y el puerto de destino, el protocolo y el proyecto y
+            servicio observados para facilitar la investigación; no se infiere
+            un dominio a partir de la IP. El diario y las copias del correo se
+            conservarán como máximo 30 días y se eliminarán al vencer ese plazo.
+            La purga del diario no elimina las copias del buzón, cuyo acceso y
+            borrado también deben controlarse.
           </li>
           <li>
             <strong>Evidencias de auditoría:</strong> los informes externos se

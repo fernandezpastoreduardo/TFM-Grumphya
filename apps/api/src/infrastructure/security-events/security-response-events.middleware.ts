@@ -10,9 +10,19 @@ import {
   createExtractionRateDetector,
   type ExtractionRateDetector,
 } from "./extraction-rate-detector";
+import { sanitizeSecurityUserAgent } from "./security-request-context";
 
 type EventEmitter = (input: unknown) => SecurityEvent;
-type RequestWithUser = Request & { user?: { userId?: unknown } };
+type RequestWithUser = Request & {
+  user?: { userId?: unknown };
+  auditTechnicalIdentity?: {
+    issuer: string;
+    subject: string;
+    domain: string;
+    hostname: string;
+    kid: string;
+  };
+};
 
 const SUCCESS_STATUS_MIN = 200;
 const SUCCESS_STATUS_MAX = 299;
@@ -49,6 +59,7 @@ export function createSecurityResponseEventsMiddleware(
 
       const requestId = getRequestId(request);
       if (!requestId) return;
+      const requestContext = readRequestContext(request as RequestWithUser);
       const responseBytes = isSuccessStatus(statusCode)
         ? parseContentLength(response.getHeader("content-length"))
         : Number.NaN;
@@ -67,6 +78,7 @@ export function createSecurityResponseEventsMiddleware(
         timestampUtc: new Date().toISOString(),
         requestId,
         statusCode,
+        requestContext,
         ...(responseBytesRange ? { responseBytesRange } : {}),
       });
       emitExtractionAnomaly(
@@ -75,11 +87,35 @@ export function createSecurityResponseEventsMiddleware(
         statusCode,
         responseBytes,
         requestId,
+        requestContext,
         extractionDetector,
         emit,
       );
     });
     next();
+  };
+}
+
+function readRequestContext(
+  request: RequestWithUser,
+): SecurityEvent["requestContext"] {
+  const identity = request.auditTechnicalIdentity;
+  const userAgent = request.headers?.["user-agent"];
+  return {
+    sourceIp: request.ip ?? null,
+    method: request.method,
+    userAgent: sanitizeSecurityUserAgent(userAgent),
+    ...(identity
+      ? {
+          technicalIdentity: {
+            issuer: identity.issuer,
+            subject: identity.subject,
+            domain: identity.domain,
+            hostname: identity.hostname,
+            keyId: identity.kid,
+          },
+        }
+      : {}),
   };
 }
 
@@ -182,6 +218,7 @@ function emitExtractionAnomaly(
   statusCode: number,
   responseBytes: number,
   requestId: string,
+  requestContext: SecurityEvent["requestContext"],
   detector: ExtractionRateDetector,
   emit: EventEmitter,
 ): void {
@@ -214,6 +251,7 @@ function emitExtractionAnomaly(
     timestampUtc: now.toISOString(),
     requestId,
     statusCode,
+    requestContext,
     responseBytesRange: readResponseBytesRange(responseBytes),
     extractionEvidence,
   });

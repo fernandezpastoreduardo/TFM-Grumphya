@@ -16,6 +16,7 @@ import {
   type SecurityAlertRuleCode,
   type SecurityInvestigationUpdate,
 } from "./security-alert-evidence-contracts";
+import { parseSecurityRequestContext } from "./security-request-context";
 
 const SHA_PATTERN = /^[0-9a-f]{40}$/u;
 const HASH_PATTERN = /^[a-f0-9]{64}$/u;
@@ -31,17 +32,22 @@ export function parseSecurityAlertEvidenceRecord(
 ): SecurityAlertEvidenceRecord {
   if (!isRecord(input))
     throw new TypeError("Security alert evidence is invalid.");
-  assertExactKeys(input, [
-    "alertId",
-    "eventId",
-    "ruleCode",
-    "state",
-    "severity",
-    "observedAtUtc",
-    "windowMinutes",
-    "releaseSha",
-    "evidence",
-  ]);
+  assertExactKeys(
+    input,
+    [
+      "alertId",
+      "eventId",
+      "ruleCode",
+      "state",
+      "severity",
+      "observedAtUtc",
+      "windowMinutes",
+      "releaseSha",
+      "evidence",
+      "requestContext",
+    ],
+    "requestContext",
+  );
   const alertId = parseAlertId(input.alertId);
   if (!isUuid(input.eventId))
     throw new TypeError("Security event identifier is invalid.");
@@ -62,7 +68,7 @@ export function parseSecurityAlertEvidenceRecord(
     throw new TypeError("Security alert release identity is invalid.");
   const evidence = parseEvidence(input.evidence);
   assertEvidenceRuleMatches(input.ruleCode, evidence);
-  return {
+  const record: SecurityAlertEvidenceRecord = {
     alertId,
     eventId: input.eventId,
     ruleCode: input.ruleCode,
@@ -73,6 +79,10 @@ export function parseSecurityAlertEvidenceRecord(
     releaseSha: input.releaseSha,
     evidence,
   };
+  if (Object.hasOwn(input, "requestContext")) {
+    record.requestContext = parseSecurityRequestContext(input.requestContext);
+  }
+  return record;
 }
 
 export function parseEvidence(input: unknown): SecurityAlertEvidence {
@@ -412,7 +422,9 @@ export function hasSameEventEvidence(
     existing.observedAtUtc === candidate.observedAtUtc &&
     existing.windowMinutes === candidate.windowMinutes &&
     existing.releaseSha === candidate.releaseSha &&
-    JSON.stringify(existing.evidence) === JSON.stringify(candidate.evidence)
+    JSON.stringify(existing.evidence) === JSON.stringify(candidate.evidence) &&
+    JSON.stringify(existing.requestContext) ===
+      JSON.stringify(candidate.requestContext)
   );
 }
 
@@ -508,10 +520,13 @@ export function isRecord(input: unknown): input is Record<string, unknown> {
 export function assertExactKeys(
   input: Record<string, unknown>,
   keys: readonly string[],
+  optionalKey?: string,
 ): void {
   if (
-    Object.keys(input).length !== keys.length ||
-    keys.some((key) => !(key in input))
+    Object.keys(input).some((key) => !keys.includes(key)) ||
+    keys.some((key) => !(key in input) && key !== optionalKey) ||
+    Object.keys(input).length < keys.length - (optionalKey ? 1 : 0) ||
+    Object.keys(input).length > keys.length
   ) {
     throw new TypeError("Security evidence contains unapproved fields.");
   }

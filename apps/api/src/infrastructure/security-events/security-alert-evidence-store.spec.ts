@@ -129,6 +129,38 @@ describe("security alert evidence journal", () => {
     });
   });
 
+  it("persists request source details without breaking historical records", async () => {
+    const { store, filePath } = await setupStore();
+    const requestContext = {
+      sourceIp: "203.0.113.8",
+      method: "POST",
+      userAgent: "SyntheticScanner/1.0",
+    };
+    await store.appendAlert({
+      ...alertInput(),
+      ruleCode: "AUTH_FAILURE_BURST",
+      state: "opened",
+      severity: "medium",
+      windowMinutes: 5,
+      evidence: {
+        type: "authentication_failures",
+        eventCount: 5,
+        windowSeconds: 300,
+        categories: ["authentication_failed"],
+      },
+      requestContext,
+    });
+    const recovered = createSecurityAlertEvidenceStore({
+      filePath,
+      integrityKey: INTEGRITY_KEY,
+      now: () => NOW_UTC,
+    });
+
+    await expect(recovered.findAlert(ALERT_ID)).resolves.toMatchObject({
+      records: [{ requestContext }],
+    });
+  });
+
   it("is idempotent for the same authenticated event and rejects conflicting duplicates", async () => {
     const { store } = await setupStore();
     await store.appendAlert(alertInput());

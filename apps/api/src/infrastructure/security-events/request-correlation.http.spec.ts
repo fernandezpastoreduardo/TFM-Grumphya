@@ -200,7 +200,7 @@ describe("request correlation over HTTP", () => {
     expect(serializedEvents).not.toContain(ACCOUNT_TEST_HEADER);
   });
 
-  it("logs denied technical audit requests through the generic sanitized event", async () => {
+  it("logs the normalized technical audit endpoint without query or client identifiers", async () => {
     emittedLines.length = 0;
     const queryCanary = "synthetic-audit-token-query";
     const response = await fetch(
@@ -215,7 +215,7 @@ describe("request correlation over HTTP", () => {
     expect(event).toMatchObject({
       type: "authorization_denied",
       result: "blocked",
-      route: "/api/{resource}",
+      route: "/api/audit/quality",
       actorClass: "anonymous",
       statusCode: 403,
       requestId: expect.stringMatching(REQUEST_ID_PATTERN),
@@ -223,5 +223,6 @@ describe("request correlation over HTTP", () => {
     expect(serializedEvent).not.toContain(queryCanary);
     expect(serializedEvent).not.toContain(CLIENT_REQUEST_ID);
     expect(event).not.toHaveProperty("ip");
+    expect(event).not.toHaveProperty("requestContext");
   });
 });
