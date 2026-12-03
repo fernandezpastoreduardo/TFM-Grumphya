@@ -135,7 +135,7 @@ if you need more info about any feature of any section refer to ./agentic-guidel
      - Login existing account (User / Password)
        - Access token de 10 minutos. Con «Recordarme», refresh token de hasta 30 días; sin marcarlo, cookie de sesión con vencimiento del servidor a las 24 horas. Logout revoca el refresh token. Los permisos del plan se verifican en servidor y caducan aunque el usuario siga autenticado.
      - No hay enlace de alta desde Login: el registro empieza al elegir Iluminado o Faltón en `/precios`. «He olvidado la contraseña» lleva a `/recuperar-contrasena`. El campo de contraseña empieza oculto y un control accesible permite mostrarlo u ocultarlo.
-     - El encabezado actual es «¿Vienes a por más? Estupendo, tengo servidores para eso y más.»; el copy existente bajo el formulario conserva el rechazo humorístico a otros métodos de acceso y explica la privacidad de las ideas aprobadas/rechazadas.
+     - El encabezado actual es «¿Vienes a por más? Estupendo, tengo un buen par de servidores para eso.»; el copy existente bajo el formulario conserva el rechazo humorístico a otros métodos de acceso y explica la privacidad de las ideas aprobadas/rechazadas.
    - Must have copy text under submit login button in this way:
      "¿Quieres hacer login con Google, GitHub o la app del supermercado?"
      "Pues no se puede"

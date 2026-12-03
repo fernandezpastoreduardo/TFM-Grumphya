@@ -184,7 +184,7 @@ test("verifies the registration, activates the simulated purchase and deletes th
   await expect(page).toHaveURL(/\/login$/);
   await expect(
     page.getByRole("heading", {
-      name: "¿Vienes a por más? Estupendo, tengo servidores para eso y más.",
+      name: "¿Vienes a por más? Estupendo, tengo un buen par de servidores para eso.",
     }),
   ).toBeVisible();
   const protectedProfileStatus = await page.evaluate(async () => {

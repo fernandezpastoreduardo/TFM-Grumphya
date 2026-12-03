@@ -16,7 +16,10 @@ export function AuthenticationForm({
     <div className="auth-layout authentication-layout">
       <section className="content-card auth-card">
         <span className="eyebrow">Acceso con usuario y contraseña</span>
-        <h2>¿Vienes a por más? Estupendo, tengo servidores para eso y más.</h2>
+        <h2>
+          ¿Vienes a por más? Estupendo, tengo un buen par de servidores para
+          eso.
+        </h2>
         <form onSubmit={onSubmit}>
           <label htmlFor="login-identifier">Usuario o correo</label>
           <input

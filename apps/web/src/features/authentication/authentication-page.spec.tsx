@@ -51,7 +51,7 @@ describe("AuthenticationPage", () => {
 
     expect(
       screen.getByRole("heading", {
-        name: "¿Vienes a por más? Estupendo, tengo servidores para eso y más.",
+        name: "¿Vienes a por más? Estupendo, tengo un buen par de servidores para eso.",
       }),
     ).toBeInTheDocument();
     expect(

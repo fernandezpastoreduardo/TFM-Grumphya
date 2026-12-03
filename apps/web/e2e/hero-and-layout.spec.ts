@@ -483,7 +483,7 @@ test("aligns login content and keeps Good Practices editorial content in flow", 
   await page.goto("/login");
   await expect(
     page.getByRole("heading", {
-      name: "¿Vienes a por más? Estupendo, tengo servidores para eso y más.",
+      name: "¿Vienes a por más? Estupendo, tengo un buen par de servidores para eso.",
     }),
   ).toBeVisible();
 
