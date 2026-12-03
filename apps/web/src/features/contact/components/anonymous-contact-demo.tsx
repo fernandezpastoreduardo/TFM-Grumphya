@@ -106,9 +106,6 @@ export function AnonymousContactDemo() {
           />
         </Suspense>
       ) : null}
-      <p className="prototype-stamp">
-        Vista de demostración; no se envía ningún mensaje.
-      </p>
     </div>
   );
 }

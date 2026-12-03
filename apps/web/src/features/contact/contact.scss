@@ -57,12 +57,6 @@
   color: transparent;
   border-radius: 13px;
 }
-.skeleton-contact-stamp {
-  grid-column: 1 / -1;
-  width: min(80%, 420px);
-  height: 14px;
-  margin: 14px 0;
-}
 .contact-skeleton-aside {
   display: grid;
   justify-items: center;
@@ -180,9 +174,6 @@
 }
 .contact-layout {
   grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
-}
-.contact-layout > .prototype-stamp {
-  grid-column: 1 / -1;
 }
 .contact-dialog {
   text-align: center;

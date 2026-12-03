@@ -122,9 +122,7 @@ describe("Contact", () => {
     expect(skeleton?.querySelectorAll(".contact-skeleton-field")).toHaveLength(
       3,
     );
-    expect(
-      skeleton?.querySelector(".skeleton-contact-stamp"),
-    ).toBeInTheDocument();
+    expect(skeleton?.querySelector(".skeleton-contact-stamp")).toBeNull();
   });
 
   it("shows an authenticated contact form instead of the anonymous joke", () => {
@@ -135,6 +133,9 @@ describe("Contact", () => {
     ).toBeInTheDocument();
     expect(
       screen.queryByText(/a nadie le importa lo que tengas que decir/i),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(/vista de demostración/i),
     ).not.toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: /asunto/i })).toBeVisible();
     expect(screen.getByRole("textbox", { name: /mensaje/i })).toBeVisible();
@@ -297,7 +298,7 @@ describe("Contact", () => {
     );
   });
 
-  it("keeps the demonstration form for signed-out visitors", () => {
+  it("keeps the demonstration form for signed-out visitors without a demo notice", () => {
     mockedUseSessionStatus.mockReturnValue({
       isAuthenticated: false,
       accountAttempts: null,
@@ -311,7 +312,9 @@ describe("Contact", () => {
     expect(
       screen.getByText(/escribe lo que nadie te ha pedido/i),
     ).toBeVisible();
-    expect(screen.getByText(/vista de demostración/i)).toBeVisible();
+    expect(
+      screen.queryByText(/vista de demostración/i),
+    ).not.toBeInTheDocument();
   });
 
   it("opens the demonstration message in a modal dialog", async () => {

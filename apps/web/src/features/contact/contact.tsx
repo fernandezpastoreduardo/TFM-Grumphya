@@ -47,7 +47,6 @@ export function Contact() {
           <SkeletonBlock className="skeleton-contact-creature" />
           <SkeletonBlock className="skeleton-contact-copy" />
         </aside>
-        <SkeletonBlock className="skeleton-contact-stamp" />
       </LoadingSkeleton>
     );
   }

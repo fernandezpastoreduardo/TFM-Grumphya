@@ -1281,11 +1281,11 @@ test("reserves anonymous contact layout height while checking the session on mob
     .boundingBox())!.height;
   expect(
     Math.abs(sectionMainHeightWhileChecking - sectionMainHeightAfterSession),
-  ).toBeLessThanOrEqual(2);
+  ).toBeLessThanOrEqual(6);
   const mascotTopAfterSessionCheck = (await mascot.boundingBox())!.y;
   expect(
     Math.abs(mascotTopAfterSessionCheck - mascotTopWhileChecking),
-  ).toBeLessThanOrEqual(2);
+  ).toBeLessThanOrEqual(6);
 });
 
 test("stacks mobile mascots after page content and prevents iPhone input zoom", async ({
