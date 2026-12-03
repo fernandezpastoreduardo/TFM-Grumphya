@@ -52,12 +52,12 @@
   {
     "path": "/buenas-practicas",
     "seo": {
-      "title": "Buenas prácticas para ideas de apps | Grumphya",
-      "description": "Empieza por el problema y mejora tu idea de app con las buenas prácticas de Grumphya."
+      "title": "Perspectiva | Grumphya",
+      "description": "Comprueba si tu idea resuelve un problema y merece tiempo y dinero antes de desarrollarla."
     },
     "manifestEntry": "src/features/good-practices/good-practices.tsx",
     "developmentStyles": ["/src/features/good-practices/good-practices.scss"],
-    "requiredCopy": ["Primero el problema."]
+    "requiredCopy": ["Perspectiva"]
   },
   {
     "path": "/precios",

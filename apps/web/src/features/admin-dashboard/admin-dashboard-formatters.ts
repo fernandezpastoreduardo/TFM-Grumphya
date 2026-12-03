@@ -57,7 +57,7 @@ export const BCE_EXCHANGE_RATES_URL =
 export const ANALYTICS_PAGE_LABELS: Readonly<Record<AnalyticsPage, string>> = {
   home: "Inicio",
   precios: "Planes",
-  "buenas-practicas": "Buenas prácticas",
+  "buenas-practicas": "Perspectiva",
   "humanos-notables": "Humanos notables",
   "lo-peor-de-lo-peor": "El muro de la vergüenza",
   contacto: "Contacto",

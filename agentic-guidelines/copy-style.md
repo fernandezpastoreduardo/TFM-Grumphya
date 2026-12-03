@@ -35,6 +35,9 @@ More examples of copy directly in spanish:
   se dirige a las ideas y conserva la protección de datos descrita arriba.
 - Los datos de muestra se usan solo en desarrollo, pruebas y entregables de maquetación; no aparecen ante usuarios finales.
 - Los errores técnicos no culpan al usuario y ofrecen una acción siguiente.
+- «Perspectiva» usa el tono gruñón e ingenioso habitual de Grumphya para ayudar
+  a comprobar una idea. La burla señala los supuestos y las decisiones, nunca
+  la dignidad, identidad o capacidad de quien las propone.
 
 ## Estados
 

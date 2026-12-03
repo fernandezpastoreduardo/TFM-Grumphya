@@ -166,7 +166,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   los errores con otros códigos siguen en el contexto del formulario.
 - La revisión de contraste cubre Home (incluidos radio, notas y errores), los
   códigos de las páginas de error, la navegación y las vistas de Planes,
-  Contacto, Buenas prácticas, Humanos notables, Descárgate, Peores ideas y
+  Contacto, Perspectiva, Humanos notables, Descárgate, Peores ideas y
   Login. Los textos de controles mantienen tamaño y peso coherentes; los
   estados activos del nav usan el rosa de «Dame tu mejor golpe» con texto
   oscuro. En los errores, el código numérico conserva tinta oscura sobre el
@@ -199,7 +199,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `worst-ideas-wall.webp` y `login-credentials.svg`/`login-privacy.svg` para
   Descárgate, Peores ideas y Login. El hero de Mi cuenta usa
   `profile-account-shield.svg`. Las dos ilustraciones de cada una de las
-  secciones Buenas prácticas, Humanos notables y Contacto usan posturas y
+  secciones Perspectiva, Humanos notables y Contacto usan posturas y
   siluetas distintas. La mascota del hero de Planes se refleja horizontalmente
   para mirar hacia el contenido. El widget lateral de Contacto aporta su fondo
   blanco desde CSS; la ilustración mantiene su transparencia. En móvil, la
@@ -245,7 +245,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   contenido principal en móvil para evitar que compita con el titular.
   En la Home móvil, el copy del hero se alinea a la izquierda y el resultado de
   evaluación permanece centrado.
-  Los callouts ilustrados de Buenas prácticas y Humanos notables también se
+  Los callouts ilustrados de Perspectiva y Humanos notables también se
   apilan en móvil, con la mascota centrada sobre el texto.
   En la Home, el hero mantiene 20 px entre su copy y 40 px entre los bloques
   principales, tanto en móvil como en escritorio.
@@ -360,7 +360,7 @@ registró rendimiento 0,87, LCP 3,33 s y CLS 0,132; Lighthouse atribuyó
 desde el primer render las diez filas máximas con el mismo espacio entre filas
 que el ranking cargado. La prueba E2E confirma que el bloque conserva su
 posición al terminar la carga; hace falta otra medición Lighthouse para
-confirmar el efecto en CLS y rendimiento. El informe móvil de Buenas prácticas
+confirmar el efecto en CLS y rendimiento. El informe móvil de Perspectiva
 capturado el 30 de octubre a las 16:52 UTC registró rendimiento 0,92, LCP
 3,33 s y CLS 0. La cadena de red muestra Nunito precargada desde el HTML y
 Fredoka solicitada después de descubrirse en CSS; el titular del hero usa
@@ -403,7 +403,7 @@ regla específica. Para completar la revisión visual, medir Home, Humanos
 notables, Contacto, Descárgate, alta y `/panel-control` con Lighthouse en
 escritorio y móvil, ambos temas y caché fría y caliente; revisar waterfall,
 bytes transferidos y cambios de layout. Las siete ilustraciones transparentes
-de Buenas prácticas, Humanos notables, Contacto y Mi cuenta se ajustaron a
+de Perspectiva, Humanos notables, Contacto y Mi cuenta se ajustaron a
 Los assets SVG sustituyen las ilustraciones PNG de la app, excepto el telón y el
 público, que se conservan como WebP. Las versiones activas son SVGOMG en
 `apps/web/public/assets/grumphya/`; las vectorizaciones adjuntas sin optimizar

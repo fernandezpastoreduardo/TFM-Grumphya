@@ -65,6 +65,23 @@ describe("SectionPage", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("shows Perspectiva as the page title and current navigation label", async () => {
+    render(<SectionPage path="/buenas-practicas" />);
+
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Perspectiva" }),
+    ).toBeVisible();
+    const navigation = screen.getByRole("navigation", {
+      name: "Navegación principal",
+    });
+    expect(
+      within(navigation).getByRole("link", {
+        name: "Perspectiva",
+        current: "page",
+      }),
+    ).toHaveAttribute("href", "/buenas-practicas");
+  });
+
   it("loads the selected feature without rendering other section content", async () => {
     const { container } = render(<SectionPage path="/precios" />);
 
@@ -157,7 +174,7 @@ describe("SectionPage", () => {
     expect(screen.getByText("Por aquí no hay ninguna sección.")).toBeVisible();
     expect(
       screen.queryByRole("heading", {
-        name: "Primero el problema. Luego el código.",
+        name: "Perspectiva",
       }),
     ).not.toBeInTheDocument();
   });

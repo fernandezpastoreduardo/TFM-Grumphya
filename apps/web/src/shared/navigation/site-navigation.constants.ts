@@ -4,7 +4,7 @@ export const SITE_SECTION_LINKS = [
   { path: "/lo-peor-de-lo-peor", label: "Peores ideas" },
   { path: "/descargate", label: "Descárgate" },
   { path: "/humanos-notables", label: "Humanos notables" },
-  { path: "/buenas-practicas", label: "Buenas prácticas" },
+  { path: "/buenas-practicas", label: "Perspectiva" },
   { path: "/precios", label: "Planes" },
   { path: "/contacto", label: "Contacto" },
 ] as const;

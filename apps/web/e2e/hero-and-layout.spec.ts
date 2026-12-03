@@ -95,6 +95,7 @@ test("keeps the Home hero and workspace spacing at desktop width", async ({
 }) => {
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/");
+  await page.waitForLoadState("networkidle");
   await expect(
     page.getByRole("heading", { name: /antes de construirla/i }),
   ).toBeVisible();
@@ -515,7 +516,7 @@ test("aligns login content and keeps Good Practices editorial content in flow", 
   await page.goto("/buenas-practicas");
   await expect(
     page.getByRole("heading", {
-      name: "Prototipar rápido está bien. Validar antes está mejor.",
+      name: "¿A quién le pasa?",
     }),
   ).toBeVisible();
   await expect(page.getByText(/contenido editorial en revisión/i)).toHaveCount(

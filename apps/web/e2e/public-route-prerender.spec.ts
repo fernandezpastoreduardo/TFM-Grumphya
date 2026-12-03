@@ -15,7 +15,7 @@ const PUBLIC_PRERENDERED_PAGES = [
   { path: "/lo-peor-de-lo-peor", heading: "El muro de la vergüenza" },
   { path: "/descargate", heading: "Descárgate a gusto" },
   { path: "/humanos-notables", heading: "Humanos notables" },
-  { path: "/buenas-practicas", heading: "Primero el problema." },
+  { path: "/buenas-practicas", heading: "Perspectiva" },
   { path: "/contacto", heading: "¿Necesitas decirlo en voz alta?" },
   { path: "/politica-de-privacidad", heading: "Política de privacidad" },
   { path: "/terminos-y-condiciones", heading: "Términos y condiciones" },

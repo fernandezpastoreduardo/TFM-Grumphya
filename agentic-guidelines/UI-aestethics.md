@@ -40,7 +40,7 @@ margin.
 ### Contraste y assets por sección
 
 - El tema oscuro mantiene contraste legible en Home, errores, navegación,
-  Planes, Contacto, Buenas prácticas, Humanos notables, Descárgate, Peores
+  Planes, Contacto, Perspectiva, Humanos notables, Descárgate, Peores
   ideas y Login. Los fondos claros llevan texto oscuro; los paneles oscuros,
   texto claro. El código de error numérico usa texto negro sobre amarillo.
   Los estados activos de navegación usan el rosa de «Dame tu mejor golpe» con
@@ -50,7 +50,7 @@ margin.
   Grumphya cuando se crean expresamente para una escena; no son una
   reinterpretación de los SVG aprobados de `ideas-and-designs`. Deben ser
   propias de su contexto, sin texto incrustado, y no repetirse entre secciones:
-  Planes, popup de UltraChachi, Buenas prácticas, Humanos notables, Descárgate,
+  Planes, popup de UltraChachi, Perspectiva, Humanos notables, Descárgate,
   Peores ideas y Login usan escenas diferenciadas. La ilustración acompaña al
   contenido HTML sin reducir su contraste ni competir con su lectura.
 - **La identidad de Grumphya es fija.** Antes de crear una pose, usar como

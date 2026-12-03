@@ -4,12 +4,10 @@ export function GoodPractices() {
   return (
     <div className="practices-page">
       <section className="practices-intro">
-        <span className="eyebrow">Una mirada sin sarcasmo</span>
-        <h2>Prototipar rápido está bien. Validar antes está mejor.</h2>
+        <h2>Una IA aduladora te diría:</h2>
         <p>
-          Construir software consume tiempo, presupuesto y atención. Una
-          evaluación temprana no decide por ti: te ayuda a descubrir qué
-          necesitas comprobar.
+          «¡Idea genial! Hazla realidad con un botón, aunque no tengas ni idea».
+          Yo prefiero ahorrarte una aplicación carísima que solo uses tú.
         </p>
         <div className="practice-companions" aria-hidden="true">
           <span className="practice-companion practice-companion-pink" />
@@ -20,10 +18,11 @@ export function GoodPractices() {
         <article>
           <span>01</span>
           <div>
-            <h3>Encuentra el problema real</h3>
+            <h2>¿A quién le pasa?</h2>
             <p>
-              Habla con las personas que lo viven. Pregunta qué hacen hoy, qué
-              les cuesta y cuándo fue la última vez que intentaron resolverlo.
+              Pregunta por la última vez que ocurrió el problema y cómo lo
+              resolvió. «¿Usarías mi aplicación?» no cuenta: la gente también
+              dice que irá al gimnasio.
             </p>
           </div>
           <b aria-hidden="true">⌕</b>
@@ -31,10 +30,11 @@ export function GoodPractices() {
         <article>
           <span>02</span>
           <div>
-            <h3>Comprueba tus supuestos</h3>
+            <h2>¿Cómo se apaña ahora?</h2>
             <p>
-              Separa lo que sabes de lo que estás suponiendo. Busca señales
-              observables antes de estimar el tamaño del mercado.
+              Quizá use otra aplicación, una hoja de cálculo o un apaño con
+              cinta adhesiva y esperanza. Averigua qué le falla y si cambiaría
+              por tu solución.
             </p>
           </div>
           <b aria-hidden="true">↗</b>
@@ -42,10 +42,11 @@ export function GoodPractices() {
         <article>
           <span>03</span>
           <div>
-            <h3>Construye lo mínimo que aprenda</h3>
+            <h2>Prueba antes de construir</h2>
             <p>
-              Elige una prueba pequeña que pueda refutar tu hipótesis. El
-              objetivo inicial no es lanzar mucho: es aprender pronto.
+              Enseña un ejemplo u ofrece la solución a unas pocas personas.
+              Decide qué resultado te haría seguir. Los cumplidos son gratis;
+              desarrollar la aplicación, por desgracia, no.
             </p>
           </div>
           <b aria-hidden="true">✳</b>
@@ -61,17 +62,11 @@ export function GoodPractices() {
           decoding="async"
         />
         <div>
-          <strong>Sobre IA y vibe-coding</strong>
+          <strong>¿Vas a programar con IA?</strong>
           <p>
-            El vibe-coding —pedir código a la IA y pegarlo sin entenderlo ni
-            revisarlo— te hace perder el control del proyecto. Puede dejar
-            fallos de seguridad, romper otras partes cuando cambies algo y
-            producir un programa difícil de mantener. Si crece el número de
-            usuarios, también pueden aparecer límites y costes que nadie previó.
-            La IA no se hace responsable: tendrás que encontrar y arreglar esos
-            problemas tú. Antes de publicar, entiende cada cambio, revísalo y
-            prueba qué ocurre cuando algo falla. Si no puedes hacerlo, no pongas
-            ese código en manos de usuarios.
+            Puede escribir código; no puede asumir por ti las consecuencias.
+            Revisa y prueba lo que publiques. Si no sabes cómo, pide ayuda antes
+            de ponerlo en manos de otras personas.
           </p>
         </div>
       </aside>

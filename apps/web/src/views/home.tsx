@@ -121,7 +121,7 @@ export function Home() {
             conviertas una ocurrencia en seis meses de trabajo.
           </p>
           <nav className="marketing-links" aria-label="Descubrir Grumphya">
-            <a href="/buenas-practicas">Por qué importa</a>
+            <a href="/buenas-practicas">Perspectiva</a>
             <a href="/precios">Planes para seguir pensando</a>
             <a href="/descargate">Descárgate a gusto</a>
           </nav>

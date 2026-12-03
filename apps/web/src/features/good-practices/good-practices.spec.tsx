@@ -3,23 +3,28 @@ import { describe, expect, it } from "vitest";
 import { GoodPractices } from "./good-practices";
 
 describe("GoodPractices", () => {
-  it("shows the advice without a review notice and keeps the lower illustration", () => {
+  it("shows the approved advice and keeps the illustrations", () => {
     const { container } = render(<GoodPractices />);
 
     expect(
       screen.getByRole("heading", {
-        name: "Prototipar rápido está bien. Validar antes está mejor.",
+        name: "Una IA aduladora te diría:",
       }),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/contenido editorial en revisión/i)).toBeNull();
     expect(
-      screen.getByText(/te hace perder el control del proyecto/i),
+      screen.getByRole("heading", { name: "¿A quién le pasa?" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/fallos de seguridad.*difícil de mantener/i),
+      screen.getByRole("heading", { name: "¿Cómo se apaña ahora?" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/no pongas ese código en manos de usuarios/i),
+      screen.getByRole("heading", { name: "Prueba antes de construir" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/la gente también dice que irá al gimnasio/i),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/no puede asumir por ti las consecuencias/i),
     ).toBeInTheDocument();
     expect(container.querySelector(".calm-mascot")).toHaveAttribute(
       "src",

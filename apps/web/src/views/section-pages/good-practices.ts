@@ -3,9 +3,8 @@ import type { SectionPageDefinition } from "./section-page-definition";
 export const GOOD_PRACTICES_PAGES: Record<string, SectionPageDefinition> = {
   "/buenas-practicas": {
     meta: {
-      title: "Primero el problema. Luego el código.",
-      intro:
-        "Validar una necesidad antes de construir ayuda a cuidar el tiempo, el presupuesto y la energía del equipo.",
+      title: "Perspectiva",
+      intro: "Preguntas incómodas antes de gastar tiempo y dinero.",
       theme: "calm",
       mascot: "good-practices",
     },

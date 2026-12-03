@@ -12,7 +12,7 @@ Las respuestas han ganado interés y detalle, pero tardan demasiado. Se redujo e
 
 **Estado:** parcial.
 
-El panel de control, sus tablas y los callouts ilustrados de Buenas prácticas y Humanos notables tienen ajustes específicos para móvil. Revisar el resto de páginas en tamaños móviles y de tablet, con ambos temas, y confirmar que controles y contenido se usan sin desplazamiento lateral de página.
+El panel de control, sus tablas y los callouts ilustrados de Perspectiva y Humanos notables tienen ajustes específicos para móvil. Revisar el resto de páginas en tamaños móviles y de tablet, con ambos temas, y confirmar que controles y contenido se usan sin desplazamiento lateral de página.
 
 ## Compartir los rate limits entre procesos
 

@@ -87,18 +87,14 @@ if you need more info about any feature of any section refer to ./agentic-guidel
      - Authenticated users see the `SubmitContactMessage` form in the same view. It stores a validated subject and message in PostgreSQL, linked to the session owner, and confirms that the message was recorded. It is available to any authenticated account, regardless of plan status.
      - The message endpoint requires an authenticated access-token session, an exact `WEB_ORIGIN` match and JSON; it accepts no client-supplied user ID, disables caching, and is rate-limited to five submissions per minute per IP in addition to the general API limit. These in-memory limits are per process. Message content, recipient and reply body are not logged. The inbox is available only to Jappy through the protected admin dashboard; regular users cannot read messages. The API sends a generic SMTP receipt after saving and lets Jappy reply to the account email from the dashboard. The reply body is not stored. A delivery with uncertain status requires webmail review before one retry; the app does not read replies through IMAP. `DataRetentionService` physically purges messages after 12 months; account deletion also removes them through the foreign-key cascade. Verify the scheduled purge and backup rotation in production.
 
-6. "Good Practices / Why this matters" section:
-   Used to explain the real utility of the tool beyond the general rude tone.
-   The goal is to help people avoid non-viable projects given the cost of AI,
-   the time and technical knowledge required, and the issues around
-   vibe-coding. This is the only part of the app whose copy avoids the
-   rude/sarcastic tone. Current content guides people to find the real
-   problem, check assumptions and build the smallest useful test. Its note
-   warns that vibe-coding without understanding or reviewing generated code
-   means losing control of the project, and can leave security flaws, breakage,
-   hard-to-maintain software and unexpected limits or costs as usage grows. It
-   tells people to understand, review and test changes before publishing, and
-   not to put code in users' hands if they cannot do that. There is no editorial
+6. "Perspectiva" section:
+   Helps people check whether an idea solves a real problem before spending
+   time and money developing it. Copy uses Grumphya's usual grumpy, witty voice
+   to question assumptions without attacking the person. It asks readers to
+   learn how people currently solve the problem, try a small version of the
+   solution, and decide what evidence would justify continuing. The AI coding
+   note says that generated code still needs review and testing, and suggests
+   asking for help when the reader cannot do that. There is no editorial
    review stamp. Grumphya keeps the established
    grumpy, skeptical face and recognizable proportions. A section-specific
    pose or accessory may signal practical support without making the mascot
