@@ -5,7 +5,7 @@ const API_KEY = "test-openai-key";
 const IDEA_TEXT = "Una app para coordinar voluntarios en el barrio";
 const MODEL = "text-embedding-3-small";
 const DIMENSIONS = 1536;
-const EMBEDDINGS_ENDPOINT = "https://api.openai.com/v1/embeddings";
+const EMBEDDINGS_ENDPOINT = "https://eu.api.openai.com/v1/embeddings";
 const EMBEDDING = Array.from(
   { length: DIMENSIONS },
   (_, index) => index / DIMENSIONS,

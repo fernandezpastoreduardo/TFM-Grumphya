@@ -5,7 +5,10 @@ describe("AI usage metrics", () => {
   it("estimates provider costs from token usage without storing request text", () => {
     expect(
       calculateEstimatedCostUsd("gpt-5.4-mini", 1_000_000, 1_000_000),
-    ).toBe(5.25);
+    ).toBe(5.775);
+    expect(calculateEstimatedCostUsd("gpt-6-luna", 1_000_000, 1_000_000)).toBe(
+      0.66,
+    );
     expect(
       calculateEstimatedCostUsd("text-embedding-3-small", 1_000_000, 0),
     ).toBe(0.02);
@@ -29,10 +32,13 @@ describe("AI usage metrics", () => {
   it("estimates cached input tokens at the reduced cached rate", () => {
     expect(
       calculateEstimatedCostUsd("gpt-5.4-mini", 1_000_000, 0, 1_000_000),
-    ).toBe(0.075);
+    ).toBe(0.0825);
     expect(
       calculateEstimatedCostUsd("gpt-5.4-mini", 1_000_000, 0, 250_000),
-    ).toBe(0.58125);
+    ).toBe(0.639375);
+    expect(
+      calculateEstimatedCostUsd("gpt-6-luna", 1_000_000, 0, 1_000_000),
+    ).toBe(0.011);
   });
 
   it("reads cached token usage and rejects counts above total input", () => {

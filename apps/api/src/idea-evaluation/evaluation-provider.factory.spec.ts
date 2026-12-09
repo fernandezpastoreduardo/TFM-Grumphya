@@ -104,6 +104,7 @@ describe("createEvaluationProvider", () => {
     const provider = createEvaluationProvider();
 
     expect(provider).toBeInstanceOf(OpenAiEvaluationPort);
+    expect(provider).toMatchObject({ model: "gpt-6-luna" });
     expect(provider).toMatchObject({ reasoningEffort: "low" });
   });
 

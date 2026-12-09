@@ -6,7 +6,7 @@ const IDEA_TEXT = "Crear una aplicación de citas para saltamontes";
 const FINGERPRINT =
   "Aplicación de citas para que los saltamontes encuentren pareja.";
 const SAFE_TITLE = "Tinder para saltamontes";
-const RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
+const RESPONSES_ENDPOINT = "https://eu.api.openai.com/v1/responses";
 const DEFAULT_EQUIVALENCE_TIMEOUT_MS = 30_000;
 const GENERATED_HEADLINE = "La idea vuelve con el mismo equipaje.";
 

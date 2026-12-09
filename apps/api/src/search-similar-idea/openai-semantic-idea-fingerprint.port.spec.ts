@@ -4,7 +4,7 @@ import { OpenAiSemanticIdeaFingerprintPort } from "./openai-semantic-idea-finger
 const API_KEY = "test-openai-key";
 const IDEA_TEXT = "Una web tipo tinder pero para grillos";
 const FINGERPRINT = "Servicio de citas para que los grillos encuentren pareja.";
-const RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
+const RESPONSES_ENDPOINT = "https://eu.api.openai.com/v1/responses";
 const DEFAULT_FINGERPRINT_TIMEOUT_MS = 30_000;
 
 function createResponse(body: unknown, status = 200): Response {

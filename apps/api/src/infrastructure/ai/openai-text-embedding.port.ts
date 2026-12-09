@@ -8,8 +8,9 @@ import {
   recordAiUsageSafely,
   type AiUsageRecorder,
 } from "./ai-usage";
+import { OPENAI_API_ENDPOINTS } from "./openai-api-endpoints";
 
-const OPENAI_EMBEDDINGS_ENDPOINT = "https://api.openai.com/v1/embeddings";
+const OPENAI_EMBEDDINGS_ENDPOINT = OPENAI_API_ENDPOINTS.embeddings;
 const OPENAI_EMBEDDING_MODEL = "text-embedding-3-small";
 const OPERATION_NAME = "idea_embedding";
 const EMBEDDING_DIMENSIONS = 1536;

@@ -9,9 +9,10 @@ import {
   recordAiUsageSafely,
   type AiUsageRecorder,
 } from "../infrastructure/ai/ai-usage";
+import { OPENAI_API_ENDPOINTS } from "../infrastructure/ai/openai-api-endpoints";
 
-const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
-const OPENAI_MODEL = "gpt-5.4-mini";
+const OPENAI_RESPONSES_ENDPOINT = OPENAI_API_ENDPOINTS.responses;
+export const DEFAULT_OPENAI_ROAST_MODEL = "gpt-6-luna";
 const DEFAULT_TIMEOUT_MS = 30_000;
 const MAX_OUTPUT_TOKENS = 300;
 const MAX_REPLY_LENGTH = 200;
@@ -87,7 +88,7 @@ export class OpenAiRoastReplyPort implements RoastReplyPort {
 
   constructor(options: OpenAiRoastReplyPortOptions) {
     this.apiKey = options.apiKey;
-    this.model = options.model ?? OPENAI_MODEL;
+    this.model = options.model ?? DEFAULT_OPENAI_ROAST_MODEL;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.usageRecorder = options.usageRecorder;
   }

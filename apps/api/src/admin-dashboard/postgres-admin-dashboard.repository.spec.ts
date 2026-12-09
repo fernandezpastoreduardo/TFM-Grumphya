@@ -948,7 +948,8 @@ describe("PostgresAdminDashboardRepository", () => {
   );
 
   it.each([
-    ["gpt-5.4-mini", 1000, 500, 0.003],
+    ["gpt-5.4-mini", 1000, 500, 0.0033],
+    ["gpt-6-luna", 1000, 500, 0.000385],
     ["unlisted-test-model", 1000, 500, null],
   ] as const)(
     "records AI usage and its estimated cost for model %s",
@@ -1003,7 +1004,7 @@ describe("PostgresAdminDashboardRepository", () => {
         1000,
         1000,
         500,
-        0.002325,
+        0.0025575,
       ],
     );
   });

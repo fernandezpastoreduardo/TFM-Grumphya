@@ -14,9 +14,10 @@ import {
   recordAiUsageSafely,
   type AiUsageRecorder,
 } from "../infrastructure/ai/ai-usage";
+import { OPENAI_API_ENDPOINTS } from "../infrastructure/ai/openai-api-endpoints";
 
-const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
-export const DEFAULT_OPENAI_MODEL = "gpt-5.4-mini";
+const OPENAI_RESPONSES_ENDPOINT = OPENAI_API_ENDPOINTS.responses;
+export const DEFAULT_OPENAI_MODEL = "gpt-6-luna";
 const DEFAULT_REASONING_EFFORT = "low";
 const MAX_OUTPUT_TOKENS = 6_000;
 const OPENAI_RESPONSE_ERROR = "OpenAI evaluation response is invalid.";

@@ -4,6 +4,7 @@ import { createEvaluationProvider } from "../../idea-evaluation/evaluation-provi
 import { runEvaluationSmokeWithRetry } from "./production-ai-smoke-retry";
 
 const OPENAI_API_KEY_ENV = "OPENAI_API_KEY";
+const OPENAI_ROAST_MODEL_ENV = "OPENAI_ROAST_MODEL";
 const ROAST_SMOKE_MESSAGE = "Hoy he terminado mi tarea antes de la hora.";
 const IDEA_SMOKE_INPUT = {
   ideaText: "Quiero crear una app sin detalles.",
@@ -36,7 +37,10 @@ async function verifyIdeaEvaluation(): Promise<boolean> {
 
 async function verifyRoastReply(): Promise<boolean> {
   try {
-    const provider = new OpenAiRoastReplyPort({ apiKey: requireApiKey() });
+    const provider = new OpenAiRoastReplyPort({
+      apiKey: requireApiKey(),
+      model: process.env[OPENAI_ROAST_MODEL_ENV]?.trim(),
+    });
     await provider.reply(ROAST_SMOKE_MESSAGE);
     return true;
   } catch {

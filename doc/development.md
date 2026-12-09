@@ -311,8 +311,9 @@ reinicia `pnpm dev`:
 
 ```dotenv
 EVALUATION_PROVIDER=openai
-OPENAI_MODEL=gpt-5.4-mini
+OPENAI_MODEL=gpt-6-luna
 OPENAI_REASONING_EFFORT=low
+OPENAI_ROAST_MODEL=gpt-6-luna
 ```
 
 Guarda `OPENAI_API_KEY` en el archivo local ignorado `.env`. El valor de
@@ -341,12 +342,15 @@ idea y el tono a la API. El adaptador pasa el tono al modelo con instrucciones
 que limitan su efecto al copy visible; el modelo genera un `headline` nuevo para
 cada resultado y el servidor compone `message`. El tono nunca cambia el
 veredicto ni la puntuación. Las respuestas se solicitan con JSON Schema estricto
-y `store: false`,
-pero esto **no equivale a Zero Data Retention**: según los controles vigentes de
-OpenAI, el uso ordinario de API puede generar logs de abuso que incluyan prompts
-y respuestas y conservarlos hasta 30 días. Revisa la [política de controles de
-datos de OpenAI](https://developers.openai.com/api/docs/guides/your-data) antes
-de enviar ideas reales.
+y `store: false`; el código enruta las llamadas por `eu.api.openai.com`. La
+residencia regional solo garantiza el procesamiento en la UE si el proyecto de
+OpenAI es elegible y la tiene configurada. `store: false` **no equivale a Zero
+Data Retention**: los controles ordinarios pueden conservar logs de abuso hasta
+30 días. ZDR requiere aprobación y activación en la organización/proyecto. No
+hay fallback global: si el proyecto no admite la región, la llamada falla.
+Consulta la [residencia de datos](https://developers.openai.com/api/docs/guides/data-residency)
+y los [controles de datos](https://developers.openai.com/api/docs/guides/your-data)
+antes de enviar ideas reales.
 
 La validación semántica del backend sigue siendo autoritativa: JSON bien
 formado no garantiza que la decisión respete la rúbrica. Si falta la

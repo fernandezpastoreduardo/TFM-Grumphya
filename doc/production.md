@@ -161,7 +161,7 @@ Instala Docker Engine con Compose v2 en el VPS, clona esta rama en `/opt/grumphy
 3. Deja los archivos bajo control de `root` y con permisos privados: `chown -R root:root .secrets .env.production && chmod 700 .secrets && chmod 600 .secrets/* .env.production`. Ejecuta Compose como `root` en este VPS; el helper comprueba el propietario y los permisos antes de actualizar.
 4. Rellena los archivos en el VPS con secretos nuevos y únicos. No los copies al repositorio ni a la imagen. No los pongas en comandos, historial de shell, argumentos de construcción, `VITE_*` ni registros.
 5. En `postgres_admin_settings`, define una contraseña aleatoria y única para el usuario bootstrap `postgres`. En `database_settings`, define el nombre de la base, el usuario runtime dedicado y otra contraseña larga aleatoria. El usuario runtime no es superusuario. En `grumphya_env`, define `ACCESS_TOKEN_SECRET` y `ANONYMOUS_IP_HMAC_SECRET` con al menos 32 bytes aleatorios cada uno. Para recibir métricas sintéticas de Lighthouse, añade opcionalmente `QUALITY_METRICS_INGEST_TOKEN` con un valor aleatorio Base64URL de al menos 32 caracteres; configura el mismo valor como secreto `LIGHTHOUSE_INGEST_TOKEN` en GitHub Actions. No reutilices valores entre campos o entornos.
-6. Completa `openai_key` con la clave del servidor y `openai_settings` con el proveedor/modelo elegido. Completa `mail_settings` con las credenciales SMTP. `security_alert_settings` se reserva al destinatario operativo de las alertas y debe contener solo `SECURITY_ALERT_RECIPIENT=<dirección autorizada>`. Genera `host_security_event_key` con 32 bytes aleatorios codificados Base64URL y modo `600`; el futuro observador Linux y el monitor usarán el mismo archivo, pero la API no lo recibe. No actives las alertas hasta comprobar que el destinatario está cubierto por la finalidad de seguridad y privacidad vigente.
+6. Completa `openai_key` con la clave de producción actual y `openai_settings` con `EVALUATION_PROVIDER=openai`, `OPENAI_MODEL=gpt-6-luna`, `OPENAI_REASONING_EFFORT=low` y `OPENAI_ROAST_MODEL=gpt-6-luna`. Mantén las claves fuera del checkout; el smoke manual de Actions usa únicamente su secreto `OPENAI_API_KEY` existente. Comprueba en el proyecto asociado a esa clave que residencia UE y ZDR están habilitados antes del release; sin confirmación, no despliegues. Completa `mail_settings` con las credenciales SMTP. `security_alert_settings` se reserva al destinatario operativo de las alertas y debe contener solo `SECURITY_ALERT_RECIPIENT=<dirección autorizada>`. Genera `host_security_event_key` con 32 bytes aleatorios codificados Base64URL y modo `600`; el futuro observador Linux y el monitor usarán el mismo archivo, pero la API no lo recibe. No actives las alertas hasta comprobar que el destinatario está cubierto por la finalidad de seguridad y privacidad vigente.
 7. Crea `audit_writer_settings` con modo `600`, propietario `root:root`, `PGDATABASE`, `PGUSER=grumphya_audit_writer`, la contraseña rotada del escritor, la clave pública de atestación, los `kid` allowlisted y el proveedor/modelo. No pongas allí secretos de la API, OpenAI, SMTP, retención ni la privada de atestación. El helper exige este archivo antes de aceptar una release porque el escritor interno debe persistir la evidencia firmada aunque `AUDIT_ENABLED=false`.
 8. `admin_settings` solo se monta en el comando explícito de aprovisionamiento de Jappy. No se carga al iniciar la API. Guarda ahí una contraseña inicial que cumpla 12–128 caracteres e incluya mayúscula, minúscula, número y símbolo.
 9. En `.env.production`, configura `DOMAIN` como nombre DNS sin esquema ni ruta. `WEB_ORIGIN` puede quedar vacío para usar `https://$DOMAIN`, o contener el origen HTTPS exacto. `DEPLOY_SHA` puede quedar vacío para una instalación manual; antes del bootstrap de CI escribe ahí el SHA completo (40 caracteres) de la versión inicial que acabas de probar.
@@ -393,9 +393,15 @@ El job `supply-chain` de CI ejecuta también ese smoke con la imagen API
 candidata, después del escaneo Trivy y antes de guardar y empaquetar las
 imágenes para el despliegue. Solo lo hace para una ejecución autorizada desde
 `main` que haya confirmado el despliegue; requiere el secreto `OPENAI_API_KEY`
-de Actions y usa `gpt-5.4-mini` con razonamiento bajo para la evaluación. El
-roast usa también `gpt-5.4-mini` con razonamiento desactivado. Las solicitudes no
-se almacenan (`store: false`) y emplean entradas sintéticas fijas. Puede
+de Actions y usa `gpt-6-luna` con razonamiento bajo para evaluación y roast
+(razonamiento desactivado). Las rutas de IA llaman al endpoint europeo; las
+solicitudes Responses mantienen `store: false` y el smoke usa entradas
+sintéticas fijas. El proyecto de OpenAI debe tener habilitada la residencia de
+datos e inferencia UE. Para la máxima privacidad, ZDR debe estar aprobado y
+activado en la organización y el proyecto; el código no puede verificar ni
+activar esos controles. No se debe desplegar hasta confirmar los ajustes de
+cuenta. La residencia regional no cubre los metadatos de sistema, y OpenAI
+documenta excepciones de seguridad en ZDR. Puede
 consumir hasta cuatro completions de evaluación y dos solicitudes de roast por
 los reintentos descritos arriba. Si falta la clave
 o falla cualquiera de las operaciones, CI no continúa con el release. El smoke
