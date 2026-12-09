@@ -16,7 +16,7 @@ describe("OpenAiUserAvatarModerator", () => {
     await expect(moderator.isSuitableForAllAges(IMAGE)).resolves.toBe(true);
 
     expect(request).toHaveBeenCalledWith(
-      "https://eu.api.openai.com/v1/moderations",
+      "https://api.openai.com/v1/moderations",
       expect.objectContaining({
         method: "POST",
         headers: expect.objectContaining({ Authorization: "Bearer test-key" }),

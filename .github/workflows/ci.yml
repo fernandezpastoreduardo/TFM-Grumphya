@@ -375,6 +375,7 @@ jobs:
             --env OPENAI_MODEL=gpt-6-luna \
             --env OPENAI_REASONING_EFFORT=low \
             --env OPENAI_ROAST_MODEL=gpt-6-luna \
+            --env OPENAI_API_REGION=global \
             "$API_IMAGE" \
             apps/api/dist/infrastructure/ai/production-ai-smoke.js
       - name: Smoke test the scanned production images with isolated Compose resources

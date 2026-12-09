@@ -114,6 +114,7 @@ cat > "$TEMP_ROOT/.secrets/openai_settings" <<'EOF'
 EVALUATION_PROVIDER=openai
 OPENAI_MODEL=gpt-6-luna
 OPENAI_ROAST_MODEL=gpt-6-luna
+OPENAI_API_REGION=global
 EOF
 cat > "$TEMP_ROOT/.secrets/openai_key" <<'EOF'
 OPENAI_API_KEY=ci-fake-openai-key-no-requests-are-made

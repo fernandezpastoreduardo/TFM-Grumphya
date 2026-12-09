@@ -11,7 +11,7 @@ const IDEA_TEXT = "Una app para coordinar voluntarios en el barrio";
 const TIME_SENSITIVE_PROMISE_IDEA =
   "El servicio promete mostrar resultados actuales a sus usuarios.";
 const POLICY_VERSION = "grumphya-concept-v11";
-const OPENAI_RESPONSES_ENDPOINT = "https://eu.api.openai.com/v1/responses";
+const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
 const MODEL_DECISION = {
   status: "IDEA_INSUFICIENTE",
   headline: "Faltan piezas para valorar esta idea.",

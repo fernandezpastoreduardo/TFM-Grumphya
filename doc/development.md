@@ -342,12 +342,14 @@ idea y el tono a la API. El adaptador pasa el tono al modelo con instrucciones
 que limitan su efecto al copy visible; el modelo genera un `headline` nuevo para
 cada resultado y el servidor compone `message`. El tono nunca cambia el
 veredicto ni la puntuación. Las respuestas se solicitan con JSON Schema estricto
-y `store: false`; el código enruta las llamadas por `eu.api.openai.com`. La
-residencia regional solo garantiza el procesamiento en la UE si el proyecto de
-OpenAI es elegible y la tiene configurada. `store: false` **no equivale a Zero
-Data Retention**: los controles ordinarios pueden conservar logs de abuso hasta
-30 días. ZDR requiere aprobación y activación en la organización/proyecto. No
-hay fallback global: si el proyecto no admite la región, la llamada falla.
+y `store: false`. `OPENAI_API_REGION` selecciona estrictamente `global` o `eu`
+para Responses, embeddings y moderación; por defecto se usa `global`, que es la
+región del proyecto actual. Configura `eu` solo cuando el proyecto de la clave
+tenga habilitada la residencia UE; una región incompatible falla y nunca se
+redirige silenciosamente. Sin ZDR, los registros de abuso pueden conservarse
+hasta 30 días. `store: false` y desactivar el logging de llamadas no equivalen a
+ZDR. El ajuste de entrenamiento de ChatGPT no controla la API; sus entradas y
+salidas no se usan por defecto para entrenar modelos.
 Consulta la [residencia de datos](https://developers.openai.com/api/docs/guides/data-residency)
 y los [controles de datos](https://developers.openai.com/api/docs/guides/your-data)
 antes de enviar ideas reales.
