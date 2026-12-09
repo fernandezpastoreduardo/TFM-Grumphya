@@ -311,8 +311,9 @@ reinicia `pnpm dev`:
 
 ```dotenv
 EVALUATION_PROVIDER=openai
-OPENAI_MODEL=gpt-5.4-mini
+OPENAI_MODEL=gpt-6-luna
 OPENAI_REASONING_EFFORT=low
+OPENAI_ROAST_MODEL=gpt-6-luna
 ```
 
 Guarda `OPENAI_API_KEY` en el archivo local ignorado `.env`. El valor de
@@ -341,12 +342,17 @@ idea y el tono a la API. El adaptador pasa el tono al modelo con instrucciones
 que limitan su efecto al copy visible; el modelo genera un `headline` nuevo para
 cada resultado y el servidor compone `message`. El tono nunca cambia el
 veredicto ni la puntuación. Las respuestas se solicitan con JSON Schema estricto
-y `store: false`,
-pero esto **no equivale a Zero Data Retention**: según los controles vigentes de
-OpenAI, el uso ordinario de API puede generar logs de abuso que incluyan prompts
-y respuestas y conservarlos hasta 30 días. Revisa la [política de controles de
-datos de OpenAI](https://developers.openai.com/api/docs/guides/your-data) antes
-de enviar ideas reales.
+y `store: false`. `OPENAI_API_REGION` selecciona estrictamente `global` o `eu`
+para Responses, embeddings y moderación; por defecto se usa `global`, que es la
+región del proyecto actual. Configura `eu` solo cuando el proyecto de la clave
+tenga habilitada la residencia UE; una región incompatible falla y nunca se
+redirige silenciosamente. Sin ZDR, los registros de abuso pueden conservarse
+hasta 30 días. `store: false` y desactivar el logging de llamadas no equivalen a
+ZDR. El ajuste de entrenamiento de ChatGPT no controla la API; sus entradas y
+salidas no se usan por defecto para entrenar modelos.
+Consulta la [residencia de datos](https://developers.openai.com/api/docs/guides/data-residency)
+y los [controles de datos](https://developers.openai.com/api/docs/guides/your-data)
+antes de enviar ideas reales.
 
 La validación semántica del backend sigue siendo autoritativa: JSON bien
 formado no garantiza que la decisión respete la rúbrica. Si falta la

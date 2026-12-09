@@ -12,6 +12,7 @@ import {
 
 const OPENAI_API_KEY_ENV = "OPENAI_API_KEY";
 const OPENAI_API_KEY = "configured-test-key";
+const OPENAI_ROAST_MODEL_ENV = "OPENAI_ROAST_MODEL";
 const REGISTRATION_IDS = [
   "openai-roast",
   "openai-embedding",
@@ -48,7 +49,12 @@ describe("active OpenAI adapter registration", () => {
 
   it("records the active adapter products without including configuration values", () => {
     vi.stubEnv(OPENAI_API_KEY_ENV, OPENAI_API_KEY);
-    expect(createRoastReplyProvider(repository as never)).toBeDefined();
+    vi.stubEnv(OPENAI_ROAST_MODEL_ENV, "test-roast-model");
+    const roastProvider = createRoastReplyProvider(repository as never);
+    expect(roastProvider).toBeDefined();
+    expect(roastProvider).toMatchObject({
+      model: "test-roast-model",
+    });
     expect(createTextEmbeddingProvider(repository as never)).toBeDefined();
     expect(createIdeaEquivalenceProvider(repository as never)).toBeDefined();
     expect(

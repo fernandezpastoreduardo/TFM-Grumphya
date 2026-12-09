@@ -35,7 +35,10 @@ import { UserDeleteModule } from "./user-delete/user-delete.module";
 import { AuthSecurityModule } from "./infrastructure/auth/auth-security.module";
 import { PlanUsageService } from "./register-with-plan/plan-usage.service";
 import { ROAST_REPLY_PORT } from "./roast/roast-reply.port";
-import { OpenAiRoastReplyPort } from "./roast/openai-roast-reply.port";
+import {
+  DEFAULT_OPENAI_ROAST_MODEL,
+  OpenAiRoastReplyPort,
+} from "./roast/openai-roast-reply.port";
 import { GetRoastRanking } from "./roast/get-roast-ranking.service";
 import { GetRoastRankingController } from "./roast/get-roast-ranking.controller";
 import { ROAST_RANKING_REPOSITORY } from "./roast/roast-ranking.models";
@@ -60,6 +63,7 @@ import { AnonymousAnalyticsService } from "./anonymous-analytics/anonymous-analy
 import { AuditModule } from "./audit/audit.module";
 
 const OPENAI_API_KEY_ENV = "OPENAI_API_KEY";
+const OPENAI_ROAST_MODEL_ENV = "OPENAI_ROAST_MODEL";
 export function createRoastReplyProvider(
   repository: AdminDashboardRepository,
 ): OpenAiRoastReplyPort | undefined {
@@ -67,6 +71,9 @@ export function createRoastReplyProvider(
   const provider = apiKey
     ? new OpenAiRoastReplyPort({
         apiKey,
+        model:
+          process.env[OPENAI_ROAST_MODEL_ENV]?.trim() ||
+          DEFAULT_OPENAI_ROAST_MODEL,
         usageRecorder: toUsageRecorder(repository),
       })
     : undefined;

@@ -6,10 +6,12 @@ import {
   EVALUATION_INSTRUCTIONS,
   OpenAiEvaluationPort,
 } from "../src/idea-evaluation/openai-evaluation.port";
+import { summarizeEvaluatorBenchmark } from "../src/idea-evaluation/evaluator-benchmark-metrics";
+import type { AiUsageRecord } from "../src/infrastructure/ai/ai-usage";
 
 const API_KEY_ENV = "OPENAI_API_KEY";
-const DEFAULT_MODEL = "gpt-5.4-mini";
-const POLICY_VERSION = "grumphya-concept-v9";
+const DEFAULT_MODEL = "gpt-6-luna";
+const POLICY_VERSION = "grumphya-concept-v11";
 const CASES_PATH = resolve(__dirname, "../evaluation/evaluator-cases.json");
 const USAGE_MESSAGE =
   "Uso: pnpm --filter @grumphya/api benchmark:evaluator [--models modelo-a,modelo-b] [--prompts nombre=archivo,nombre=archivo]";
@@ -23,6 +25,18 @@ type BenchmarkCase = {
 
 type PromptVariant = { name: string; instructions: string };
 type CliOptions = { models: string[]; promptFiles: string[] };
+type BenchmarkOutcome = {
+  caseId: string;
+  variant: string;
+  model: string;
+  status: string;
+  reasonCode: string | null;
+  passed: boolean;
+  durationMs: number;
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  outputTokens?: number;
+};
 
 function readOption(args: string[], name: string): string | undefined {
   const index = args.indexOf(name);
@@ -113,29 +127,35 @@ async function main(): Promise<void> {
     readCases(),
     loadPrompts(options.promptFiles),
   ]);
-  const outcomes: Array<{
-    caseId: string;
-    variant: string;
-    model: string;
-    status: string;
-    reasonCode: string | null;
-    passed: boolean;
-  }> = [];
+  const outcomes: BenchmarkOutcome[] = [];
 
   for (const model of options.models) {
     for (const prompt of prompts) {
+      const usageRecords: AiUsageRecord[] = [];
       const evaluator = new OpenAiEvaluationPort({
         apiKey,
         model,
         instructions: prompt.instructions,
+        usageRecorder: {
+          async record(record) {
+            usageRecords.push(record);
+          },
+        },
       });
       for (const testCase of cases) {
+        const usageStart = usageRecords.length;
+        const startedAt = performance.now();
         const raw = await evaluator.evaluate({
           ideaText: testCase.ideaText,
           tone: "soft",
           policyVersion: POLICY_VERSION,
           signal: new AbortController().signal,
         });
+        const durationMs = Math.max(
+          0,
+          Math.round(performance.now() - startedAt),
+        );
+        const usage = summarizeUsage(usageRecords.slice(usageStart));
         const decision = validateModelDecision(raw, testCase.ideaText);
         const statusMatches = testCase.expectedStatuses.includes(
           decision.status,
@@ -151,6 +171,8 @@ async function main(): Promise<void> {
           status: decision.status,
           reasonCode: decision.reason_code,
           passed: statusMatches && reasonMatches,
+          durationMs,
+          ...usage,
         });
       }
     }
@@ -173,6 +195,7 @@ async function main(): Promise<void> {
             ),
           )
         : 0,
+      performance: summarizeEvaluatorBenchmark(items),
     };
   });
   const consistency = cases.map((testCase) => {
@@ -205,6 +228,23 @@ async function main(): Promise<void> {
   process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
   if (variants.some((variant) => variant.expectedAgreementRate < 1))
     process.exitCode = 1;
+}
+
+function summarizeUsage(records: readonly AiUsageRecord[]): {
+  inputTokens?: number;
+  cachedInputTokens?: number;
+  outputTokens?: number;
+} {
+  if (records.length === 0) return {};
+  return records.reduce(
+    (total, record) => ({
+      inputTokens: total.inputTokens + record.inputTokens,
+      cachedInputTokens:
+        total.cachedInputTokens + (record.cachedInputTokens ?? 0),
+      outputTokens: total.outputTokens + record.outputTokens,
+    }),
+    { inputTokens: 0, cachedInputTokens: 0, outputTokens: 0 },
+  );
 }
 
 void main().catch((error: unknown) => {

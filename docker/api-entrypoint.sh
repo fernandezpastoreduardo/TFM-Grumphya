@@ -60,7 +60,7 @@ if [ -r "$SECRETS_DIR/database_settings" ]; then
 fi
 if [ -r "$SECRETS_DIR/openai_settings" ]; then
   load_api_settings "$SECRETS_DIR/openai_settings" \
-    EVALUATION_PROVIDER OPENAI_MODEL OPENAI_REASONING_EFFORT EVALUATION_TIMEOUT_MS
+    EVALUATION_PROVIDER OPENAI_MODEL OPENAI_REASONING_EFFORT OPENAI_ROAST_MODEL OPENAI_API_REGION EVALUATION_TIMEOUT_MS
 fi
 if [ -r "$SECRETS_DIR/openai_key" ]; then
   load_api_settings "$SECRETS_DIR/openai_key" OPENAI_API_KEY

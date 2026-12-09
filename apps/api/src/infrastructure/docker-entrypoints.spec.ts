@@ -44,6 +44,9 @@ const API_PROBE = `
     user: process.env.PGUSER,
     password: process.env.PGPASSWORD,
     provider: process.env.EVALUATION_PROVIDER,
+    openAiModel: process.env.OPENAI_MODEL,
+    openAiRoastModel: process.env.OPENAI_ROAST_MODEL,
+    openAiApiRegion: process.env.OPENAI_API_REGION,
     openAiKey: process.env.OPENAI_API_KEY,
     adminPasswordLoaded: process.env.ADMIN_PASSWORD !== undefined,
     host: process.env.PGHOST,
@@ -160,6 +163,9 @@ describe("Docker service entrypoints", () => {
       OPENAI_SETTINGS_FILE,
       [
         "EVALUATION_PROVIDER=openai",
+        "OPENAI_MODEL=gpt-6-luna",
+        "OPENAI_ROAST_MODEL=gpt-6-luna",
+        "OPENAI_API_REGION=global",
         "ACCESS_TOKEN_SECRET=must-not-replace-access-secret",
         "PGUSER=must-not-replace-database-user",
         "",
@@ -199,6 +205,9 @@ describe("Docker service entrypoints", () => {
       user: string;
       password: string;
       provider: string;
+      openAiModel: string;
+      openAiRoastModel: string;
+      openAiApiRegion: string;
       openAiKey: string;
       adminPasswordLoaded: boolean;
       host: string;
@@ -216,6 +225,9 @@ describe("Docker service entrypoints", () => {
       user: "app_test",
       password: "database-secret",
       provider: "openai",
+      openAiModel: "gpt-6-luna",
+      openAiRoastModel: "gpt-6-luna",
+      openAiApiRegion: "global",
       openAiKey: "api-secret",
       adminPasswordLoaded: false,
       host: "db",

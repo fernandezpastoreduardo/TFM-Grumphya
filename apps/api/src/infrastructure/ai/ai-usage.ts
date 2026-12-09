@@ -43,12 +43,17 @@ type ModelRate = {
   outputUsdPerMillion: number;
 };
 
-// Pricing snapshot consulted 2026-10-29; update alongside model configuration.
+// EU Standard pricing snapshot consulted 2026-12-09; update with model changes.
 const MODEL_RATES: Readonly<Record<string, ModelRate>> = {
   "gpt-5.4-mini": {
-    inputUsdPerMillion: 0.75,
-    cachedInputUsdPerMillion: 0.075,
-    outputUsdPerMillion: 4.5,
+    inputUsdPerMillion: 0.825,
+    cachedInputUsdPerMillion: 0.0825,
+    outputUsdPerMillion: 4.95,
+  },
+  "gpt-6-luna": {
+    inputUsdPerMillion: 0.11,
+    cachedInputUsdPerMillion: 0.011,
+    outputUsdPerMillion: 0.55,
   },
   "text-embedding-3-small": {
     inputUsdPerMillion: 0.02,

@@ -1,7 +1,8 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { OPENAI_API_ENDPOINTS } from "../infrastructure/ai/openai-api-endpoints";
 import type { UserAvatarModerator } from "./user-avatar.models";
 
-const MODERATION_ENDPOINT = "https://api.openai.com/v1/moderations";
+const MODERATION_ENDPOINT = OPENAI_API_ENDPOINTS.moderations;
 const MODERATION_MODEL = "omni-moderation-latest";
 const MODERATION_TIMEOUT_MS = 10_000;
 const MODERATION_ERROR = {

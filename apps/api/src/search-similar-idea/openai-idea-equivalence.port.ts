@@ -8,11 +8,12 @@ import {
   recordAiUsageSafely,
   type AiUsageRecorder,
 } from "../infrastructure/ai/ai-usage";
+import { OPENAI_API_ENDPOINTS } from "../infrastructure/ai/openai-api-endpoints";
 import { isSafeGeneratedHeadline } from "../infrastructure/validation/public-headline";
 import { REPEATED_IDEA_HEADLINE_FALLBACK } from "../infrastructure/copy/public-headlines";
 import { readOpenAiOutputText } from "../infrastructure/ai/read-openai-output-text";
 
-const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
+const OPENAI_RESPONSES_ENDPOINT = OPENAI_API_ENDPOINTS.responses;
 const SEMANTIC_JUDGE_MODEL = "gpt-5.4-mini";
 const OPERATION_NAME = "idea_equivalence";
 const DEFAULT_TIMEOUT_MS = 30_000;

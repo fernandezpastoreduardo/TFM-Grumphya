@@ -3,9 +3,10 @@ import {
   recordAiUsageSafely,
   type AiUsageRecorder,
 } from "../infrastructure/ai/ai-usage";
+import { OPENAI_API_ENDPOINTS } from "../infrastructure/ai/openai-api-endpoints";
 import { readOpenAiOutputText } from "../infrastructure/ai/read-openai-output-text";
 
-const OPENAI_RESPONSES_ENDPOINT = "https://api.openai.com/v1/responses";
+const OPENAI_RESPONSES_ENDPOINT = OPENAI_API_ENDPOINTS.responses;
 const FINGERPRINT_MODEL = "gpt-5.4-mini";
 const DEFAULT_TIMEOUT_MS = 30_000;
 const REQUEST_ERROR = "OpenAI idea normalization failed.";
