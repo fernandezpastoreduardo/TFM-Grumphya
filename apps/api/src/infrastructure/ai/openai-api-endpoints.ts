@@ -27,6 +27,7 @@ export function createOpenAiApiEndpoints(regionValue: string | undefined) {
   } as const;
 }
 
-export const OPENAI_API_ENDPOINTS = createOpenAiApiEndpoints(
+export const OPENAI_API_REGION = parseOpenAiApiRegion(
   process.env[OPENAI_API_REGION_ENV],
 );
+export const OPENAI_API_ENDPOINTS = createOpenAiApiEndpoints(OPENAI_API_REGION);

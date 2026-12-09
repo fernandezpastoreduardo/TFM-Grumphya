@@ -1,4 +1,8 @@
 import { Logger } from "@nestjs/common";
+import {
+  OPENAI_API_REGION,
+  type OpenAiApiRegion,
+} from "./openai-api-endpoints";
 
 export const AI_USAGE_RECORDER = Symbol("AI_USAGE_RECORDER");
 export const TOKENS_PER_MILLION = 1_000_000;
@@ -41,19 +45,22 @@ type ModelRate = {
   inputUsdPerMillion: number;
   cachedInputUsdPerMillion: number;
   outputUsdPerMillion: number;
+  regionalProcessingUplift?: boolean;
 };
 
-// EU Standard pricing snapshot consulted 2026-12-09; update with model changes.
+// Global Standard pricing snapshot consulted 2026-12-09; EU regional processing adds 10%.
 const MODEL_RATES: Readonly<Record<string, ModelRate>> = {
   "gpt-5.4-mini": {
-    inputUsdPerMillion: 0.825,
-    cachedInputUsdPerMillion: 0.0825,
-    outputUsdPerMillion: 4.95,
+    inputUsdPerMillion: 0.75,
+    cachedInputUsdPerMillion: 0.075,
+    outputUsdPerMillion: 4.5,
+    regionalProcessingUplift: true,
   },
   "gpt-6-luna": {
-    inputUsdPerMillion: 0.11,
-    cachedInputUsdPerMillion: 0.011,
-    outputUsdPerMillion: 0.55,
+    inputUsdPerMillion: 0.1,
+    cachedInputUsdPerMillion: 0.01,
+    outputUsdPerMillion: 0.5,
+    regionalProcessingUplift: true,
   },
   "text-embedding-3-small": {
     inputUsdPerMillion: 0.02,
@@ -67,6 +74,7 @@ export function calculateEstimatedCostUsd(
   inputTokens: number,
   outputTokens: number,
   cachedInputTokens = 0,
+  region: OpenAiApiRegion = OPENAI_API_REGION,
 ): number | null {
   const rate = MODEL_RATES[model];
   if (
@@ -81,11 +89,14 @@ export function calculateEstimatedCostUsd(
   )
     return null;
   const uncachedInputTokens = inputTokens - cachedInputTokens;
-  const cost =
+  const globalCost =
     (uncachedInputTokens * rate.inputUsdPerMillion +
       cachedInputTokens * rate.cachedInputUsdPerMillion +
       outputTokens * rate.outputUsdPerMillion) /
     TOKENS_PER_MILLION;
+  const regionalMultiplier =
+    region === "eu" && rate.regionalProcessingUplift ? 1.1 : 1;
+  const cost = globalCost * regionalMultiplier;
   return Math.round(cost * 1_000_000_000) / 1_000_000_000;
 }
 

@@ -12,7 +12,7 @@ describe("PrivacyPolicy", () => {
       screen.getByRole("heading", { name: /política de privacidad/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Versión 11 · 2 de diciembre de 2026/i),
+      screen.getByText(/Versión 12 · 9 de diciembre de 2026/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/borrador/i)).not.toBeInTheDocument();
     expect(
@@ -23,6 +23,16 @@ describe("PrivacyPolicy", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /uso de inteligencia artificial/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /hemos solicitado a OpenAI la habilitación de Zero Data Retention/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /ambas solicitudes siguen pendientes y todavía no están activas/i,
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByRole("heading", { name: /tus derechos/i }),

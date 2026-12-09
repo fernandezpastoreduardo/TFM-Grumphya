@@ -86,8 +86,10 @@ export function SummaryTab({
         usos sin cuenta también forman parte del gasto total y se muestran
         aparte. Eventos sin precio configurado:{" "}
         {data.estimatedAiCost.unpricedUsageEvents}. Los eventos anteriores a
-        registrar tokens cacheados no se pueden recalcular con exactitud; el
-        total es una estimación de uso, no la factura de OpenAI.
+        registrar tokens cacheados no se pueden recalcular con exactitud. Los
+        importes históricos conservan la estimación guardada al registrarse y no
+        se revaloran al cambiar tarifas. El total es una estimación de uso, no
+        la factura de OpenAI.
       </p>
       <section
         className="admin-dashboard-card admin-ai-costs"

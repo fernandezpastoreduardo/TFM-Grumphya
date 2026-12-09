@@ -5,9 +5,9 @@ describe("AI usage metrics", () => {
   it("estimates provider costs from token usage without storing request text", () => {
     expect(
       calculateEstimatedCostUsd("gpt-5.4-mini", 1_000_000, 1_000_000),
-    ).toBe(5.775);
+    ).toBe(5.25);
     expect(calculateEstimatedCostUsd("gpt-6-luna", 1_000_000, 1_000_000)).toBe(
-      0.66,
+      0.6,
     );
     expect(
       calculateEstimatedCostUsd("text-embedding-3-small", 1_000_000, 0),
@@ -32,13 +32,28 @@ describe("AI usage metrics", () => {
   it("estimates cached input tokens at the reduced cached rate", () => {
     expect(
       calculateEstimatedCostUsd("gpt-5.4-mini", 1_000_000, 0, 1_000_000),
-    ).toBe(0.0825);
+    ).toBe(0.075);
     expect(
       calculateEstimatedCostUsd("gpt-5.4-mini", 1_000_000, 0, 250_000),
-    ).toBe(0.639375);
+    ).toBe(0.58125);
     expect(
       calculateEstimatedCostUsd("gpt-6-luna", 1_000_000, 0, 1_000_000),
-    ).toBe(0.011);
+    ).toBe(0.01);
+  });
+
+  it("applies the regional processing uplift only for the EU endpoint", () => {
+    expect(
+      calculateEstimatedCostUsd("gpt-6-luna", 1_000_000, 1_000_000, 0, "eu"),
+    ).toBe(0.66);
+    expect(
+      calculateEstimatedCostUsd(
+        "gpt-6-luna",
+        1_000_000,
+        1_000_000,
+        0,
+        "global",
+      ),
+    ).toBe(0.6);
   });
 
   it("reads cached token usage and rejects counts above total input", () => {

@@ -16,7 +16,7 @@ export function PrivacyPolicy() {
           comparten y durante cuánto tiempo los conservamos.
         </p>
         <p className="privacy-policy-version">
-          Versión 11 · 2 de diciembre de 2026
+          Versión 12 · 9 de diciembre de 2026
         </p>
       </header>
 
@@ -265,6 +265,17 @@ export function PrivacyPolicy() {
           </a>
         </p>
         <p>
+          Actualmente, las llamadas se procesan mediante el endpoint Global de
+          OpenAI. Hemos solicitado a OpenAI la habilitación de Zero Data
+          Retention (ZDR) y del tratamiento con residencia de datos en la Unión
+          Europea para el proyecto de la API. A fecha de esta versión, ambas
+          solicitudes siguen pendientes y todavía no están activas; la respuesta
+          puede tardar unos días. Hasta que OpenAI las apruebe y se configuren,
+          se mantienen la ruta Global y los plazos de retención estándar
+          descritos arriba. Actualizaremos esta información cuando se confirme
+          el cambio.
+        </p>
+        <p>
           La evaluación valora la idea que has escrito, no tu idoneidad como
           persona. El resultado puede equivocarse y no sustituye una decisión
           profesional. No se usa para tomar decisiones automatizadas sobre ti
@@ -278,12 +289,13 @@ export function PrivacyPolicy() {
         <p>
           OpenAI interviene como proveedor técnico de las funciones de IA: puede
           recibir el texto de ideas o mensajes para generar respuestas y la
-          imagen procesada cuando se solicita moderar un avatar. El código se
-          conecta a la API global de OpenAI y no fija un endpoint regional
-          europeo. El despliegue documentado usa un VPS de IONOS para la web,
-          API y base de datos. IONOS también presta el servicio SMTP. Las copias
-          se conservan solo el tiempo estrictamente necesario para atender el
-          servicio y recuperar datos ante incidencias.
+          imagen procesada cuando se solicita moderar un avatar. El servicio se
+          conecta actualmente al endpoint Global. La residencia de datos en la
+          Unión Europea y ZDR se han solicitado, pero aún no están activos; la
+          solicitud puede tardar unos días. El despliegue documentado usa un VPS
+          de IONOS para la web, API y base de datos. IONOS también presta el
+          servicio SMTP. Las copias se conservan solo el tiempo estrictamente
+          necesario para atender el servicio y recuperar datos ante incidencias.
         </p>
         <p>
           La información contractual de OpenAI para clientes del Espacio
@@ -298,10 +310,10 @@ export function PrivacyPolicy() {
           <a href="https://openai.com/policies/sub-processor-list/">
             lista de subencargados
           </a>
-          . La aplicación usa el endpoint global y no acredita una región de
-          tratamiento determinada. La ubicación y configuración del proyecto y
-          las condiciones de los proveedores de alojamiento y correo deben
-          verificarse.
+          . La aplicación usa actualmente el endpoint Global y no acredita una
+          región de tratamiento europea. La ubicación y configuración del
+          proyecto y las condiciones de los proveedores de alojamiento y correo
+          deben verificarse.
         </p>
         <p>
           El sistema envía correos de verificación, recuperación de contraseña y

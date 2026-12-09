@@ -23,7 +23,7 @@ describe("evaluator benchmark metrics", () => {
       samples: 2,
       latencyMs: { average: 100, p50: 80, p95: 120 },
       tokens: { input: 2_000, cachedInput: 500, output: 300 },
-      estimatedCostUsd: 0.0003355,
+      estimatedCostUsd: 0.000305,
     });
   });
 

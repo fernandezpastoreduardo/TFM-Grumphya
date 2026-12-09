@@ -50,12 +50,15 @@ comandos de cada entorno.
   suscripción. No representan cobros ni contabilidad real.
 - Coste de IA: estimación calculada en USD a partir de los tokens reportados
   por llamadas completadas a proveedores instrumentados; el panel la convierte
-  y presenta en EUR con el tipo BCE fijo descrito abajo. Como las llamadas usan
-  el endpoint UE, el estimador aplica el recargo regional del 10%. Para `gpt-6-luna`,
-  cuenta 0,11 USD por millón de entrada sin caché, 0,011 con caché y 0,55 de
-  salida; la migración `035` conserva el contador cacheado. Eventos anteriores a
-  `035` no guardan la separación y
+  y presenta en EUR con el tipo BCE fijo descrito abajo. Producción usa el
+  endpoint Global y precios Standard Global. Para `gpt-6-luna`, cuenta 0,10 USD
+  por millón de entrada sin caché, 0,01 con caché y 0,50 de salida; para
+  `gpt-5.4-mini`, 0,75/0,075/4,50. OpenAI aplica un recargo del 10% a los
+  endpoints de procesamiento regional. La migración `035` conserva el contador
+  cacheado. Eventos anteriores a `035` no guardan la separación y
   mantienen su estimación antigua, sin posibilidad de recalcularlos fielmente.
+  Los importes históricos conservan la estimación guardada al registrarse; el
+  panel no los revalora automáticamente si cambian las tarifas.
   Esta cifra no es la factura de OpenAI; el gasto confirmado en su consola es la
   referencia para conciliarla. La semana empieza el lunes en
   `Europe/Madrid`. El histórico comienza con la migración `023`; no hay
