@@ -86,21 +86,21 @@ describe.skipIf(!DATABASE_URL)("admin dashboard AI cost attribution", () => {
     const snapshot = await repository.getSnapshot();
     const { estimatedAiCost } = snapshot;
 
-    expect(estimatedAiCost.totalUsd).toBeCloseTo(4.5);
+    expect(estimatedAiCost.totalUsd).toBeCloseTo(4.725);
     expect(estimatedAiCost.totalByActor).toEqual({
-      registeredUsersUsd: 1.5,
-      adminsUsd: 1.5,
-      anonymousUsd: 1.5,
+      registeredUsersUsd: 1.575,
+      adminsUsd: 1.575,
+      anonymousUsd: 1.575,
     });
     expect(estimatedAiCost.weeklyByActor).toEqual({
-      registeredUsersUsd: 0.75,
-      adminsUsd: 0.75,
-      anonymousUsd: 0.75,
+      registeredUsersUsd: 0.825,
+      adminsUsd: 0.825,
+      anonymousUsd: 0.825,
     });
-    expect(estimatedAiCost.weeklyUsd).toBeCloseTo(2.25);
+    expect(estimatedAiCost.weeklyUsd).toBeCloseTo(2.475);
     // Admin spend remains attributed after deletion; the average uses the one active account.
-    expect(estimatedAiCost.weeklyAveragePerAccountUsd).toBeCloseTo(1.5);
-    expect(estimatedAiCost.totalAveragePerAccountUsd).toBeCloseTo(3);
+    expect(estimatedAiCost.weeklyAveragePerAccountUsd).toBeCloseTo(1.65);
+    expect(estimatedAiCost.totalAveragePerAccountUsd).toBeCloseTo(3.15);
     expect(estimatedAiCost.activeRegisteredAccountCount).toBe(1);
     expect(estimatedAiCost.activeAdminAccountCount).toBe(0);
     expect(estimatedAiCost.weeklyTrend).toHaveLength(8);
@@ -111,10 +111,10 @@ describe.skipIf(!DATABASE_URL)("admin dashboard AI cost attribution", () => {
       totalUsd: 2.25,
     });
     expect(estimatedAiCost.weeklyTrend.at(-1)).toMatchObject({
-      registeredUsersUsd: 0.75,
-      adminsUsd: 0.75,
-      anonymousUsd: 0.75,
-      totalUsd: 2.25,
+      registeredUsersUsd: 0.825,
+      adminsUsd: 0.825,
+      anonymousUsd: 0.825,
+      totalUsd: 2.475,
     });
   });
 
