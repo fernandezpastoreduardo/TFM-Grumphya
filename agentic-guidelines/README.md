@@ -16,15 +16,16 @@ Aplica estas fuentes en este orden y resuelve cualquier discrepancia antes de ca
 
 ## Lectura rápida por tipo de tarea
 
-| Si vas a…                                            | Lee primero                                                                             | Consulta también                                                                                           |
-| ---------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| Entender producto, alcance y criterios de aceptación | [`sections.md`](sections.md)                                                            | [`features.md`](features.md), [`copy-style.md`](copy-style.md)                                             |
-| Implementar o modificar una funcionalidad            | [`features.md`](features.md)                                                            | El contrato de [`Dtos.md`](Dtos.md), [`persistence.md`](persistence.md) y la guía de componente pertinente |
-| Cambiar evaluación, puntuación o seguridad de IA     | [`scoring-viability-software.md`](scoring-viability-software.md)                        | [`ai-evaluation.md`](ai-evaluation.md), [`features.md`](features.md), [`Dtos.md`](Dtos.md)                 |
-| Diseñar interfaz o microcopy                         | [`UI-aestethics.md`](UI-aestethics.md)                                                  | [`copy-style.md`](copy-style.md), [`sections.md`](sections.md), [`components.md`](components.md)           |
-| Cambiar persistencia o contratos de API              | [`persistence.md`](persistence.md) o [`Dtos.md`](Dtos.md), según corresponda            | [`features.md`](features.md) y el esquema/código actual                                                    |
-| Explorar una mejora todavía no priorizada            | [`wanna-bes.md`](wanna-bes.md)                                                          | No la implementes sin encargo o aprobación de alcance                                                      |
-| Trabajar en desarrolloseguro.org                     | [Repositorio independiente](https://github.com/fernandezpastoreduardo/desarrolloseguro) | Usa las guías y el código de ese repositorio; Grumphya solo conserva el enlace y una ficha académica local |
+| Si vas a…                                                  | Lee primero                                                                             | Consulta también                                                                                           |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Entender producto, alcance y criterios de aceptación       | [`sections.md`](sections.md)                                                            | [`features.md`](features.md), [`copy-style.md`](copy-style.md)                                             |
+| Implementar o modificar una funcionalidad                  | [`features.md`](features.md)                                                            | El contrato de [`Dtos.md`](Dtos.md), [`persistence.md`](persistence.md) y la guía de componente pertinente |
+| Cambiar evaluación, puntuación o seguridad de IA           | [`scoring-viability-software.md`](scoring-viability-software.md)                        | [`ai-evaluation.md`](ai-evaluation.md), [`features.md`](features.md), [`Dtos.md`](Dtos.md)                 |
+| Diseñar interfaz o microcopy                               | [`UI-aestethics.md`](UI-aestethics.md)                                                  | [`copy-style.md`](copy-style.md), [`sections.md`](sections.md), [`components.md`](components.md)           |
+| Cambiar persistencia o contratos de API                    | [`persistence.md`](persistence.md) o [`Dtos.md`](Dtos.md), según corresponda            | [`features.md`](features.md) y el esquema/código actual                                                    |
+| Cambiar Docker, Compose o el ciclo de vida de sus recursos | [`docker-resource-lifecycle.md`](docker-resource-lifecycle.md)                          | `/doc` y las configuraciones/scripts concretos afectados                                                   |
+| Explorar una mejora todavía no priorizada                  | [`wanna-bes.md`](wanna-bes.md)                                                          | No la implementes sin encargo o aprobación de alcance                                                      |
+| Trabajar en desarrolloseguro.org                           | [Repositorio independiente](https://github.com/fernandezpastoreduardo/desarrolloseguro) | Usa las guías y el código de ese repositorio; Grumphya solo conserva el enlace y una ficha académica local |
 
 ## Alcance de los documentos
 
