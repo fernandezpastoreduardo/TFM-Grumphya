@@ -5,6 +5,7 @@ import {
   Header,
   HttpCode,
   HttpStatus,
+  Inject,
   Post,
   Req,
 } from "@nestjs/common";
@@ -14,7 +15,10 @@ import { AnonymousAnalyticsService } from "./anonymous-analytics.service";
 
 @Controller("anonymous-analytics")
 export class AnonymousAnalyticsController {
-  constructor(private readonly analytics: AnonymousAnalyticsService) {}
+  constructor(
+    @Inject(AnonymousAnalyticsService)
+    private readonly analytics: AnonymousAnalyticsService,
+  ) {}
 
   @Post()
   @HttpCode(HttpStatus.NO_CONTENT)

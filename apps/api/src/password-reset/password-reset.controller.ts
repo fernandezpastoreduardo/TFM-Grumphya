@@ -1,9 +1,12 @@
-import { Body, Controller, Post } from "@nestjs/common";
+import { Body, Controller, Inject, Post } from "@nestjs/common";
 import { PasswordResetService } from "./password-reset.service";
 
 @Controller("auth/password-reset")
 export class PasswordResetController {
-  constructor(private readonly service: PasswordResetService) {}
+  constructor(
+    @Inject(PasswordResetService)
+    private readonly service: PasswordResetService,
+  ) {}
 
   @Post("request")
   request(@Body() body: unknown) {

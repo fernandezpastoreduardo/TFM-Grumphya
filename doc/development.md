@@ -99,7 +99,7 @@ archivos de entorno y artefactos locales del contexto de build.
 Los servicios API y web usan el usuario sin privilegios `node` de la imagen;
 el build asigna `/workspace` a ese usuario antes de cambiar la identidad de
 runtime. Los entrypoints `docker/api-entrypoint.sh` y
-`docker/postgres-development-entrypoint.sh` configura el bootstrap local de PostgreSQL sin TLS;
+`docker/postgres-development-entrypoint.sh` configuran el bootstrap local de PostgreSQL sin TLS;
 `docker/postgres-entrypoint.sh` mantiene el contrato de producción con sus secretos y TLS.
 El entrypoint de API lee desde `/run/secrets` solo los ajustes que necesita.
 El contenedor de API recibe el secreto de DB como
