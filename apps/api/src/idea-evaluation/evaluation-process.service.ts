@@ -170,7 +170,7 @@ function toPublicResponse(
     score,
     headline: needsReview
       ? getReviewHeadline(tone)
-      : renderHeadline(decision.status, tone, decision.headline),
+      : renderHeadline(decision.status, tone),
     message: needsReview
       ? renderReviewMessage(decision.message, tone)
       : renderMessage(decision, tone),
@@ -196,7 +196,6 @@ function toPublicResponse(
 async function evaluateWithTimeout(
   port: EvaluationPort,
   ideaText: string,
-  tone: "soft" | "hard",
   userId?: string,
   timeoutMs = getEvaluationTimeoutMs(),
 ): Promise<unknown> {
@@ -211,7 +210,6 @@ async function evaluateWithTimeout(
   const evaluationPromise = Promise.resolve().then(() =>
     port.evaluate({
       ideaText,
-      tone,
       policyVersion: POLICY_VERSION,
       signal: abortController.signal,
       ...(userId ? { userId } : {}),
@@ -246,7 +244,6 @@ async function evaluateAndValidate(
       rawDecision = await evaluateWithTimeout(
         port,
         ideaText,
-        tone,
         userId,
         remainingMs,
       );

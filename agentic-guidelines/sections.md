@@ -40,9 +40,9 @@ if you need more info about any feature of any section refer to ./agentic-guidel
   an explicit continuation. Showing the notice alone does not consume an
   evaluation; continuing reserves one. Without a match, the evaluator runs and
   a new rejection may add a safe title to Worst Ideas. The evaluator receives
-  the idea, policy version and selected tone; the tone instruction affects the
-  generated headline, while the server composes the explanation for that tone.
-  Neither can change the decision or score. The same key/payload
+  the idea and policy version; the server composes the explanation and selects
+  a local headline by status and selected tone. The tone cannot change the
+  decision or score. The same key/payload
   replays the response for 24 hours; errors release a reservation. Anonymous
   idea and roast counters are independent, each with three lifetime uses per
   browser profile and server-side enforcement.

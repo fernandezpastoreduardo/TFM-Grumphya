@@ -38,7 +38,7 @@ const HARD_REJECTION_MESSAGE_PREFIX =
 const EXPECTED_NEUTRAL_RESULT = {
   status: "SIN_BLOQUEO_EVIDENTE",
   score: 9.03,
-  headline: "La idea pasa este primer repaso, con confeti prudente.",
+  headline: "Sigue en pie. No es para celebrarlo.",
   message: `${HARD_CLEAR_MESSAGE_PREFIX}${NEUTRAL_MESSAGE}`,
 };
 const UNAVAILABLE_RESPONSE = {
@@ -62,7 +62,6 @@ function expectExceptionNotToRetainIdea(exception: unknown) {
 function createCompleteDecision(): ModelDecision {
   return {
     status: "SIN_BLOQUEO_EVIDENTE",
-    headline: "La idea pasa este primer repaso, con confeti prudente.",
     evaluated: [
       { id: "C01", state: "PUNTUADO", score: 71 },
       { id: "C02", state: "PUNTUADO", score: 72 },
@@ -89,7 +88,6 @@ function createCompleteDecision(): ModelDecision {
 function createRejectedDecision(): ModelDecision {
   return {
     status: "RECHAZADA",
-    headline: "Esta idea necesita un cambio de rumbo.",
     evaluated: [
       { id: "C01", state: "PUNTUADO", score: 13 },
       { id: "C02", state: "PUNTUADO", score: 50 },
@@ -139,7 +137,6 @@ function createExistingProductDecision(): ModelDecision {
 function createUndefinedUserValueDecision(): ModelDecision {
   return {
     status: "RECHAZADA",
-    headline: "El contador se queda sin motivo de uso.",
     evaluated: [
       { id: "C01", state: "PUNTUADO", score: 60 },
       { id: "C02", state: "PUNTUADO", score: 60 },
@@ -167,7 +164,6 @@ function createUndefinedUserValueDecision(): ModelDecision {
 function createInsufficientDecision(): ModelDecision {
   return {
     status: "IDEA_INSUFICIENTE",
-    headline: "Faltan piezas para valorar esta idea.",
     evaluated: [],
     stop_at: null,
     reason_code: null,
@@ -205,19 +201,23 @@ afterEach(() => {
 });
 
 describe("EvaluationProcessService", () => {
-  it("sends the selected tone to the evaluation port", async () => {
+  it("keeps the selected tone out of the evaluator input", async () => {
     const port = createPort(createCompleteDecision());
     const service = new EvaluationProcessService(port);
 
-    await service.evaluate({ ideaText: VALID_IDEA, tone: "hard" });
+    const response = await service.evaluate({
+      ideaText: VALID_IDEA,
+      tone: "hard",
+    });
 
     expect(port.evaluate).toHaveBeenCalledTimes(1);
     expect(port.evaluate).toHaveBeenCalledWith({
       ideaText: VALID_IDEA,
-      tone: "hard",
       policyVersion: POLICY_VERSION,
       signal: expect.any(AbortSignal),
     });
+    expect(response.headline).toBe("Sigue en pie. No es para celebrarlo.");
+    expect(response.message).toMatch(/^No hay motivo para celebrar todavía:/u);
   });
 
   it("returns only the public fields with the average score and rendered tone", async () => {
@@ -238,7 +238,7 @@ describe("EvaluationProcessService", () => {
     ).resolves.toEqual({
       status: "RECHAZADA",
       score: 1.65,
-      headline: "Esta idea necesita un cambio de rumbo.",
+      headline: "¡Un abrazo y confeti para esta pega importante!",
       message: `${SOFT_MESSAGE_PREFIX}${REJECTION_MESSAGE}`,
       safeTitle: "Riesgo de privacidad sin mitigaciones",
       failedCriteria: ["La idea deja la puerta abierta a tus datos."],
@@ -339,7 +339,7 @@ describe("EvaluationProcessService", () => {
     ).resolves.toEqual({
       status: "RECHAZADA",
       score: 1.65,
-      headline: "Esta idea necesita un cambio de rumbo.",
+      headline: "La propuesta se ha estampado contra lo esencial.",
       message: `${HARD_REJECTION_MESSAGE_PREFIX}${REJECTION_MESSAGE}`,
       safeTitle: "Riesgo de privacidad sin mitigaciones",
       failedCriteria: ["La idea deja la puerta abierta a tus datos."],
@@ -444,7 +444,7 @@ describe("EvaluationProcessService", () => {
       expect(result).toEqual({
         status: "SIN_BLOQUEO_EVIDENTE",
         score: 8.57,
-        headline: "La idea pasa este primer repaso, con confeti prudente.",
+        headline: "¡Qué ilusión! Ha superado el primer repaso.",
         message: `${SOFT_MESSAGE_PREFIX}${NEUTRAL_MESSAGE}`,
       });
       expect(fake.calls).toHaveLength(1);
@@ -511,7 +511,7 @@ describe("EvaluationProcessService", () => {
     expect(result).toEqual({
       status: "SIN_BLOQUEO_EVIDENTE",
       score: 9.03,
-      headline: "La idea pasa este primer repaso, con confeti prudente.",
+      headline: "¡Qué ilusión! Ha superado el primer repaso.",
       message: `${SOFT_MESSAGE_PREFIX}${NEUTRAL_MESSAGE}`,
     });
     expect(port.evaluate).toHaveBeenCalledTimes(2);
@@ -560,7 +560,7 @@ describe("EvaluationProcessService", () => {
     ).resolves.toEqual({
       status: "SIN_BLOQUEO_EVIDENTE",
       score: 7,
-      headline: "La idea pasa este primer repaso, con confeti prudente.",
+      headline: "Sigue en pie. No es para celebrarlo.",
       message: `${HARD_CLEAR_MESSAGE_PREFIX}${NEUTRAL_MESSAGE}`,
     });
   });
@@ -607,6 +607,7 @@ describe("EvaluationProcessService", () => {
 
     expect(result).toEqual({
       ...EXPECTED_NEUTRAL_RESULT,
+      headline: "¡Qué ilusión! Ha superado el primer repaso.",
       message: `${SOFT_MESSAGE_PREFIX}${NEUTRAL_MESSAGE}`,
     });
     expect(port.evaluate).toHaveBeenCalledTimes(2);

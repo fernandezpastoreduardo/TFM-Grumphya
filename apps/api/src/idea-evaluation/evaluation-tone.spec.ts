@@ -18,7 +18,6 @@ const REJECTION_MESSAGE =
 const SOFT_MESSAGE_PREFIX_WORD_COUNT = 8;
 const DECISION: ModelDecision = {
   status: "SIN_BLOQUEO_EVIDENTE",
-  headline: "La idea sigue entera, tampoco te emociones.",
   evaluated: [
     { id: "C01", state: "PUNTUADO", score: 50 },
     { id: "C02", state: "INDETERMINADO", score: null },
@@ -43,28 +42,16 @@ const DECISION: ModelDecision = {
 const LONG_VALID_MESSAGE = NEUTRAL_MESSAGE;
 
 describe("renderMessage", () => {
-  it("uses a fresh model-generated headline for each evaluation outcome", () => {
-    expect(
-      renderHeadline(
-        "SIN_BLOQUEO_EVIDENTE",
-        "hard",
-        "La idea sigue entera, tampoco te emociones.",
-      ),
-    ).toBe("La idea sigue entera, tampoco te emociones.");
-    expect(
-      renderHeadline(
-        "RECHAZADA",
-        "soft",
-        "¡Con todo mi cariño, esta idea necesita otro plan!",
-      ),
-    ).toBe("¡Con todo mi cariño, esta idea necesita otro plan!");
-    expect(
-      renderHeadline(
-        "IDEA_INSUFICIENTE",
-        "hard",
-        "Faltan piezas para montar este invento.",
-      ),
-    ).toBe("Faltan piezas para montar este invento.");
+  it("uses a deterministic headline for the selected tone and outcome", () => {
+    expect(renderHeadline("SIN_BLOQUEO_EVIDENTE", "hard")).toBe(
+      "Sigue en pie. No es para celebrarlo.",
+    );
+    expect(renderHeadline("RECHAZADA", "soft")).toBe(
+      "¡Un abrazo y confeti para esta pega importante!",
+    );
+    expect(renderHeadline("IDEA_INSUFICIENTE", "hard")).toBe(
+      "Mucho tráiler; falta la película.",
+    );
   });
 
   it("preserves the factual explanation while applying a distinct tone", () => {
