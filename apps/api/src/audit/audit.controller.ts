@@ -1,4 +1,4 @@
-import { All, Controller, Req, UseGuards } from "@nestjs/common";
+import { All, Controller, Inject, Req, UseGuards } from "@nestjs/common";
 import type { AuditRequest } from "./audit-technical-auth";
 import { auditError } from "./audit-errors";
 import { AuditTechnicalAuthGuard } from "./audit-technical-auth";
@@ -11,7 +11,8 @@ import { ProcessorInventoryService } from "./processor-inventory.service";
 @UseGuards(AuditTechnicalAuthGuard, AuditRequestPolicyGuard)
 export class AuditController {
   constructor(
-    private readonly service: AuditService,
+    @Inject(AuditService) private readonly service: AuditService,
+    @Inject(ProcessorInventoryService)
     private readonly processors: ProcessorInventoryService,
   ) {}
 
