@@ -14,9 +14,14 @@ export const TONE_OPTIONS: {
   {
     tone: "hard",
     label: "Dame tu mejor golpe",
-    description: "Sin azúcar: critico la idea, nunca a quien la propone.",
+    description: "Con la delicadeza de un portazo en mitad de una siesta.",
   },
 ];
+export const TONE_STEP_HEADING = "Lo quieres con azúcar o con tortas";
+export const STEP_PROGRESS_LABELS = {
+  idea: "Paso 1 de 2",
+  tone: "Paso 2 de 2",
+} as const;
 export const EMPTY_IDEA_MESSAGE =
   "Hay aire. Mucho aire. Escribe la idea y lo intentamos de nuevo.";
 export const LONG_IDEA_MESSAGE = `Son más de ${MAX_IDEA_LENGTH} caracteres y aún no aterriza. Recorta el rodeo.`;

@@ -2849,12 +2849,8 @@
 
 .home-functional-column {
   min-width: 0;
-  border: 2px solid var(--color-teal-dark);
-  border-radius: 28px;
-  padding: clamp(20px, 2.6vw, 30px);
   color: #172123;
-  background: var(--color-paper);
-  box-shadow: 7px 8px 0 #226b7026;
+  background: transparent;
 }
 
 .home-heading {
@@ -2940,11 +2936,6 @@
   .home-hero-layout {
     grid-template-columns: minmax(0, 1fr);
     gap: 18px;
-  }
-
-  .home-functional-column {
-    border-radius: 22px;
-    padding: 18px 14px;
   }
 
   .home-workspace {
@@ -3113,5 +3104,36 @@
   .home-page::before,
   .home-page::after {
     background-image: none;
+  }
+}
+
+@media (min-width: 980px) {
+  .home-heading-copy {
+    gap: 8px;
+  }
+
+  .home-heading-copy h1 {
+    display: grid;
+    justify-items: start;
+    gap: 0.12em;
+    font-size: clamp(2rem, 3vw, 2.8rem);
+    letter-spacing: -0.055em;
+  }
+
+  .home-heading-copy h1 .hero-line {
+    display: block;
+    width: max-content;
+    max-width: none;
+    white-space: nowrap;
+  }
+
+  .home-heading-copy .home-rude-line {
+    max-width: 660px;
+    margin-top: 0;
+    line-height: 1.25;
+  }
+
+  .home-functional-column .home-workspace {
+    margin-top: 24px;
   }
 }

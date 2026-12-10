@@ -16,16 +16,18 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   transparente, copy breve con jerarquía clara, mascota con presencia y
   controles interactivos en primer plano. Los acentos pueden variar por
   sección sin cambiar esa gramática.
-- En Home, el copy y el formulario de idea forman una tarjeta clara en la
-  columna funcional; la columna de la mascota conserva su escenario. El
-  textarea usa un tono verde muy claro para distinguirse de la tarjeta.
-- El formulario de Home avanza en dos pasos: primero muestra «1. Escribe, pega
-  o dicta tu idea» cuando el navegador admite reconocimiento local, y «1.
-  Escribe o pega tu idea» cuando no; después muestra el textarea y «Adelante»,
-  y a continuación la elección de tono y «Evaluar idea». El dictado no se
-  ofrece si no se puede comprobar el soporte local. El botón «Borrar idea»,
-  visible cuando hay texto, limpia el campo sin enviar nada. «Cambiar idea»
-  conserva el texto y el tono elegidos.
+- En Home, el texto del hero queda fuera de los marcos del formulario. Cada
+  paso aparece en su propio panel claro con borde turquesa y una insignia
+  amarilla «Paso N de 2» acompañada de adornos geométricos. El panel del primer
+  paso lleva el título «A ver, cuéntame», un textarea blanco con foco cian y el
+  botón turquesa «Adelante»; en escritorio el textarea tiene una altura mínima
+  de 152 px. El segundo paso lleva el título «Lo quieres con azúcar o con
+  tortas», ofrece las dos tarjetas de tono y los botones «Cambiar idea» y
+  «Evaluar idea». El hero conserva sus dos frases destacadas en líneas
+  separadas en escritorio.
+  El formulario mantiene el dictado solo cuando puede comprobar el soporte
+  local. El botón «Borrar idea», visible cuando hay texto, limpia el campo sin
+  enviar nada. «Cambiar idea» conserva el texto y el tono elegidos.
   Al enviar la evaluación, el formulario vuelve al primer paso y conserva el
   texto de la idea; al cerrar el diálogo del resultado, la persona puede
   escribir o editar otra idea directamente. Tras recibir un resultado, la
@@ -131,11 +133,12 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   la acción, con foco visible y estados accesibles.
 - Las tarjetas de tono «Tengo la piel fina» y «Dame tu mejor golpe» son la
   excepción de color: mantienen sus fondos azul y rosa y texto negro también en
-  modo oscuro. La tarjeta suave usa la pose con venda
-  `idea-tone-soft-bandage-v2.svg`; la intensa, la pose de boxeo
-  `idea-tone-hard-boxing-v2.svg`. Cada tarjeta integra la ilustración desde el
-  borde inferior izquierdo, dejando aire sobre la mascota y el texto a su
-  derecha.
+  modo oscuro. La tarjeta suave usa
+  `apps/web/public/assets/grumphya/idea-tone-soft-bandage-v3.png`; la intensa,
+  `apps/web/public/assets/grumphya/idea-tone-hard-boxing-v3.png`. Son PNG
+  transparentes optimizados. Las ilustraciones llegan a sangre a los bordes
+  izquierdo e inferior de cada tarjeta y el contenedor las recorta en sus
+  esquinas redondeadas; el texto queda en una columna aparte a su derecha.
 - El cambio claro/oscuro se presenta como un switch con sol y luna en los
   extremos y un accionador claro que se desplaza entre ambos; el accionador no
   contiene otro icono. El selector de tono sigue siendo un control separado.

@@ -95,7 +95,7 @@ describe("App", () => {
       screen.getByRole("link", { name: /grumphya, inicio/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("textbox", { name: /escribe o pega tu idea/i }),
+      screen.getByRole("textbox", { name: /cuéntame/i }),
     ).toBeInTheDocument();
     await waitFor(() =>
       expect(fetchMock).toHaveBeenCalledWith(

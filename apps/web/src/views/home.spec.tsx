@@ -21,7 +21,7 @@ vi.mock("../shared/hooks/use-pending-email-verification", () => ({
 
 const TEST_IDEA_TEXT = "Una app para coordinar voluntarios en el barrio";
 const SHORT_INSULT_IDEA_TEXT = "idiota";
-const IDEA_INPUT_NAME = /(escribe, pega o dicta|escribe o pega) tu idea/i;
+const IDEA_INPUT_NAME = /cuéntame/i;
 const NEXT_STEP_BUTTON_NAME = /^adelante$/i;
 const SUBMIT_BUTTON_NAME = /^evaluar idea/i;
 const LOADING_BUTTON_NAME = /evaluando/i;

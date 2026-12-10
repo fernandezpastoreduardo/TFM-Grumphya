@@ -5,6 +5,10 @@ import {
 } from "../../shared/components/loading-skeleton";
 import "./get-user-idea.scss";
 import { IdeaInput } from "./components/IdeaInput";
+import {
+  IdeaStepProgress,
+  IdeaStepTitle,
+} from "./components/IdeaStepDecoration";
 import { MAX_IDEA_LENGTH } from "./idea-input-rules";
 import type { GetUserIdeaRequest, IdeaTone } from "./models";
 import { validateIdeaText } from "./validate-idea-text";
@@ -15,6 +19,8 @@ import {
   NEXT_STEP_LABEL,
   PREVIOUS_STEP_LABEL,
   PUBLIC_RANKING_NOTICE,
+  STEP_PROGRESS_LABELS,
+  TONE_STEP_HEADING,
   TONE_OPTIONS,
 } from "./get-user-idea.constants";
 
@@ -122,7 +128,8 @@ export function GetUserIdea({
   return (
     <form className="idea-form" onSubmit={handleSubmit} noValidate>
       {step === "idea" ? (
-        <>
+        <div className="idea-step-panel">
+          <IdeaStepProgress label={STEP_PROGRESS_LABELS.idea} />
           <IdeaInput
             value={ideaText}
             onChange={handleIdeaChange}
@@ -141,14 +148,17 @@ export function GetUserIdea({
               onClick={handleContinue}
             >
               {NEXT_STEP_LABEL}
-              <SubmitButtonDecoration />
+              <SubmitButtonDecoration showRays />
             </button>
           </div>
-        </>
+        </div>
       ) : (
-        <>
+        <div className="idea-step-panel idea-step-panel-tone">
+          <IdeaStepProgress label={STEP_PROGRESS_LABELS.tone} />
           <fieldset className="idea-tone-options">
-            <legend>2. Elige cómo quieres que te responda</legend>
+            <legend>
+              <IdeaStepTitle>{TONE_STEP_HEADING}</IdeaStepTitle>
+            </legend>
             {TONE_OPTIONS.map((option, index) => (
               <label className="idea-tone-option" key={option.tone}>
                 <input
@@ -173,22 +183,24 @@ export function GetUserIdea({
               </label>
             ))}
           </fieldset>
-          <button
-            className="idea-submit"
-            type="submit"
-            disabled={isSubmitting || remainingAttempts === null}
-          >
-            {isSubmitting ? BUTTON_LABEL.LOADING : BUTTON_LABEL.IDLE}
-            <SubmitButtonDecoration />
-          </button>
-          <button
-            className="idea-back-button"
-            type="button"
-            onClick={() => setStep("idea")}
-          >
-            {PREVIOUS_STEP_LABEL}
-          </button>
-        </>
+          <div className="idea-step-actions idea-tone-actions">
+            <button
+              className="idea-back-button"
+              type="button"
+              onClick={() => setStep("idea")}
+            >
+              {PREVIOUS_STEP_LABEL}
+            </button>
+            <button
+              className="idea-submit"
+              type="submit"
+              disabled={isSubmitting || remainingAttempts === null}
+            >
+              {isSubmitting ? BUTTON_LABEL.LOADING : BUTTON_LABEL.IDLE}
+              <SubmitButtonDecoration />
+            </button>
+          </div>
+        </div>
       )}
       {remainingAttempts === null ? (
         <LoadingSkeleton
@@ -208,7 +220,7 @@ export function GetUserIdea({
   );
 }
 
-function SubmitButtonDecoration() {
+function SubmitButtonDecoration({ showRays = false }: { showRays?: boolean }) {
   return (
     <>
       <svg
@@ -219,22 +231,26 @@ function SubmitButtonDecoration() {
       >
         <path d="M2 9h21m-7-7 7 7-7 7" />
       </svg>
-      <span
-        className="submit-ray-cluster submit-ray-cluster-start"
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span />
-      </span>
-      <span
-        className="submit-ray-cluster submit-ray-cluster-end"
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span />
-      </span>
+      {showRays ? (
+        <>
+          <span
+            className="submit-ray-cluster submit-ray-cluster-start"
+            aria-hidden="true"
+          >
+            <span />
+            <span />
+            <span />
+          </span>
+          <span
+            className="submit-ray-cluster submit-ray-cluster-end"
+            aria-hidden="true"
+          >
+            <span />
+            <span />
+            <span />
+          </span>
+        </>
+      ) : null}
     </>
   );
 }

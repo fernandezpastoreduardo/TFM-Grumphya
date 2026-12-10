@@ -10,6 +10,7 @@ import {
 } from "./IdeaInput.constants";
 import { TranscriptUserIdea } from "../../transcript-user-idea/transcript-user-idea";
 import { useSpeechToTextSupport } from "../../../shared/hooks/use-speech-to-text-support";
+import { IdeaStepTitle } from "./IdeaStepDecoration";
 
 type IdeaInputProps = {
   value: string;
@@ -32,7 +33,7 @@ export function IdeaInput({
   return (
     <div className="idea-input-field">
       <label className="idea-input-label" htmlFor={INPUT_ID}>
-        {IDEA_INPUT_LABEL}
+        <IdeaStepTitle>{IDEA_INPUT_LABEL}</IdeaStepTitle>
       </label>
       <div className="idea-input-area">
         <textarea

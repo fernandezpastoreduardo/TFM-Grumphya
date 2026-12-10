@@ -8,7 +8,7 @@ import * as speechToText from "../../shared/utils/speech-to-text";
 const VALID_IDEA = "Una aplicación para organizar los turnos de una clínica";
 const CLIPBOARD_IDEA = "Una app para compartir herramientas entre vecinos";
 const UNSAFE_ERROR_TEXT = '<script>alert("xss")</script>';
-const INPUT_LABEL = /escribe o pega tu idea/i;
+const INPUT_LABEL = /^a ver, cuéntame$/i;
 const NEXT_STEP_LABEL = /^adelante$/i;
 const BACK_TO_IDEA_LABEL = /cambiar idea/i;
 const SUBMIT_LABEL = /^evaluar idea/i;
@@ -26,9 +26,10 @@ describe("GetUserIdea", () => {
 
   it("shows the idea step first, validates it, and advances to tone selection", async () => {
     const user = userEvent.setup();
-    render(<GetUserIdea onSubmit={vi.fn()} />);
+    const { container } = render(<GetUserIdea onSubmit={vi.fn()} />);
 
     expect(screen.getByRole("textbox", { name: INPUT_LABEL })).toBeVisible();
+    expect(screen.getByText("Paso 1 de 2")).toBeVisible();
     expect(
       screen.getByText(/si rechazamos tu idea/i).closest("p"),
     ).toHaveTextContent(
@@ -58,9 +59,26 @@ describe("GetUserIdea", () => {
     ).toBeVisible();
     expect(
       screen.getByText(
-        "Sin azúcar: critico la idea, nunca a quien la propone.",
+        "Con la delicadeza de un portazo en mitad de una siesta.",
       ),
     ).toBeVisible();
+    expect(screen.getByText("Paso 2 de 2")).toBeVisible();
+    expect(
+      screen.getByRole("group", {
+        name: "Lo quieres con azúcar o con tortas",
+      }),
+    ).toBeVisible();
+    const toneIllustrations = container.querySelectorAll(
+      ".idea-tone-illustration",
+    );
+    expect(toneIllustrations).toHaveLength(2);
+    toneIllustrations.forEach((illustration) => {
+      expect(illustration).toHaveAttribute("aria-hidden", "true");
+    });
+    expect(
+      screen.getByRole("button", { name: BACK_TO_IDEA_LABEL }),
+    ).toBeVisible();
+    expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeVisible();
     expect(
       screen.queryByRole("textbox", { name: INPUT_LABEL }),
     ).not.toBeInTheDocument();
@@ -422,6 +440,10 @@ describe("GetUserIdea", () => {
     await user.keyboard("{ArrowRight}");
     expect(
       screen.getByRole("radio", { name: /dame tu mejor golpe/i }),
+    ).toHaveFocus();
+    await user.tab();
+    expect(
+      screen.getByRole("button", { name: BACK_TO_IDEA_LABEL }),
     ).toHaveFocus();
     await user.tab();
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toHaveFocus();
