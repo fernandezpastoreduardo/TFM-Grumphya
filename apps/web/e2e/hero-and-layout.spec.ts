@@ -125,9 +125,9 @@ test("keeps the Home hero and workspace spacing at desktop width", async ({
   expect(desktopSpacing).toEqual({
     headingMarginBottom: "0px",
     headingMinHeight: "0px",
-    workspaceMarginTop: "12px",
+    workspaceMarginTop: "24px",
     copyPaddingTop: "0px",
-    copyGap: "20px",
+    copyGap: "8px",
     resultMarginTop: "40px",
     marketingMarginTop: "40px",
     footerMarginTop: "40px",
@@ -168,15 +168,15 @@ test("keeps the Home hero and workspace spacing at desktop width", async ({
   const toneIllustrations = [
     {
       selector: ".idea-tone-illustration-soft",
-      asset: "/assets/grumphya/idea-tone-soft-bandage-v2.svg",
+      asset: "/assets/grumphya/idea-tone-soft-bandage-v3.png",
     },
     {
       selector: ".idea-tone-illustration-hard",
-      asset: "/assets/grumphya/idea-tone-hard-boxing-v2.svg",
+      asset: "/assets/grumphya/idea-tone-hard-boxing-v3.png",
     },
   ] as const;
   await page
-    .getByRole("textbox", { name: /escribe o pega tu idea/i })
+    .getByRole("textbox", { name: /a ver, cuéntame/i })
     .fill("Una app para compartir herramientas entre vecinos");
   await page.getByRole("button", { name: /adelante/i }).click();
   for (const illustration of toneIllustrations) {
@@ -186,7 +186,7 @@ test("keeps the Home hero and workspace spacing at desktop width", async ({
     expect(renderedBackground).toContain(illustration.asset);
     const response = await page.request.get(illustration.asset);
     expect(response.ok()).toBe(true);
-    expect(response.headers()["content-type"]).toContain("image/svg+xml");
+    expect(response.headers()["content-type"]).toContain("image/png");
     expect(await assetHasTransparentPixels(page, illustration.asset)).toBe(
       true,
     );

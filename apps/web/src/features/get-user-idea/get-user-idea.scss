@@ -1301,8 +1301,12 @@
   min-height: 64px;
   margin: 0;
   border-radius: 999px;
-  background: #05aeb8;
+  background: #087f89;
   font-size: 1.3rem;
+}
+
+.idea-step-panel .idea-submit:disabled {
+  opacity: 1;
 }
 
 .idea-step-panel .idea-tone-options {
@@ -1410,7 +1414,7 @@
 
 .idea-step-panel .idea-tone-actions .idea-submit {
   padding-inline: 8px;
-  background: #05aeb8;
+  background: #087f89;
 }
 
 .idea-step-panel .idea-tone-actions .idea-submit:disabled {
@@ -1434,6 +1438,10 @@
 }
 
 @media (max-width: 640px) {
+  .idea-step-panel .idea-ranking-privacy-note {
+    margin-bottom: 12px;
+  }
+
   .idea-step-panel {
     gap: 14px;
     margin-top: 26px;
