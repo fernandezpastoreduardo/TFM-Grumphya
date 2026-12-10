@@ -1,4 +1,3 @@
-import { isSafeGeneratedHeadline } from "../infrastructure/validation/public-headline";
 import {
   isSafePublicTitle,
   PUBLIC_CONTROL_PATTERN as CONTROL_PATTERN,
@@ -51,7 +50,6 @@ export type EvaluatedCriterion =
 
 export type ModelDecision = {
   status: EvaluationDecisionStatus;
-  headline: string | null;
   evaluated: EvaluatedCriterion[];
   stop_at: EvaluationCriterionId | null;
   reason_code: EvaluationReasonCode | null;
@@ -443,16 +441,11 @@ export function renderReviewMessage(message: unknown, tone: unknown): string {
   return removeInternalRubricAliases(renderedMessage);
 }
 
-export function renderHeadline(
-  status: unknown,
-  tone: unknown,
-  generatedHeadline?: unknown,
-): string {
+export function renderHeadline(status: unknown, tone: unknown): string {
   if (!isDecisionStatus(status)) throw new Error(INVALID_VISIBLE_MESSAGE);
   if (tone !== "soft" && tone !== "hard") {
     throw new Error(INVALID_TONE_MESSAGE);
   }
-  if (isSafeGeneratedHeadline(generatedHeadline)) return generatedHeadline;
   return RESULT_HEADLINES[status][tone];
 }
 
@@ -632,9 +625,6 @@ export function validateModelDecision(
 
   const decision: ModelDecision = {
     status: input.status,
-    headline: isSafeGeneratedHeadline(input.headline, ideaText)
-      ? input.headline
-      : null,
     evaluated,
     ...fields,
     safeTitle,

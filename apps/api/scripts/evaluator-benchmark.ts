@@ -147,7 +147,6 @@ async function main(): Promise<void> {
         const startedAt = performance.now();
         const raw = await evaluator.evaluate({
           ideaText: testCase.ideaText,
-          tone: "soft",
           policyVersion: POLICY_VERSION,
           signal: new AbortController().signal,
         });

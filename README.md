@@ -51,16 +51,14 @@ nvm install
 nvm use
 ```
 
-Prepara dependencias y configuración local. `pnpm db:setup` genera `.env.docker` con secretos aleatorios de desarrollo; crea también los otros dos archivos locales que Compose y `pnpm dev` esperan:
+Prepara las dependencias:
 
 ```sh
 npm install --global pnpm@12.5.1
 pnpm install --frozen-lockfile
-pnpm db:setup
-touch .env.openai .env
 ```
 
-Los archivos `.env*` están excluidos de Git; no compartas sus secretos. La aplicación no necesita una clave de OpenAI para arrancar, pero la evaluación de ideas, la similitud, el roast y la moderación de avatares requieren ese proveedor. Para habilitarlos, guarda `OPENAI_API_KEY` en `.env` y configura `EVALUATION_PROVIDER=openai` en `.env.openai`. Esas funciones envían solicitudes a OpenAI; revisa la [configuración y privacidad de IA](doc/development.md#evaluación-de-ideas) y [credenciales](doc/credentials.md) antes de probar con datos reales. Sin SMTP, los mensajes de verificación y recuperación quedan disponibles como previsualización local en <http://127.0.0.1:3000/api/dev/mail-preview/latest>; en desarrollo no hace falta configurar un servicio de correo.
+El primer `pnpm dev` crea automáticamente `.env.docker` con credenciales aleatorias de PostgreSQL y secretos de desarrollo, además de `.env.openai` y `.env` vacíos. Los archivos `.env*` están excluidos de Git; no compartas sus secretos. El proyecto arranca sin clave de proveedor, pero las funciones de IA no estarán disponibles. Para usar OpenAI, guarda `OPENAI_API_KEY` en `.env` y configura `EVALUATION_PROVIDER=openai` en `.env.openai`. Las evaluaciones, la similitud, el roast y la moderación de avatares envían solicitudes al proveedor; revisa la [configuración y privacidad de IA](doc/development.md#evaluación-de-ideas) y [credenciales](doc/credentials.md) antes de probar con datos reales. Sin SMTP, los mensajes de verificación y recuperación quedan disponibles como previsualización local en <http://127.0.0.1:3000/api/dev/mail-preview/latest>; en desarrollo no hace falta configurar un servicio de correo.
 
 ### Desarrollo con Node.js y PostgreSQL en Docker
 
@@ -72,9 +70,10 @@ Este comando levanta PostgreSQL 17 con pgvector en Docker y ejecuta NestJS y Vit
 
 ### Aplicación completa en Docker
 
-Para ejecutar PostgreSQL, API y web en contenedores locales, con los tres servicios en estado saludable:
+Para ejecutar PostgreSQL, API y web en contenedores locales, prepara primero los archivos ignorados (el comando es idempotente y conserva los valores existentes):
 
 ```sh
+pnpm dev:setup
 docker compose --env-file .env.docker up -d --build --wait
 ```
 

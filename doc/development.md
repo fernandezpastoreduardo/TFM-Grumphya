@@ -6,13 +6,13 @@
 - Docker Desktop y PostgreSQL 17 con extensión pgvector 0.8.x (arranca con Compose).
 - Para tests E2E: navegador Chromium de Playwright.
 
-En este Mac, Node/pnpm estaban disponibles; Docker Desktop está instalado y probado. PostgreSQL de Homebrew también está instalado, pero el proyecto usa su propio contenedor aislado; el puerto publicado predeterminado es 5433. Si otro proyecto ya ocupa ese puerto, cambia `GRUMPHYA_DB_HOST_PORT` en `.env.docker`; para el flujo mixto con API en el host, cambia además `PGPORT` al mismo puerto. En Compose la API conecta a `db:5432` por la red interna.
+El proyecto usa su propio contenedor aislado de PostgreSQL; el puerto publicado predeterminado es 5433. Si otro proyecto ya ocupa ese puerto, cambia `GRUMPHYA_DB_HOST_PORT` en `.env.docker`; para el flujo mixto con API en el host, cambia además `PGPORT` al mismo puerto. En Compose la API conecta a `db:5432` por la red interna.
 
 ## Preparación local
 
 ```sh
 pnpm install
-pnpm db:setup
+pnpm dev:setup
 ```
 
 ## Comprobación local antes de CI
@@ -37,15 +37,14 @@ usar Docker, ejecútalo desde el primer intento con el acceso elevado de la term
 no repitas antes la misma operación fallida en el sandbox. Esa elevación solo cubre
 el índice Git y el daemon Docker locales, no concede acceso al VPS ni inicia Actions.
 
-`pnpm db:setup` genera `.env.docker` con una contraseña de desarrollo y secretos HMAC de IP y access token aleatorios, y permisos de archivo `0600`; está excluida de Git. No copies esos valores a producción. Para E2E, instala Chromium una vez con `pnpm --filter @grumphya/web exec playwright install chromium`.
+`pnpm dev:setup` crea o completa `.env.docker`, `.env.openai` y `.env` con permisos `0600`; genera credenciales PostgreSQL aleatorias y conserva la configuración existente. `.env.docker` separa la contraseña bootstrap de PostgreSQL de la contraseña del rol de aplicación. Todos están excluidos de Git. No copies esos valores a producción. Para E2E, instala Chromium una vez con `pnpm --filter @grumphya/web exec playwright install chromium`.
 
 ## Arranque
 
 ### Stack completo en Docker
 
 Para revisión local con base de datos persistente, prepara primero los archivos
-de entorno locales con `pnpm db:setup` y asegúrate de que existan `.env.openai`
-y `.env`. Configura una contraseña fuerte `ADMIN_PASSWORD` en `.env` para el
+de entorno locales con `pnpm dev:setup`. Configura una contraseña fuerte `ADMIN_PASSWORD` en `.env` para el
 aprovisionamiento explícito local de Jappy; `OPENAI_API_KEY` solo hace falta para las funciones
 de IA. Compose requiere esos archivos; no copies sus valores a documentación o
 Git. Después arranca o renueva los tres servicios:
@@ -100,8 +99,10 @@ archivos de entorno y artefactos locales del contexto de build.
 Los servicios API y web usan el usuario sin privilegios `node` de la imagen;
 el build asigna `/workspace` a ese usuario antes de cambiar la identidad de
 runtime. Los entrypoints `docker/api-entrypoint.sh` y
-`docker/postgres-entrypoint.sh` leen desde `/run/secrets` solo los ajustes que
-necesita cada servicio. El contenedor de API recibe el secreto de DB como
+`docker/postgres-development-entrypoint.sh` configura el bootstrap local de PostgreSQL sin TLS;
+`docker/postgres-entrypoint.sh` mantiene el contrato de producción con sus secretos y TLS.
+El entrypoint de API lee desde `/run/secrets` solo los ajustes que necesita.
+El contenedor de API recibe el secreto de DB como
 `PGPASSWORD` y elimina `GRUMPHYA_DB_PASSWORD` del entorno antes de iniciar
 NestJS. Además, aplica una allowlist distinta a cada archivo: `.env.docker`
 solo puede definir credenciales de PostgreSQL, JWT y HMAC; `.env.openai` solo
@@ -338,9 +339,8 @@ presupone honestidad ni buenas intenciones, analiza abuso, impacto, verificació
 contención y reparación, especialmente en interacciones presenciales entre
 desconocidos. No convierte riesgos exóticos ni detalles rutinarios en vetos.
 Cada envío se evalúa por separado y no pide aclaraciones. La interfaz envía la
-idea y el tono a la API. El adaptador pasa el tono al modelo con instrucciones
-que limitan su efecto al copy visible; el modelo genera un `headline` nuevo para
-cada resultado y el servidor compone `message`. El tono nunca cambia el
+idea y el tono a la API. El servidor compone `message` y selecciona un
+`headline` local según el estado y el tono. El tono nunca cambia el
 veredicto ni la puntuación. Las respuestas se solicitan con JSON Schema estricto
 y `store: false`. `OPENAI_API_REGION` selecciona estrictamente `global` o `eu`
 para Responses, embeddings y moderación; por defecto se usa `global`, que es la
@@ -358,11 +358,11 @@ La validación semántica del backend sigue siendo autoritativa: JSON bien
 formado no garantiza que la decisión respete la rúbrica. Si falta la
 configuración del proveedor, el endpoint responde `503`; el fake solo se
 registra en pruebas. En el flujo ordinario, la API envía a OpenAI el texto de la
-idea, la versión de política y el tono limitado al copy. Las cuatro respuestas
+idea y la versión de política. Las cuatro respuestas
 especiales deterministas se clasifican localmente y no envían el texto a OpenAI
 ni a la búsqueda de similitud. Para el flujo ordinario, el proveedor devuelve
-la evaluación y un titular generado según el tono elegido; el servidor valida
-el titular, usa un fallback seguro si no cumple y compone el mensaje visible.
+la evaluación; el servidor compone el mensaje y el titular visible según el
+tono elegido.
 El
 resultado del front presenta titular, puntuación y explicación específica; la
 UI no etiqueta los defectos como «bloqueos».
