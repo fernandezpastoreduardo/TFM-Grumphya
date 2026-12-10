@@ -2,15 +2,17 @@ services:
   db:
     image: pgvector/pgvector:0.8.7-pg17-bookworm
     restart: unless-stopped
-    command: ["/bin/sh", "/docker/postgres-entrypoint.sh"]
+    entrypoint: ["/bin/sh", "/docker/postgres-development-entrypoint.sh"]
+    command: ["postgres"]
     secrets:
       - grumphya_env
     ports:
       - "127.0.0.1:${GRUMPHYA_DB_HOST_PORT:-5433}:5432"
     volumes:
       - grumphya-postgres-data:/var/lib/postgresql/data
+      - ./docker/initdb/000-provision-runtime-role.sh:/docker-entrypoint-initdb.d/000-provision-runtime-role.sh:ro
       - ./docker/initdb/001-enable-pgvector.sql:/docker-entrypoint-initdb.d/001-enable-pgvector.sql:ro
-      - ./docker/postgres-entrypoint.sh:/docker/postgres-entrypoint.sh:ro
+      - ./docker/postgres-development-entrypoint.sh:/docker/postgres-development-entrypoint.sh:ro
     healthcheck:
       test: ["CMD-SHELL", 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
       interval: 5s
