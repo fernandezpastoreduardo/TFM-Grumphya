@@ -22,6 +22,8 @@ More examples of copy directly in spanish:
 
 ## Reglas operativas
 
+- En todos los textos visibles de la web, usar comillas dobles (`"`) y no comillas angulares (`« »`).
+
 - El tono puede ser irónico, nunca discriminatorio, amenazante o humillante.
 - `soft` mantiene la crítica constructiva y reduce la burla.
 - `hard` permite sarcasmo, pero siempre explica el defecto de la idea.

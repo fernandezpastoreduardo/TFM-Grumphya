@@ -150,7 +150,7 @@ export function AnalyticsPlanMonths({
           <tr>
             <th scope="col">Mes</th>
             <th scope="col">Plan</th>
-            <th scope="col">Clics en «Elegir»</th>
+            <th scope="col">Clics en "Elegir"</th>
             <th scope="col">Activaciones simuladas</th>
           </tr>
         </thead>

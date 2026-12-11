@@ -425,7 +425,7 @@ export function PrivacyPolicy() {
           identificador aleatorio del registro, dura hasta 400 días y se elimina
           al activar la cuenta o iniciar sesión. La intención de alta y la
           confirmación del plan caducan a los 15 minutos. La cookie de sesión
-          dura hasta 30 días si eliges «Recordarme» y, si no, es de sesión, con
+          dura hasta 30 días si eliges "Recordarme" y, si no, es de sesión, con
           caducidad máxima de 24 horas en el servidor. Todas son cookies propias{" "}
           <code>HttpOnly</code>, <code>SameSite=Strict</code> y
           <code>Secure</code> en producción. También se guarda en{" "}
@@ -438,7 +438,7 @@ export function PrivacyPolicy() {
           No se utilizan cookies de terceros ni servicios de analítica externos.
           Esto no significa que la página no establezca ninguna conexión con
           terceros: el sello externo de desarrolloseguro.org se describe en la
-          sección 5, «Quién puede recibir datos». En las páginas públicas,
+          sección 5, "Quién puede recibir datos". En las páginas públicas,
           Grumphya envía al servidor recuentos propios de vistas por página y
           tamaño aproximado de pantalla, además de clics para elegir plan. Para
           las vistas y los clics solo se guardan sumas por día y categoría; la
@@ -446,12 +446,12 @@ export function PrivacyPolicy() {
           de navegador, dirección completa ni texto enviado para esta finalidad.
           Una recarga cuenta otra vista, por lo que estas cifras no identifican
           personas ni representan visitas únicas. Las páginas con menos de diez
-          vistas se agrupan y solo se muestran como «Otras secciones» si juntas
+          vistas se agrupan y solo se muestran como "Otras secciones" si juntas
           llegan a diez; el reparto de pantalla solo aparece cuando ambas
           categorías llegan a diez y se redondea a saltos de cinco puntos. Los
           agregados se eliminan tras trece meses. Las activaciones simuladas se
           muestran como totales mensuales por plan, sin enlazarlas con las
-          vistas o los clics. El botón «Entendido» registra únicamente que se ha
+          vistas o los clics. El botón "Entendido" registra únicamente que se ha
           cerrado el aviso informativo; no solicita consentimiento para otros
           fines. Como en cualquier conexión web, el alojamiento enruta metadatos
           técnicos de red; estamos verificando sus registros y plazos efectivos

@@ -6,7 +6,7 @@ export function GoodPractices() {
       <section className="practices-intro">
         <h2>Una IA aduladora te diría:</h2>
         <p>
-          «¡Idea genial! Hazla realidad con un botón, aunque no tengas ni idea».
+          "¡Idea genial! Hazla realidad con un botón, aunque no tengas ni idea".
           Yo prefiero ahorrarte una aplicación carísima que solo uses tú.
         </p>
         <div className="practice-companions" aria-hidden="true">
@@ -21,7 +21,7 @@ export function GoodPractices() {
             <h2>¿A quién le pasa?</h2>
             <p>
               Pregunta por la última vez que ocurrió el problema y cómo lo
-              resolvió. «¿Usarías mi aplicación?» no cuenta: la gente también
+              resolvió. "¿Usarías mi aplicación?" no cuenta: la gente también
               dice que irá al gimnasio.
             </p>
           </div>

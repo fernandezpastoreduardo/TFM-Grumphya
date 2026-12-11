@@ -19,7 +19,7 @@ export function SimilarIdeaNotice({
     <div className="similar-idea-notice" role="status">
       <h2>{match.headline}</h2>
       <p>
-        Se parece a «{match.safeTitle}», una idea rechazada que se ha enviado{" "}
+        Se parece a "{match.safeTitle}", una idea rechazada que se ha enviado{" "}
         {match.submissionCount} {match.submissionCount === 1 ? "vez" : "veces"}.
       </p>
       <p>{TONE_MESSAGE[tone]}</p>
