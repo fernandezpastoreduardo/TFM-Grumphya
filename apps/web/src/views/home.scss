@@ -3101,7 +3101,11 @@
 }
 
 @media (max-width: 640px) {
-  .home-page::before,
+  .home-page::before {
+    background-image: url("/assets/grumphya/stage-curtain-mobile-v1.webp");
+    background-size: 100% auto;
+  }
+
   .home-page::after {
     background-image: none;
   }

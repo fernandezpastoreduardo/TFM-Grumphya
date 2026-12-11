@@ -17,11 +17,15 @@ Esta guía describe cómo operar Grumphya en un único VPS IONOS M+ con Docker C
 Nginx publica la web desde `docker/nginx-spa.conf`: `/` sirve el HTML de la SPA
 mediante `try_files /index.html =404;` y envía una precarga de la ilustración
 principal de Home solo a viewports de al menos 768 px. El telón compartido se
-precarga con prioridad alta solo en Home y viewports de al menos 641 px,
-mediante el HTML prerenderizado de esa ruta. En viewports de hasta 640 px, Home
-y las páginas de sección omiten sus fondos decorativos; en escritorio, el público
-decorativo y el telón de las demás rutas se descubren desde sus hojas de estilo,
-sin precarga global. `/index.html` usa `Cache-Control: no-cache`; los
+de escritorio se precarga con prioridad alta solo en Home y viewports de al
+menos 641 px, mediante el HTML prerenderizado de esa ruta. El telón móvil
+`/assets/grumphya/stage-curtain-mobile-v1.webp` (640 × 58 px, 4.162 bytes) se
+precarga con `media="(max-width: 640px)"` en Home y en las rutas públicas
+prerenderizadas; reemplaza el telón de escritorio en Home y en el marco de las
+páginas de sección. La imagen del público permanece oculta en móvil. En
+escritorio, el público decorativo y el telón de las demás rutas se descubren
+desde sus hojas de estilo, sin precarga global. No se ha medido aún el impacto
+Lighthouse de esta nueva variante móvil. `/index.html` usa `Cache-Control: no-cache`; los
 bundles JavaScript y CSS con nombre versionado
 por hash usan `public, max-age=31536000, immutable`; el resto de `/assets/`
 usa `public, max-age=2592000`. Los archivos inexistentes de `/assets/` devuelven

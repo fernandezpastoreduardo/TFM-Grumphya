@@ -193,7 +193,7 @@ test("keeps the Home hero and workspace spacing at desktop width", async ({
   }
 });
 
-test("omits decorative backgrounds on mobile and restores them on desktop", async ({
+test("uses the mobile curtain and omits the audience on mobile", async ({
   page,
 }) => {
   await page.setViewportSize(MOBILE_VIEWPORT);
@@ -210,7 +210,32 @@ test("omits decorative backgrounds on mobile and restores them on desktop", asyn
       getComputedStyle(home, "::after").backgroundImage,
     ];
   });
-  expect(homeMobileBackgrounds).toEqual(["none", "none"]);
+  expect(homeMobileBackgrounds).toEqual([
+    expect.stringContaining("stage-curtain-mobile-v1.webp"),
+    "none",
+  ]);
+  const narrowCurtain = await page.evaluate(() => {
+    const home = document.querySelector(".home-page");
+    if (!home) return null;
+    const curtain = getComputedStyle(home, "::before");
+    return { height: curtain.height, backgroundSize: curtain.backgroundSize };
+  });
+  expect(narrowCurtain).toEqual({
+    height: "32px",
+    backgroundSize: "100% auto",
+  });
+
+  await page.setViewportSize({ width: 640, height: 844 });
+  const maximumMobileCurtain = await page.evaluate(() => {
+    const home = document.querySelector(".home-page");
+    if (!home) return null;
+    const curtain = getComputedStyle(home, "::before");
+    return { height: curtain.height, backgroundImage: curtain.backgroundImage };
+  });
+  expect(maximumMobileCurtain).toEqual({
+    height: "48px",
+    backgroundImage: expect.stringContaining("stage-curtain-mobile-v1.webp"),
+  });
 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   const homeDesktopBackgrounds = await page.evaluate(() => {
@@ -231,6 +256,11 @@ test("omits decorative backgrounds on mobile and restores them on desktop", asyn
   await expect(
     page.getByRole("heading", { name: "Once usos. Sí, once." }),
   ).toBeVisible();
+  await expect(
+    page.locator(
+      'link[rel="preload"][as="image"][href="/assets/grumphya/stage-curtain-mobile-v1.webp"]',
+    ),
+  ).toHaveAttribute("media", "(max-width: 640px)");
   const sectionMobileBackgrounds = await page.evaluate(() => {
     const section = document.querySelector(".app-page");
     if (!section) return null;
@@ -239,7 +269,10 @@ test("omits decorative backgrounds on mobile and restores them on desktop", asyn
       getComputedStyle(section, "::after").backgroundImage,
     ];
   });
-  expect(sectionMobileBackgrounds).toEqual(["none", "none"]);
+  expect(sectionMobileBackgrounds).toEqual([
+    expect.stringContaining("stage-curtain-mobile-v1.webp"),
+    "none",
+  ]);
 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   const sectionDesktopBackgrounds = await page.evaluate(() => {
@@ -374,6 +407,14 @@ test("serves crawl metadata and preloads critical fonts and artwork", async ({
   await expect(curtainPreload).toHaveCount(1);
   await expect(curtainPreload).toHaveAttribute("fetchpriority", "high");
   await expect(curtainPreload).toHaveAttribute("media", "(min-width: 641px)");
+  const mobileCurtainPreload = page.locator(
+    'link[rel="preload"][as="image"][href="/assets/grumphya/stage-curtain-mobile-v1.webp"]',
+  );
+  await expect(mobileCurtainPreload).toHaveCount(1);
+  await expect(mobileCurtainPreload).toHaveAttribute(
+    "media",
+    "(max-width: 640px)",
+  );
 
   const desktopMascotPreload = page.locator(
     'link[rel="preload"][as="image"][href="/assets/grumphya/home-grumpy-judge.webp"]',
@@ -411,6 +452,7 @@ test("serves crawl metadata and preloads critical fonts and artwork", async ({
     "/assets/grumphya/mascot-crossed-arms.webp",
     "/assets/grumphya/audience-rounded.webp",
     "/assets/grumphya/stage-curtain-v2.webp",
+    "/assets/grumphya/stage-curtain-mobile-v1.webp",
     "/assets/grumphya/cookie-kick.webp",
   ];
   for (const assetPath of webpAssets) {
@@ -419,6 +461,17 @@ test("serves crawl metadata and preloads critical fonts and artwork", async ({
     expect(response.headers()["content-type"]).toContain("image/webp");
     expect(await assetHasTransparentPixels(page, assetPath)).toBe(true);
   }
+  const mobileCurtainDimensions = await page.evaluate(async () => {
+    const image = new Image();
+    image.src = "/assets/grumphya/stage-curtain-mobile-v1.webp";
+    await image.decode();
+    return { width: image.naturalWidth, height: image.naturalHeight };
+  });
+  expect(mobileCurtainDimensions).toEqual({ width: 640, height: 58 });
+  const mobileCurtainResponse = await page.request.get(
+    "/assets/grumphya/stage-curtain-mobile-v1.webp",
+  );
+  expect((await mobileCurtainResponse.body()).byteLength).toBeLessThan(10_000);
   const crossedArmsDimensions = await page.evaluate(async () => {
     const image = new Image();
     image.src = "/assets/grumphya/mascot-crossed-arms.webp";

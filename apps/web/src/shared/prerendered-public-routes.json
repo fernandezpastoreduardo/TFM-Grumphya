@@ -16,6 +16,10 @@
       {
         "href": "/assets/grumphya/stage-curtain-v2.webp",
         "media": "(min-width: 641px)"
+      },
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
       }
     ]
   },
@@ -27,7 +31,13 @@
     },
     "manifestEntry": "src/features/worst-ideas/worst-ideas.tsx",
     "developmentStyles": ["/src/features/worst-ideas/worst-ideas.scss"],
-    "requiredCopy": ["El muro de la vergüenza"]
+    "requiredCopy": ["El muro de la vergüenza"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/descargate",
@@ -37,7 +47,13 @@
     },
     "manifestEntry": "src/features/roast/roast.tsx",
     "developmentStyles": ["/src/features/roast/roast.scss"],
-    "requiredCopy": ["Descárgate a gusto"]
+    "requiredCopy": ["Descárgate a gusto"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/humanos-notables",
@@ -47,7 +63,13 @@
     },
     "manifestEntry": "src/features/notable-humans/notable-humans.tsx",
     "developmentStyles": ["/src/features/notable-humans/notable-humans.scss"],
-    "requiredCopy": ["Humanos notables"]
+    "requiredCopy": ["Humanos notables"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/buenas-practicas",
@@ -57,7 +79,13 @@
     },
     "manifestEntry": "src/features/good-practices/good-practices.tsx",
     "developmentStyles": ["/src/features/good-practices/good-practices.scss"],
-    "requiredCopy": ["Perspectiva"]
+    "requiredCopy": ["Perspectiva"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/precios",
@@ -72,6 +100,12 @@
       "Iluminado",
       "Faltón",
       "UltraChachi"
+    ],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
     ]
   },
   {
@@ -87,6 +121,12 @@
       "Iluminado",
       "Faltón",
       "UltraChachi"
+    ],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
     ]
   },
   {
@@ -97,7 +137,13 @@
     },
     "manifestEntry": "src/features/contact/contact.tsx",
     "developmentStyles": ["/src/features/contact/contact.scss"],
-    "requiredCopy": ["¿Necesitas decirlo en voz alta?"]
+    "requiredCopy": ["¿Necesitas decirlo en voz alta?"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/politica-de-privacidad",
@@ -110,7 +156,13 @@
       "/src/shared/styles/account.scss",
       "/src/features/register-with-plan/privacy-policy.scss"
     ],
-    "requiredCopy": ["Política de privacidad"]
+    "requiredCopy": ["Política de privacidad"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/terminos-y-condiciones",
@@ -120,7 +172,13 @@
     },
     "manifestEntry": "src/features/register-with-plan/terms-and-conditions.tsx",
     "developmentStyles": ["/src/shared/styles/account.scss"],
-    "requiredCopy": ["Términos y condiciones"]
+    "requiredCopy": ["Términos y condiciones"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   },
   {
     "path": "/acreditaciones/DS-GRUMPHYA-2026-001",
@@ -132,6 +190,12 @@
     "developmentStyles": [
       "/src/features/accreditation-verification/accreditation-verification.scss"
     ],
-    "requiredCopy": ["Ficha pública de revisión interna"]
+    "requiredCopy": ["Ficha pública de revisión interna"],
+    "preloadImages": [
+      {
+        "href": "/assets/grumphya/stage-curtain-mobile-v1.webp",
+        "media": "(max-width: 640px)"
+      }
+    ]
   }
 ]

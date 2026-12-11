@@ -108,8 +108,9 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
 - En escritorio, la composición aprobada muestra el telón por arriba y las
   siluetas del público por abajo. Ambos elementos son decorativos, ocupan el
   ancho de la ventana y permanecen por encima del contenido cuando la página se
-  desplaza. En ventanas de hasta 640 px se omiten los fondos decorativos de
-  Home y del marco de sección para reducir trabajo y descarga en móvil.
+  desplaza. Desde 641 px Home usa el telón de escritorio; hasta 640 px Home y
+  las páginas de sección usan una cenefa compacta específica para móvil. El
+  público permanece oculto en móvil.
 - El telón usa una cenefa horizontal en azul marino oscuro, a juego con las
   siluetas del público. Su borde inferior cae suavemente hacia los extremos y
   no incluye paños laterales ni el borde vertical de atado. Su volumen vertical
@@ -121,9 +122,11 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
 - Los assets SVG revisados se guardan en
   `agentic-guidelines/ideas-and-designs/revision-vectorial/revisados/`. Se colocan según la lámina
   maestra; no se autotracean ni se reinterpretan. El marco común usa el WebP
-  transparente `stage-curtain-v2.webp` y el WebP transparente
-  `audience-rounded.webp`; el haz de luz de Home se dibuja con CSS. Las capas
-  de profundidad y adornos se resuelven con CSS.
+  transparente `stage-curtain-v2.webp` desde 641 px y
+  `stage-curtain-mobile-v1.webp` (640 × 58 px, 4.162 bytes) hasta 640 px; el
+  público se sirve como WebP transparente `audience-rounded.webp` y sigue
+  oculto en móvil. El haz de luz de Home se dibuja con CSS. Las capas de
+  profundidad y adornos se resuelven con CSS.
 - Los rayos y formas de color rodean hero y acciones como paréntesis visuales,
   conservan aire respecto a los controles y no se solapan con ellos.
 
@@ -384,11 +387,19 @@ Los ajustes publicados el 30 de octubre
 para responder a los informes anteriores precargaban el telón y el público
 desde `apps/web/index.html` en todas las rutas. El informe móvil de Peores ideas
 del 4 de noviembre registró rendimiento 0,96, FCP 1,3 s y LCP 2,7 s; descargó
-ambas imágenes decorativas con prioridad alta. Ahora el HTML base deja de
-precargarlas globalmente y Home precarga el telón desde la configuración de su
-ruta solo a partir de 641 px. En viewports de hasta 640 px se omiten las
-imágenes de fondo decorativas tanto en Home como en el marco de las páginas de
-sección. La animación `scroll-rise` ya no se aplica al bloque de marketing de
+ambas imágenes decorativas con prioridad alta. El HTML base dejó de
+precargarlas globalmente: Home precarga el telón de escritorio desde la
+configuración de su ruta a partir de 641 px. La variante compacta
+`stage-curtain-mobile-v1.webp` se precarga con `media="(max-width: 640px)"` en
+Home y las rutas públicas prerenderizadas; sustituye al telón de escritorio en
+Home y en el marco común de sección. El público continúa oculto y no se
+precarga en móvil. Una medición Lighthouse local puntual sobre el build actual
+registró para Home móvil una puntuación de rendimiento de 0,95 en tres
+ejecuciones y una mediana LCP de 2,935 s; en escritorio, 1,00 y mediana LCP de
+0,662 s. El recurso móvil pesa 4.162 bytes. Estos datos describen el build
+actual: no constituyen una comparación causal del cambio ni se comparan contra
+una línea base equivalente. La animación `scroll-rise` ya no se
+aplica al bloque de marketing de
 Home, cuyo titular es candidato al LCP. Una comparación local del 20 de
 noviembre, con el mismo perfil móvil simulado de `performance-lab` y tres
 ejecuciones por ruta, dio estas medianas: Home, 3,618 → 0,906 s; Precios,

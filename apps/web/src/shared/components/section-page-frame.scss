@@ -1769,7 +1769,11 @@
 }
 
 @media (max-width: 640px) {
-  .app-page::before,
+  .app-page::before {
+    background-image: url("/assets/grumphya/stage-curtain-mobile-v1.webp");
+    background-size: 100% auto;
+  }
+
   .app-page::after {
     background-image: none;
   }
