@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import { PASSWORD_POLICY_NOTICE } from "../password-reset.constants";
 
 export function PasswordResetView({
@@ -15,8 +15,8 @@ export function PasswordResetView({
   invalidLink: boolean;
   notice: string;
   submitting: boolean;
-  onRequest: (event: FormEvent<HTMLFormElement>) => void;
-  onComplete: (event: FormEvent<HTMLFormElement>) => void;
+  onRequest: (event: SubmitEvent<HTMLFormElement>) => void;
+  onComplete: (event: SubmitEvent<HTMLFormElement>) => void;
 }) {
   return (
     <div className="auth-layout">

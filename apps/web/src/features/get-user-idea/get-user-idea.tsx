@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import {
   LoadingSkeleton,
   SkeletonBlock,
@@ -75,7 +75,7 @@ export function GetUserIdea({
     else ideaInputRef.current?.focus();
   }, [step]);
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const validation = validateIdeaText(ideaText);
     if (!validation.valid) {

@@ -4,7 +4,7 @@
 
 ### IdeaInput
 
-Componente presentacional local a `get-user-idea`. Captura una idea escrita, pegada o transcrita mediante área de texto y control de dictado; no elige el tono ni envía la evaluación. La etiqueta visible del campo es «1. Escribe, pega o dicta tu idea». El contenedor `GetUserIdea` gestiona el formulario en dos pasos: primero valida la idea y muestra «Adelante»; después permite seleccionar «Tengo la piel fina» o «Dame tu mejor golpe» y muestra «Evaluar idea». «Cambiar idea» vuelve al primer paso conservando el texto y el tono. Solo el envío del segundo paso llama a `onSubmit`; el dictado nunca envía automáticamente. Las tarjetas conservan sus acentos azul/rosa, con `idea-tone-soft-bandage-v2.png` para «piel fina» y `idea-tone-hard-boxing-v2.png` para «mejor golpe». El contenedor comunica intentos restantes, carga y errores; los campos y cambios de paso deben mantener etiquetas, validación accesible y foco coherente.
+Componente presentacional local a `get-user-idea`. Captura una idea escrita, pegada o transcrita mediante área de texto y control de dictado; no elige el tono ni envía la evaluación. La etiqueta visible del campo es «A ver, cuéntame». El contenedor `GetUserIdea` gestiona el formulario en dos pasos: primero valida la idea y muestra «Adelante»; después, bajo el título «Lo quieres con azúcar o con tortas», permite seleccionar «Tengo la piel fina» o «Dame tu mejor golpe» y muestra «Evaluar idea». «Cambiar idea» vuelve al primer paso conservando el texto y el tono. Solo el envío del segundo paso llama a `onSubmit`; el dictado nunca envía automáticamente. Las tarjetas conservan sus acentos azul/rosa, con `idea-tone-soft-bandage-v3.png` para «piel fina» y `idea-tone-hard-boxing-v3.png` para «mejor golpe». El contenedor comunica intentos restantes, carga y errores; los campos y cambios de paso deben mantener etiquetas, validación accesible y foco coherente.
 
 ### EvaluationResult
 
@@ -79,7 +79,7 @@ Listado de hasta diez de las peores ideas del usuario logueado ordenado por vece
   Tú también tienes tus pinitos.
   Cuando tengas cuenta, aquí podrás revisar tus ideas rechazadas. Solo tú verás tu historial.
 
-  Ver planes para crear una cuenta↗
+  Ver planes para crear una cuenta
 
 - Si el usuario está logueado pero no tiene ideas rechazadas debe aparecer el siguiente contenido al estilo del prototipo:
 

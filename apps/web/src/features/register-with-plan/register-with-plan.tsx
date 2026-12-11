@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import { isEmailAddress } from "../../shared/utils/email-address";
 import { RegistrationForm } from "./components/registration-form";
 import {
@@ -61,7 +61,7 @@ export function RegisterWithPlan() {
     };
   }, []);
 
-  async function submitRegistration(event: FormEvent<HTMLFormElement>) {
+  async function submitRegistration(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submissionLocked.current || submitted) return;
     setError("");

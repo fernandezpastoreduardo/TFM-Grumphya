@@ -1,4 +1,4 @@
-import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useRef, useState, type SubmitEvent } from "react";
 import {
   retryContactMessageConfirmation,
   submitContactMessage,
@@ -33,7 +33,7 @@ export function SubmitContactMessage() {
   const [success, setSuccess] = useState("");
   const [savedReference, setSavedReference] = useState("");
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSubmitting) return;
     setError("");

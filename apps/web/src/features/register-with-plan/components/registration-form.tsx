@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import type { Plan, RegistrationField } from "../register-with-plan.models";
 import {
   PASSWORD_VISIBILITY_LABEL,
@@ -15,7 +15,7 @@ type RegistrationFormProps = {
   errorField: RegistrationField | null;
   passwordVisible: boolean;
   passwordConfirmationVisible: boolean;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void | Promise<void>;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void | Promise<void>;
   onTogglePassword: () => void;
   onTogglePasswordConfirmation: () => void;
 };

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type SubmitEvent } from "react";
 import type { RoastInputProps } from "./roast-input.models";
 import {
   EMAIL_VERIFICATION_REQUIRED_CODE,
@@ -47,7 +47,7 @@ export function useRoastInput({
     setDisplayRemaining(remainingAttempts);
   }, [remainingAttempts]);
 
-  async function submitRoast(event: FormEvent<HTMLFormElement>) {
+  async function submitRoast(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = message.trim();
     if (!value || remainingAttempts === 0 || isSendingRef.current) return;

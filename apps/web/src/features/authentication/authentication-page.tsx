@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import "../../shared/styles/account.scss";
 import "./authentication-page.scss";
 import {
@@ -13,7 +13,7 @@ export function AuthenticationPage() {
   const [notice, setNotice] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
-  async function submitAuth(event: FormEvent<HTMLFormElement>) {
+  async function submitAuth(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);

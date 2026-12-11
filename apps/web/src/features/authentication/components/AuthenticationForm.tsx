@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { PASSWORD_VISIBILITY_LABEL } from "../authentication.constants";
 
 export function AuthenticationForm({
@@ -8,7 +8,7 @@ export function AuthenticationForm({
 }: {
   submitting: boolean;
   notice: string;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 }) {
   const [passwordVisible, setPasswordVisible] = useState(false);
 

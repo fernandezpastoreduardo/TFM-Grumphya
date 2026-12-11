@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SubmitEvent } from "react";
 import "../../shared/styles/account.scss";
 import "./password-reset.scss";
 import {
@@ -30,7 +30,7 @@ export function PasswordReset() {
   const [isResetLinkInvalid, setIsResetLinkInvalid] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
-  async function requestReset(event: FormEvent<HTMLFormElement>) {
+  async function requestReset(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
     setSubmitting(true);
@@ -47,7 +47,7 @@ export function PasswordReset() {
     }
   }
 
-  async function completeReset(event: FormEvent<HTMLFormElement>) {
+  async function completeReset(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting || !token) return;
     const form = new FormData(event.currentTarget);

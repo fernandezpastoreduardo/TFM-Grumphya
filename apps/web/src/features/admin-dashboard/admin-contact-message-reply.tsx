@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import type { AdminContactMessage } from "./admin-dashboard.models";
 import {
   GENERIC_ERROR,
@@ -31,7 +31,7 @@ export function AdminContactMessageReply({
   const [reviewedWebmail, setReviewedWebmail] = useState(false);
   const [error, setError] = useState("");
 
-  async function submitReply(event: FormEvent<HTMLFormElement>) {
+  async function submitReply(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     if (isSending) return;
     setError("");

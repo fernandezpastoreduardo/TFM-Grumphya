@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent, PointerEvent } from "react";
+import type { SubmitEvent, PointerEvent } from "react";
 import { createPortal } from "react-dom";
 import { usePersistentTheme } from "../../../shared/hooks/use-persistent-theme";
 import type {
@@ -145,7 +145,7 @@ export function AvatarEditorDialog({
     );
   }
 
-  async function submitCrop(event: FormEvent<HTMLFormElement>) {
+  async function submitCrop(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const image = imageRef.current;
     if (!file || !image || imageSize.width === 0 || uploading) return;

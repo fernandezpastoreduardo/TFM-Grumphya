@@ -1,4 +1,4 @@
-import type { FormEvent } from "react";
+import type { SubmitEvent } from "react";
 import "./contact-message-form.scss";
 
 const MESSAGE_MAX_LENGTH = 4000;
@@ -22,7 +22,7 @@ type ContactMessageFormProps = {
   onSubjectChange: (value: string) => void;
   onMessageChange: (value: string) => void;
   onRetry: () => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+  onSubmit: (event: SubmitEvent<HTMLFormElement>) => void;
 };
 
 export function ContactMessageForm({
