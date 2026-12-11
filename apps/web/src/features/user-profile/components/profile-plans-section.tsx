@@ -32,7 +32,7 @@ export function ProfilePlansSection({
           <h2 id="profile-plans-title">Tus planes</h2>
         </div>
         <a className="button-secondary" href="/precios">
-          Ver planes <span aria-hidden="true">↗</span>
+          Ver planes
         </a>
       </div>
       <p className="profile-renewal-note">

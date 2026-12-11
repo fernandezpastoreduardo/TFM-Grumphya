@@ -65,8 +65,7 @@ export function AuthenticationForm({
             type="submit"
             disabled={submitting}
           >
-            {submitting ? "Entrando…" : "Entrar"}{" "}
-            <span aria-hidden="true">↗</span>
+            {submitting ? "Entrando…" : "Entrar"}
           </button>
         </form>
         <p>

@@ -188,7 +188,7 @@ export function RegisterWithPlan() {
           plan gratis no necesita registro.
         </p>
         <a className="button-primary" href="/precios">
-          Ver los planes <span aria-hidden="true">↗</span>
+          Ver los planes
         </a>
       </section>
     );

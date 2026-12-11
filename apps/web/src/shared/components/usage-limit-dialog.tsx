@@ -61,7 +61,7 @@ export function UsageLimitDialog({
       <h2 id={`${copy.id}-title`}>Se acabaron los intentos</h2>
       <p id={`${copy.id}-copy`}>{copy.copy}</p>
       <a className="button-primary" href="/precios">
-        Ver planes <span aria-hidden="true">↗</span>
+        Ver planes
       </a>
     </dialog>
   );

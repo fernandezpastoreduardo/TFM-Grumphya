@@ -45,7 +45,7 @@ export function NotableHumans() {
           quién ayudas.
         </p>
         <a className="button-secondary" href="/">
-          Probar una idea <span aria-hidden="true">↗</span>
+          Probar una idea
         </a>
       </aside>
     </div>

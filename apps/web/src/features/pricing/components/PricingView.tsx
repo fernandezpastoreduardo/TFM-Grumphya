@@ -55,8 +55,7 @@ export function PricingView({
             disabled={selectingPlan !== null || isAuthenticated === null}
             onClick={() => void onSelectPlan("ILUMINADO")}
           >
-            {selectingPlan === "ILUMINADO" ? "Preparando…" : "Elegir Iluminado"}{" "}
-            <span aria-hidden="true">↗</span>
+            {selectingPlan === "ILUMINADO" ? "Preparando…" : "Elegir Iluminado"}
           </button>
           <p className="prototype-stamp">
             Contratación simulada · no se procesa ningún pago.
@@ -83,8 +82,7 @@ export function PricingView({
             disabled={selectingPlan !== null || isAuthenticated === null}
             onClick={() => void onSelectPlan("FALTON")}
           >
-            {selectingPlan === "FALTON" ? "Preparando…" : "Elegir Faltón"}{" "}
-            <span aria-hidden="true">↗</span>
+            {selectingPlan === "FALTON" ? "Preparando…" : "Elegir Faltón"}
           </button>
           <p className="prototype-stamp">
             Contratación simulada · no se procesa ningún pago.
@@ -101,9 +99,7 @@ export function PricingView({
           <span className="ultra-price">
             10 € <small>por todo para siempre*</small>
           </span>
-          <span className="ultra-action">
-            Pulsar para descubrir la trampa <span aria-hidden="true">↗</span>
-          </span>
+          <span className="ultra-action">Pulsar para descubrir la trampa</span>
           <small>* No contratable. Respira.</small>
         </button>
       </div>

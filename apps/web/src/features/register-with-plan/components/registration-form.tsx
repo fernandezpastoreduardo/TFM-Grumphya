@@ -198,8 +198,7 @@ export function RegistrationForm({
               ? "Dándote de alta…"
               : submitted
                 ? "Alta enviada"
-                : "Crear cuenta y verificar correo"}{" "}
-            <span aria-hidden="true">↗</span>
+                : "Crear cuenta y verificar correo"}
           </button>
         </form>
         <p className="auth-privacy">{PENDING_COPY}</p>

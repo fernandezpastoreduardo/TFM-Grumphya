@@ -31,6 +31,11 @@ describe("GetUserIdea", () => {
     expect(screen.getByRole("textbox", { name: INPUT_LABEL })).toBeVisible();
     expect(screen.getByText("Paso 1 de 2")).toBeVisible();
     expect(
+      screen
+        .getByRole("button", { name: NEXT_STEP_LABEL })
+        .querySelector("svg"),
+    ).toBeNull();
+    expect(
       screen.getByText(/si rechazamos tu idea/i).closest("p"),
     ).toHaveTextContent(
       "Si rechazamos tu idea, podemos mostrar un título filtrado y su número de recepciones en «Peores ideas». El filtro no garantiza anonimato. Consulta la política de privacidad.",
@@ -79,6 +84,14 @@ describe("GetUserIdea", () => {
       screen.getByRole("button", { name: BACK_TO_IDEA_LABEL }),
     ).toBeVisible();
     expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toBeVisible();
+    expect(
+      screen
+        .getByRole("button", { name: BACK_TO_IDEA_LABEL })
+        .querySelector("svg"),
+    ).toBeNull();
+    expect(
+      screen.getByRole("button", { name: SUBMIT_LABEL }).querySelector("svg"),
+    ).toBeNull();
     expect(
       screen.queryByRole("textbox", { name: INPUT_LABEL }),
     ).not.toBeInTheDocument();

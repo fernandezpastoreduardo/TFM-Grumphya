@@ -148,7 +148,7 @@ export function GetUserIdea({
               onClick={handleContinue}
             >
               {NEXT_STEP_LABEL}
-              <SubmitButtonDecoration showRays />
+              <SubmitButtonDecoration />
             </button>
           </div>
         </div>
@@ -197,7 +197,6 @@ export function GetUserIdea({
               disabled={isSubmitting || remainingAttempts === null}
             >
               {isSubmitting ? BUTTON_LABEL.LOADING : BUTTON_LABEL.IDLE}
-              <SubmitButtonDecoration />
             </button>
           </div>
         </div>
@@ -220,37 +219,25 @@ export function GetUserIdea({
   );
 }
 
-function SubmitButtonDecoration({ showRays = false }: { showRays?: boolean }) {
+function SubmitButtonDecoration() {
   return (
     <>
-      <svg
-        className="submit-arrow"
-        viewBox="0 0 28 18"
+      <span
+        className="submit-ray-cluster submit-ray-cluster-start"
         aria-hidden="true"
-        focusable="false"
       >
-        <path d="M2 9h21m-7-7 7 7-7 7" />
-      </svg>
-      {showRays ? (
-        <>
-          <span
-            className="submit-ray-cluster submit-ray-cluster-start"
-            aria-hidden="true"
-          >
-            <span />
-            <span />
-            <span />
-          </span>
-          <span
-            className="submit-ray-cluster submit-ray-cluster-end"
-            aria-hidden="true"
-          >
-            <span />
-            <span />
-            <span />
-          </span>
-        </>
-      ) : null}
+        <span />
+        <span />
+        <span />
+      </span>
+      <span
+        className="submit-ray-cluster submit-ray-cluster-end"
+        aria-hidden="true"
+      >
+        <span />
+        <span />
+        <span />
+      </span>
     </>
   );
 }

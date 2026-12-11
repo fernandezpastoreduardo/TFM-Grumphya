@@ -146,9 +146,7 @@ export function SectionPageFrame({
           </a>
           <span>Será por malas ideas.</span>
           <AccreditationSeal />
-          <a href="/">
-            Evaluar otra idea <span aria-hidden="true">↗</span>
-          </a>
+          <a href="/">Evaluar otra idea</a>
         </footer>
       </div>
     </div>

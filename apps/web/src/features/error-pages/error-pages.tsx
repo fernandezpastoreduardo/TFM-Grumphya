@@ -34,7 +34,7 @@ export function ErrorPages({
           </p>
           <div className={styles.errorActions}>
             <a className={styles.primaryAction} href="/">
-              {copy.primary} <span aria-hidden="true">→</span>
+              {copy.primary}
             </a>
             {copy.secondary ? (
               <button

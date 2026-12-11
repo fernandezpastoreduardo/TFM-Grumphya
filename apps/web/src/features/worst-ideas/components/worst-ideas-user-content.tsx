@@ -64,7 +64,7 @@ export function WorstIdeasUserContent({
           tú verás tu historial.
         </p>
         <a className="button-secondary worst-ideas-history-cta" href="/precios">
-          Ver planes para crear una cuenta <span aria-hidden="true">↗</span>
+          Ver planes para crear una cuenta
         </a>
       </>
     );

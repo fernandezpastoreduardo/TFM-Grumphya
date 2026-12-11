@@ -866,24 +866,6 @@
   line-height: 1.28;
 }
 
-.submit-arrow {
-  width: 25px;
-  height: 18px;
-  margin-left: 10px;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2.4;
-  transition: transform 160ms ease;
-}
-
-.idea-submit:hover .submit-arrow,
-.idea-submit:focus-visible .submit-arrow {
-  transform: translateX(3px);
-}
-
 .submit-ray-cluster {
   left: -68px;
 }
@@ -974,24 +956,6 @@
 .idea-tone-copy {
   align-self: center;
   padding-block: 4px;
-}
-
-.submit-arrow {
-  width: 25px;
-  height: 18px;
-  margin-left: 10px;
-  overflow: visible;
-  fill: none;
-  stroke: currentColor;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  stroke-width: 2.4;
-  transition: transform 160ms ease;
-}
-
-.idea-submit:hover .submit-arrow,
-.idea-submit:focus-visible .submit-arrow {
-  transform: translateX(3px);
 }
 
 .submit-ray-cluster {
@@ -1421,11 +1385,6 @@
   opacity: 1;
 }
 
-.idea-step-panel .idea-tone-actions .submit-arrow {
-  width: 20px;
-  margin-left: 5px;
-}
-
 .idea-step-panel
   :is(.idea-submit, .idea-back-button, .idea-tone-option):focus-visible {
   outline: 3px solid #172123;
@@ -1728,21 +1687,43 @@
   }
 
   .idea-step-panel-tone .idea-step-title {
-    padding-inline: 24px;
-    font-size: clamp(0.68rem, 3.4vw, 0.9rem);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    padding-inline: 0;
+    font-size: clamp(0.95rem, 4.2vw, 1.2rem);
     white-space: nowrap;
   }
 
-  .idea-step-panel-tone .idea-step-title .idea-step-ornament {
-    width: 28px;
-    transform: translateY(-50%) scale(0.75);
+  .idea-step-panel-tone .idea-step-title > span:nth-child(2) {
+    display: block;
+    width: 100%;
+    max-width: none;
+    justify-self: stretch;
+    white-space: nowrap;
+    text-wrap: nowrap;
   }
 
-  .idea-step-panel-tone .idea-step-title .idea-step-ornament-end {
-    transform: translateY(-50%) scaleX(-1) scale(0.75);
+  .idea-step-panel-tone .idea-tone-options legend {
+    margin-bottom: 24px;
+  }
+
+  .idea-step-panel .idea-tone-actions {
+    margin-top: 28px;
   }
 
   .idea-step-panel .idea-tone-option {
     min-height: 84px;
   }
+}
+
+.idea-step-panel .idea-step-title {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  padding-inline: 0;
+}
+
+.idea-step-panel .idea-step-title .idea-step-ornament {
+  display: none;
 }

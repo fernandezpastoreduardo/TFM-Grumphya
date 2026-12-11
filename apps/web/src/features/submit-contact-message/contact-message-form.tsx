@@ -86,7 +86,6 @@ export function ContactMessageForm({
             type="submit"
           >
             {isSubmitting ? BUTTON_TEXT.SUBMITTING : BUTTON_TEXT.IDLE}
-            <span aria-hidden="true"> ↗</span>
           </button>
         </div>
       </form>

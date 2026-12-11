@@ -52,7 +52,7 @@ export function AnonymousContactDemo() {
             <textarea placeholder="Al grano, por favor." rows={4} />
           </label>
           <button className="button-primary" type="submit">
-            Enviar mensaje <span aria-hidden="true">↗</span>
+            Enviar mensaje
           </button>
         </form>
         <p className="contact-plan-note">

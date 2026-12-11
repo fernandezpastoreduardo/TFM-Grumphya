@@ -128,7 +128,7 @@ export function RoastWorkspace({
               hizo gracia el número.
             </p>
             <a className="button-primary" href="/precios">
-              Ver el plan Faltón <span aria-hidden="true">↗</span>
+              Ver el plan Faltón
             </a>
             <p className="privacy-footnote">
               No uses esto para enviar datos personales. Una cookie recuerda tus

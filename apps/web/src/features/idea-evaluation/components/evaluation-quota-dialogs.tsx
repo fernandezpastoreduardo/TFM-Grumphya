@@ -79,7 +79,7 @@ export function EvaluationQuotaDialogs({
             reinician: cada navegador tiene tres evaluaciones de por vida.
           </p>
           <a className="button-primary" href="/precios">
-            A ver lo que cuesta un café <span aria-hidden="true">↗</span>
+            A ver lo que cuesta un café
           </a>
         </dialog>
       ) : null}
