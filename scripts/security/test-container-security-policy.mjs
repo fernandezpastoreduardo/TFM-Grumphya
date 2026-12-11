@@ -34,6 +34,7 @@ const POLICY_TEST_COMMAND =
 const CADDY_SOURCE_COMMIT = "72dd0fb067f6d7826c7f79907670ba4a713bfe37";
 const CADDY_X_NET_VERSION = "golang.org/x/net@v0.62.0";
 const CADDY_GO_JOSE_VERSION = "github.com/go-jose/go-jose/v4@v4.1.6";
+const CADDY_COMPRESS_VERSION = "github.com/klauspost/compress@v1.20.2";
 const PATCHED_GO_VERSION = "1.27.4";
 const DEVELOPMENT_SECURITY_ORIGIN = "https://desarrolloseguro.org";
 const CSP_HEADER_PATTERN =
@@ -150,6 +151,10 @@ assert.ok(
 assert.ok(
   caddyDockerfile.includes(CADDY_GO_JOSE_VERSION),
   "the Caddy source build must use the patched go-jose version",
+);
+assert.ok(
+  caddyDockerfile.includes(CADDY_COMPRESS_VERSION),
+  "the Caddy source build must use the patched compress version",
 );
 const runtimeStageStart = caddyDockerfile.lastIndexOf("FROM caddy:");
 assert.ok(runtimeStageStart >= 0, "a Caddy runtime stage must exist");
@@ -558,6 +563,15 @@ assert.match(
 );
 
 const webServiceStart = compose.indexOf("\n  web:");
+const databaseHealthcheck = compose.match(
+  /  db:[\s\S]*?healthcheck:\s*\n\s+test:\s*\[([\s\S]*?)\]/,
+)?.[1];
+assert.ok(databaseHealthcheck, "production database healthcheck must exist");
+assert.match(
+  databaseHealthcheck,
+  /pg_isready[\s\S]*-h[\s\S]*127\.0\.0\.1/,
+  "database health must verify the TCP listener used by application containers",
+);
 const proxyServiceStart = compose.indexOf("\n  proxy:", webServiceStart);
 assert.ok(webServiceStart >= 0 && proxyServiceStart > webServiceStart);
 const webService = compose.slice(webServiceStart, proxyServiceStart);

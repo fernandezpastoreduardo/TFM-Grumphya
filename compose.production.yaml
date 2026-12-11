@@ -61,7 +61,17 @@ services:
     volumes:
       - grumphya-production-postgres:${POSTGRES_DATA_MOUNT:-/var/lib/postgresql/data}
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "postgres"]
+      test:
+        [
+          "CMD",
+          "pg_isready",
+          "-h",
+          "127.0.0.1",
+          "-U",
+          "postgres",
+          "-d",
+          "postgres",
+        ]
       interval: 5s
       timeout: 3s
       retries: 20
