@@ -585,7 +585,7 @@ migrations_compatible() {
   local previous_dir=$1 candidate_dir=$2 file name old_content new_content normalized_content
   local marker='-- deployment-rollback-compatible: true'
   local destructive='(^|[^[:alnum:]_])(DROP|TRUNCATE|DELETE|UPDATE)([^[:alnum:]_]|$)'
-  local alter_destructive='ALTER[[:space:]]+TABLE[^;]*(DROP|RENAME|TYPE|SET[[:space:]]+NOT[[:space:]]+NULL)'
+  local alter_destructive='ALTER[[:space:]]+TABLE[^;]*([^[:alnum:]_])(DROP|RENAME|TYPE)([^[:alnum:]_]|$)|ALTER[[:space:]]+TABLE[^;]*([^[:alnum:]_])SET[[:space:]]+NOT[[:space:]]+NULL([^[:alnum:]_]|$)'
 
   for file in "$previous_dir"/migrations/*.sql; do
     [[ -f $file ]] || continue

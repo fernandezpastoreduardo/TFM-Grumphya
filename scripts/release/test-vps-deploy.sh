@@ -905,6 +905,18 @@ delete from baseline;'
   cleanup_fixture
 }
 
+test_application_error_request_context_migration_is_rollback_compatible() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/045_application_error_request_context.sql")" \
+    '045_application_error_request_context.sql'
+  run_deploy "$NEW_SHA" >/dev/null ||
+    fail 'the additive application error request context migration was incorrectly rejected'
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \
+    'current state after application error request context migration'
+  cleanup_fixture
+}
+
 test_changed_old_migration_is_blocked() {
   new_fixture
   seed_release "$OLD_SHA"
@@ -1180,6 +1192,7 @@ for test_case in \
   test_internal_tls_secrets_reject_symlinks_and_broad_permissions \
   test_destructive_migration_is_blocked \
   test_lowercase_destructive_migration_is_blocked \
+  test_application_error_request_context_migration_is_rollback_compatible \
   test_changed_old_migration_is_blocked \
   test_bootstrap_snapshots_running_images_without_recreating \
   test_audit_signing_key_is_verified_and_provisioned_privately \
