@@ -1233,6 +1233,7 @@ test("uses the section hero assets with transparent pixels", async ({
     ).toBe(true);
 
     if ("role" in hero && hero.role === "admin") {
+      await page.getByRole("tab", { name: "Ingresos y costes" }).click();
       const activePlansChart = page.locator(".admin-active-plans-chart");
       const actorCostChart = page
         .locator(".admin-chart-pair .admin-ai-cost-chart")
@@ -1275,6 +1276,7 @@ test("uses the section hero assets with transparent pixels", async ({
       expect(mobileRight!.y).toBeGreaterThanOrEqual(
         mobileLeft!.y + mobileLeft!.height,
       );
+      await page.getByRole("tab", { name: "Seguridad y errores" }).click();
       await expect(
         page.getByRole("columnheader", { name: "Error y diagnóstico" }),
       ).toBeVisible();
