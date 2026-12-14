@@ -917,6 +917,17 @@ test_application_error_request_context_migration_is_rollback_compatible() {
   cleanup_fixture
 }
 
+test_application_error_request_context_migration_passes_previous_deploy_guard() {
+  local migration_file="$SCRIPT_DIR/apps/api/migrations/045_application_error_request_context.sql"
+  local normalized_content destructive alter_destructive
+  destructive='(^|[^[:alnum:]_])(DROP|TRUNCATE|DELETE|UPDATE)([^[:alnum:]_]|$)'
+  alter_destructive='ALTER[[:space:]]+TABLE[^;]*(DROP|RENAME|TYPE|SET[[:space:]]+NOT[[:space:]]+NULL)'
+  normalized_content=$(tr '[:lower:]' '[:upper:]' < "$migration_file")
+  if [[ $normalized_content =~ $destructive || $normalized_content =~ $alter_destructive ]]; then
+    fail 'the request context migration is incompatible with the installed version 12 deploy guard'
+  fi
+}
+
 test_changed_old_migration_is_blocked() {
   new_fixture
   seed_release "$OLD_SHA"
@@ -1193,6 +1204,7 @@ for test_case in \
   test_destructive_migration_is_blocked \
   test_lowercase_destructive_migration_is_blocked \
   test_application_error_request_context_migration_is_rollback_compatible \
+  test_application_error_request_context_migration_passes_previous_deploy_guard \
   test_changed_old_migration_is_blocked \
   test_bootstrap_snapshots_running_images_without_recreating \
   test_audit_signing_key_is_verified_and_provisioned_privately \
