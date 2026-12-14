@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { runMigrations } from "./run-migrations";
 
-const REGISTERED_MIGRATION_COUNT = 44;
+const REGISTERED_MIGRATION_COUNT = 45;
 
 function fakePool(query: ReturnType<typeof vi.fn>) {
   const client = { query, release: vi.fn() };

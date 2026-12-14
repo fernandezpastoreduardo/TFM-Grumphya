@@ -6,6 +6,8 @@ import {
   Logger,
 } from "@nestjs/common";
 import { BaseExceptionFilter, HttpAdapterHost } from "@nestjs/core";
+import type { Request } from "express";
+import { createApplicationErrorRequestContext } from "./application-error-request-context";
 import {
   ADMIN_DASHBOARD_REPOSITORY,
   type AdminDashboardRepository,
@@ -14,6 +16,10 @@ import {
 const SAFE_ERROR_CODE_PATTERN = /^[A-Z0-9_]{1,100}$/u;
 const SAFE_DIAGNOSTIC_CODE_PATTERN = /^[a-z][a-z0-9_]{0,99}$/u;
 const FIRST_PERSISTED_ERROR_STATUS = 500;
+const SERVICE_UNAVAILABLE_STATUS = 503;
+const UNCLASSIFIED_SERVICE_UNAVAILABLE = "http_503_unclassified";
+
+type RequestWithUser = Request & { user?: { userId?: unknown } };
 
 @Catch()
 export class ApplicationErrorFilter extends BaseExceptionFilter {
@@ -32,13 +38,20 @@ export class ApplicationErrorFilter extends BaseExceptionFilter {
       exception instanceof HttpException ? exception.getStatus() : 500;
     if (statusCode >= FIRST_PERSISTED_ERROR_STATUS) {
       const errorCode = readErrorCode(exception, statusCode);
-      const diagnosticCode = readDiagnosticCode(exception);
+      const diagnosticCode = readDiagnosticCode(exception, statusCode);
+      const requestContext =
+        statusCode === SERVICE_UNAVAILABLE_STATUS
+          ? createApplicationErrorRequestContext(
+              host.getArgByIndex<RequestWithUser>(0),
+            )
+          : undefined;
       void Promise.resolve()
         .then(() =>
           this.repository.recordApplicationError(
             errorCode,
             statusCode,
             diagnosticCode,
+            requestContext,
           ),
         )
         .catch(() => {
@@ -49,13 +62,23 @@ export class ApplicationErrorFilter extends BaseExceptionFilter {
   }
 }
 
-function readDiagnosticCode(exception: unknown): string | undefined {
-  if (typeof exception !== "object" || exception === null) return undefined;
-  if (!("applicationErrorDiagnostic" in exception)) return undefined;
-  const diagnosticCode = exception.applicationErrorDiagnostic;
-  return typeof diagnosticCode === "string" &&
-    SAFE_DIAGNOSTIC_CODE_PATTERN.test(diagnosticCode)
-    ? diagnosticCode
+function readDiagnosticCode(
+  exception: unknown,
+  statusCode: number,
+): string | undefined {
+  if (typeof exception === "object" && exception !== null) {
+    if ("applicationErrorDiagnostic" in exception) {
+      const diagnosticCode = exception.applicationErrorDiagnostic;
+      if (
+        typeof diagnosticCode === "string" &&
+        SAFE_DIAGNOSTIC_CODE_PATTERN.test(diagnosticCode)
+      ) {
+        return diagnosticCode;
+      }
+    }
+  }
+  return statusCode === SERVICE_UNAVAILABLE_STATUS
+    ? UNCLASSIFIED_SERVICE_UNAVAILABLE
     : undefined;
 }
 

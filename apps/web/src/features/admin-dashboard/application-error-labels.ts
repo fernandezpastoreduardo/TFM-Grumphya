@@ -33,6 +33,10 @@ const EVALUATION_DIAGNOSTIC_LABELS: Record<string, string> = {
     "Criterios de resultado positivo incompletos",
   semantic_passing_failed_criterion:
     "Resultado positivo con un criterio suspenso",
+  health_database_unavailable:
+    "Base de datos no disponible en chequeo de salud",
+  health_pgvector_missing: "Falta pgvector en chequeo de salud",
+  http_503_unclassified: "503 sin diagnóstico en origen",
 };
 
 export function getApplicationErrorDiagnosticLabel(

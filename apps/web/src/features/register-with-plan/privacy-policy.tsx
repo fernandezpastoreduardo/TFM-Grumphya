@@ -16,7 +16,7 @@ export function PrivacyPolicy() {
           comparten y durante cuánto tiempo los conservamos.
         </p>
         <p className="privacy-policy-version">
-          Versión 12 · 9 de diciembre de 2026
+          Versión 13 · 14 de diciembre de 2026
         </p>
       </header>
 
@@ -69,7 +69,13 @@ export function PrivacyPolicy() {
             <strong>Diagnóstico de errores de evaluación:</strong> si se produce
             un error del servidor al evaluar una idea, conservamos su categoría
             y un código de diagnóstico seguro para investigarlo. No guardamos ni
-            mostramos a administración el texto enviado junto al error.
+            mostramos a administración el texto enviado junto al error. Para
+            errores 503 conservamos además una ruta normalizada, el método,
+            clases generales de actor, cliente y origen y un identificador
+            aleatorio de petición. No guardamos la dirección IP ni el User-Agent
+            sin procesar. La clase de cliente se estima a partir de la cabecera
+            declarada y puede falsificarse; estos metadatos se eliminan en un
+            máximo de 30 días.
           </li>
           <li>
             <strong>Rankings:</strong> el ranking educativo de ideas rechazadas

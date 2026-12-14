@@ -16,6 +16,7 @@ import type {
   LighthouseQualityRun,
 } from "./admin-dashboard.models";
 import type { AnonymousAnalyticsSnapshot } from "../anonymous-analytics/anonymous-analytics.models";
+import { isApplicationErrorRequestContext } from "./application-error-request-context";
 
 const CONTACT_MESSAGE_LIMIT = 100;
 const MAX_ERROR_CODE_LENGTH = 100;
@@ -719,9 +720,10 @@ export class PostgresAdminDashboardRepository implements AdminDashboardRepositor
       status_code: number;
       occurred_at: Date;
       diagnostic_code: string | null;
+      request_context_json: unknown;
     }>(
       `SELECT id::text, error_code, status_code, occurred_at,
-          diagnostic_code
+          diagnostic_code, request_context_json
        FROM application_error_events WHERE id=$1::bigint`,
       [id],
     );
@@ -734,6 +736,9 @@ export class PostgresAdminDashboardRepository implements AdminDashboardRepositor
       occurredAt: row.occurred_at.toISOString(),
       diagnosticCode: row.diagnostic_code,
       context: null,
+      requestContext: isApplicationErrorRequestContext(row.request_context_json)
+        ? row.request_context_json
+        : null,
     };
   }
 
@@ -890,9 +895,8 @@ export class PostgresAdminDashboardRepository implements AdminDashboardRepositor
     errorCode: string,
     statusCode: number,
     diagnosticCode?: string,
-    _context?: unknown,
+    requestContext?: unknown,
   ): Promise<void> {
-    void _context;
     await this.ensureSchema();
     const normalizedCode = /^[A-Z0-9_]{1,100}$/u.test(errorCode)
       ? errorCode.slice(0, MAX_ERROR_CODE_LENGTH)
@@ -901,13 +905,22 @@ export class PostgresAdminDashboardRepository implements AdminDashboardRepositor
       diagnosticCode && /^[a-z][a-z0-9_]{0,99}$/u.test(diagnosticCode)
         ? diagnosticCode
         : null;
+    const normalizedRequestContext =
+      statusCode === 503 && isApplicationErrorRequestContext(requestContext)
+        ? JSON.stringify(requestContext)
+        : null;
     if (!Number.isInteger(statusCode) || statusCode < 400 || statusCode > 599)
       return;
     await this.pool.query(
       `INSERT INTO application_error_events
-         (error_code,status_code,diagnostic_code)
-       VALUES($1,$2,$3)`,
-      [normalizedCode, statusCode, normalizedDiagnosticCode],
+         (error_code,status_code,diagnostic_code,request_context_json)
+       VALUES($1,$2,$3,$4::jsonb)`,
+      [
+        normalizedCode,
+        statusCode,
+        normalizedDiagnosticCode,
+        normalizedRequestContext,
+      ],
     );
   }
 

@@ -4,7 +4,13 @@ import { describe, expect, it, vi } from "vitest";
 import { ApplicationErrorFilter } from "./application-error.filter";
 import type { AdminDashboardRepository } from "./admin-dashboard.models";
 
-const ERROR_REQUEST = { method: "GET", url: "/api/admin/dashboard" };
+const ERROR_REQUEST = {
+  method: "GET",
+  url: "/api/admin/dashboard?secret=must-not-be-recorded",
+  path: "/api/admin/dashboard",
+  headers: { "user-agent": "SyntheticCrawler/1.0" },
+  ip: "203.0.113.8",
+};
 const ERROR_RESPONSE = {};
 
 function createFilter() {
@@ -83,7 +89,15 @@ describe("ApplicationErrorFilter", () => {
       expect(repository.recordApplicationError).toHaveBeenCalledWith(
         "ADMIN_DASHBOARD_UNAVAILABLE",
         503,
-        undefined,
+        "http_503_unclassified",
+        expect.objectContaining({
+          route: "/api/admin/{resource}",
+          method: "GET",
+          actorClass: "admin",
+          clientClass: "crawler",
+          sourceClass: "non_loopback",
+          requestId: null,
+        }),
       ),
     );
   });
@@ -111,6 +125,7 @@ describe("ApplicationErrorFilter", () => {
         "INVALID_EVALUATION_RESPONSE",
         503,
         "decision_semantics",
+        expect.objectContaining({ route: "/api/admin/{resource}" }),
       ),
     );
   });
@@ -128,7 +143,8 @@ describe("ApplicationErrorFilter", () => {
       expect(repository.recordApplicationError).toHaveBeenCalledWith(
         "ADMIN_DASHBOARD_UNAVAILABLE",
         503,
-        undefined,
+        "http_503_unclassified",
+        expect.objectContaining({ route: "/api/admin/{resource}" }),
       ),
     );
   });
@@ -156,7 +172,8 @@ describe("ApplicationErrorFilter", () => {
       expect(repository.recordApplicationError).toHaveBeenCalledWith(
         "EVALUATOR_UNAVAILABLE",
         503,
-        undefined,
+        "http_503_unclassified",
+        expect.objectContaining({ route: "/api/evaluation-process" }),
       ),
     );
   });
@@ -179,7 +196,8 @@ describe("ApplicationErrorFilter", () => {
       expect(repository.recordApplicationError).toHaveBeenCalledWith(
         "HTTP_503",
         503,
-        undefined,
+        "http_503_unclassified",
+        expect.objectContaining({ route: "/api/roast" }),
       ),
     );
   });

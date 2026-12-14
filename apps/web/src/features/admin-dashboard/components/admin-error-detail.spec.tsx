@@ -27,6 +27,7 @@ describe("AdminErrorDetail", () => {
           occurredAt: OCCURRED_AT,
           diagnosticCode: EVALUATION_DIAGNOSTIC_CODE,
           context: { useCase: "idea_evaluation", inputText: IDEA_TEXT },
+          requestContext: null,
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -61,6 +62,7 @@ describe("AdminErrorDetail", () => {
           occurredAt: OCCURRED_AT,
           diagnosticCode: EVALUATION_DIAGNOSTIC_CODE,
           context: { useCase: "idea_evaluation", inputText: injectedText },
+          requestContext: null,
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -85,6 +87,7 @@ describe("AdminErrorDetail", () => {
           occurredAt: OCCURRED_AT,
           diagnosticCode: null,
           context: null,
+          requestContext: null,
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       ),
@@ -105,6 +108,7 @@ describe("AdminErrorDetail", () => {
       occurredAt: OCCURRED_AT,
       diagnosticCode: EVALUATION_DIAGNOSTIC_CODE,
       context: null,
+      requestContext: null,
     };
     vi.mocked(authenticatedFetch).mockResolvedValue(
       new Response(JSON.stringify(body), {
@@ -129,5 +133,38 @@ describe("AdminErrorDetail", () => {
       await screen.findByRole("heading", { name: "Error no disponible" }),
     ).toBeInTheDocument();
     expect(authenticatedFetch).not.toHaveBeenCalled();
+  });
+
+  it("shows privacy-preserving request classifications for a 503", async () => {
+    vi.mocked(authenticatedFetch).mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "42",
+          code: "HTTP_503",
+          statusCode: 503,
+          occurredAt: OCCURRED_AT,
+          diagnosticCode: "health_database_unavailable",
+          context: null,
+          requestContext: {
+            route: "/api/health",
+            method: "GET",
+            actorClass: "anonymous",
+            clientClass: "unknown",
+            sourceClass: "loopback",
+            requestId: null,
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      ),
+    );
+
+    render(<AdminErrorDetail eventId="42" />);
+
+    expect(await screen.findByText("/api/health")).toBeInTheDocument();
+    expect(screen.getByText("Local (loopback)")).toBeInTheDocument();
+    expect(screen.getByText("Desconocido")).toBeInTheDocument();
+    expect(
+      screen.getByText(/la clase de cliente se infiere/i),
+    ).toBeInTheDocument();
   });
 });
