@@ -12,7 +12,7 @@ describe("PrivacyPolicy", () => {
       screen.getByRole("heading", { name: /política de privacidad/i }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/Versión 12 · 9 de diciembre de 2026/i),
+      screen.getByText(/Versión 13 · 14 de diciembre de 2026/i),
     ).toBeInTheDocument();
     expect(screen.queryByText(/borrador/i)).not.toBeInTheDocument();
     expect(
@@ -123,6 +123,11 @@ describe("PrivacyPolicy", () => {
     expect(
       screen.getByText(
         /no guardamos ni mostramos a administración el texto enviado/i,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /no guardamos la dirección IP ni el User-Agent sin procesar/i,
       ),
     ).toBeInTheDocument();
     expect(

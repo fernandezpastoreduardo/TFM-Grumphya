@@ -86,4 +86,17 @@ describe("application error labels", () => {
   it("does not invent a diagnostic when an event has none", () => {
     expect(getApplicationErrorLabel("HTTP_500", null)).toBe("HTTP_500");
   });
+
+  it.each([
+    [
+      "health_database_unavailable",
+      "Base de datos no disponible en chequeo de salud",
+    ],
+    ["health_pgvector_missing", "Falta pgvector en chequeo de salud"],
+    ["http_503_unclassified", "503 sin diagnóstico en origen"],
+  ] as const)("labels 503 diagnostic %s", (code, label) => {
+    expect(getApplicationErrorLabel("HTTP_503", code)).toBe(
+      `HTTP_503 · ${label}`,
+    );
+  });
 });

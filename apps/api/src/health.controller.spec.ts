@@ -64,6 +64,7 @@ describe("HealthController", () => {
       constructor: ServiceUnavailableException,
       response: { status: "error", database: "unavailable" },
       status: 503,
+      applicationErrorDiagnostic: "health_pgvector_missing",
     });
   });
 
@@ -75,6 +76,7 @@ describe("HealthController", () => {
       constructor: ServiceUnavailableException,
       response: { status: "error", database: "unavailable" },
       status: 503,
+      applicationErrorDiagnostic: "health_database_unavailable",
     });
   });
 });

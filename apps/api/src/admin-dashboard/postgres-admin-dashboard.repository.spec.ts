@@ -113,7 +113,7 @@ const CONTACT_CREATED_AT = new Date("2026-10-18T12:00:00.000Z");
 describe("PostgresAdminDashboardRepository", () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it("records safe error categories without persisting request context", async () => {
+  it("records safe error categories without request metadata when none is supplied", async () => {
     const query = vi.fn().mockResolvedValue({ rowCount: 1 });
     const repository = new PostgresAdminDashboardRepository({
       query,
@@ -125,10 +125,42 @@ describe("PostgresAdminDashboardRepository", () => {
       "decision_semantics",
     );
 
-    expect(query.mock.calls[0]?.[0]).not.toContain("context_json");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/(?<!request_)context_json/u);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("diagnostic_code"),
-      ["INVALID_EVALUATION_RESPONSE", 503, "decision_semantics"],
+      ["INVALID_EVALUATION_RESPONSE", 503, "decision_semantics", null],
+    );
+  });
+
+  it("persists only allowlisted request classifications for a 503", async () => {
+    const query = vi.fn().mockResolvedValue({ rowCount: 1 });
+    const repository = new PostgresAdminDashboardRepository({
+      query,
+    } as unknown as Pool);
+    const requestContext = {
+      route: "/api/health",
+      method: "GET",
+      actorClass: "anonymous" as const,
+      clientClass: "unknown" as const,
+      sourceClass: "loopback" as const,
+      requestId: null,
+    };
+
+    await repository.recordApplicationError(
+      "HTTP_503",
+      503,
+      "health_database_unavailable",
+      requestContext,
+    );
+
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("request_context_json"),
+      [
+        "HTTP_503",
+        503,
+        "health_database_unavailable",
+        JSON.stringify(requestContext),
+      ],
     );
   });
 
@@ -144,10 +176,10 @@ describe("PostgresAdminDashboardRepository", () => {
       "decision_semantics;idea text",
     );
 
-    expect(query.mock.calls[0]?.[0]).not.toContain("context_json");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/(?<!request_)context_json/u);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("diagnostic_code"),
-      ["INVALID_EVALUATION_RESPONSE", 503, null],
+      ["INVALID_EVALUATION_RESPONSE", 503, null, null],
     );
   });
 
@@ -235,10 +267,10 @@ describe("PostgresAdminDashboardRepository", () => {
       context,
     );
 
-    expect(query.mock.calls[0]?.[0]).not.toContain("context_json");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/(?<!request_)context_json/u);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("diagnostic_code"),
-      ["INVALID_EVALUATION_RESPONSE", 503, "decision_semantics"],
+      ["INVALID_EVALUATION_RESPONSE", 503, "decision_semantics", null],
     );
   });
 
@@ -259,10 +291,10 @@ describe("PostgresAdminDashboardRepository", () => {
       context,
     );
 
-    expect(query.mock.calls[0]?.[0]).not.toContain("context_json");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/(?<!request_)context_json/u);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("diagnostic_code"),
-      ["EVALUATOR_UNAVAILABLE", 503, "openai_http_429"],
+      ["EVALUATOR_UNAVAILABLE", 503, "openai_http_429", null],
     );
   });
 
@@ -283,10 +315,10 @@ describe("PostgresAdminDashboardRepository", () => {
       context,
     );
 
-    expect(query.mock.calls[0]?.[0]).not.toContain("context_json");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/(?<!request_)context_json/u);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("diagnostic_code"),
-      ["HTTP_503", 503, null],
+      ["HTTP_503", 503, null, null],
     );
   });
 
@@ -301,10 +333,10 @@ describe("PostgresAdminDashboardRepository", () => {
       inputText: "private idea",
     });
 
-    expect(query.mock.calls[0]?.[0]).not.toContain("context_json");
+    expect(query.mock.calls[0]?.[0]).not.toMatch(/(?<!request_)context_json/u);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("diagnostic_code"),
-      ["HTTP_400", 400, null],
+      ["HTTP_400", 400, null, null],
     );
   });
 
@@ -323,6 +355,7 @@ describe("PostgresAdminDashboardRepository", () => {
           occurred_at: occurredAt,
           diagnostic_code: "decision_semantics",
           context_json: context,
+          request_context_json: null,
         },
       ],
     });
@@ -337,11 +370,42 @@ describe("PostgresAdminDashboardRepository", () => {
       occurredAt: occurredAt.toISOString(),
       diagnosticCode: "decision_semantics",
       context: null,
+      requestContext: null,
     });
     expect(query).toHaveBeenCalledWith(
-      expect.not.stringContaining("context_json"),
+      expect.stringContaining("request_context_json"),
       ["42"],
     );
+  });
+
+  it("returns validated request classifications for an admin error detail", async () => {
+    const requestContext = {
+      route: "/api/health",
+      method: "GET",
+      actorClass: "anonymous",
+      clientClass: "unknown",
+      sourceClass: "loopback",
+      requestId: null,
+    };
+    const query = vi.fn().mockResolvedValue({
+      rows: [
+        {
+          id: "42",
+          error_code: "HTTP_503",
+          status_code: 503,
+          occurred_at: new Date("2026-10-24T10:30:00.000Z"),
+          diagnostic_code: "health_database_unavailable",
+          request_context_json: requestContext,
+        },
+      ],
+    });
+    const repository = new PostgresAdminDashboardRepository({
+      query,
+    } as unknown as Pool);
+
+    await expect(repository.getApplicationError("42")).resolves.toMatchObject({
+      requestContext,
+    });
   });
 
   it("omits malformed stored context rather than returning it to the admin UI", async () => {
@@ -354,6 +418,7 @@ describe("PostgresAdminDashboardRepository", () => {
           occurred_at: new Date("2026-10-24T10:30:00.000Z"),
           diagnostic_code: "decision_semantics",
           context_json: { useCase: "idea_evaluation", inputText: 42 },
+          request_context_json: { route: 42 },
         },
       ],
     });
@@ -1027,7 +1092,7 @@ describe("PostgresAdminDashboardRepository", () => {
     expect(query).toHaveBeenCalledTimes(1);
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("INSERT INTO application_error_events"),
-      ["UNCLASSIFIED_ERROR", 599, null],
+      ["UNCLASSIFIED_ERROR", 599, null, null],
     );
   });
 

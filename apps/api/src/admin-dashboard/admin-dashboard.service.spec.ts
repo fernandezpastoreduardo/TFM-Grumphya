@@ -87,10 +87,8 @@ describe("AdminDashboardService", () => {
       statusCode: 503,
       occurredAt: "2026-10-24T10:30:00.000Z",
       diagnosticCode: "decision_semantics",
-      context: {
-        useCase: "idea_evaluation" as const,
-        inputText: "Una app para ordenar cajas en un camión",
-      },
+      context: null,
+      requestContext: null,
     };
     const repository = {
       getApplicationError: vi.fn().mockResolvedValue(detail),

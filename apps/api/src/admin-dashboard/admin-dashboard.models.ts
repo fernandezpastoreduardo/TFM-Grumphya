@@ -1,5 +1,6 @@
 import type { AiUsageRecord } from "../infrastructure/ai/ai-usage";
 import type { AnonymousAnalyticsSnapshot } from "../anonymous-analytics/anonymous-analytics.models";
+import type { ApplicationErrorRequestContext } from "./application-error-request-context";
 
 export type AdminDashboardSnapshot = {
   recentAiActivity: Array<{
@@ -111,6 +112,7 @@ export type AdminApplicationErrorDetail = {
   occurredAt: string;
   diagnosticCode: string | null;
   context: null;
+  requestContext: ApplicationErrorRequestContext | null;
 };
 
 export type AiCostByActor = {
@@ -174,7 +176,7 @@ export interface AdminDashboardRepository {
     errorCode: string,
     statusCode: number,
     diagnosticCode?: string,
-    _context?: unknown,
+    requestContext?: unknown,
   ): Promise<void>;
 }
 

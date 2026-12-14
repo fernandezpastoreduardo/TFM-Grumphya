@@ -71,6 +71,7 @@ export const SECURITY_EVENT_ROUTES = [
   "/api/registration",
   "/api/evaluation-process",
   "/api/roast",
+  "/api/health",
   "/api/internal/{resource}",
   "/api/audit/infrastructure",
   "/api/audit/deployment",
