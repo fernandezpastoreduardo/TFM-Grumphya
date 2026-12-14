@@ -1,4 +1,39 @@
 -- deployment-rollback-compatible: true
+CREATE OR REPLACE FUNCTION public.grumphya_application_error_request_context_is_valid(value jsonb)
+RETURNS boolean
+LANGUAGE sql
+IMMUTABLE
+PARALLEL SAFE
+AS $function$
+  SELECT CASE
+    WHEN jsonb_typeof(value) IS DISTINCT FROM 'object' THEN false
+    ELSE
+      value ?& ARRAY[
+        'route', 'method', 'actorClass', 'clientClass', 'sourceClass', 'requestId'
+      ]
+      AND value - ARRAY[
+        'route', 'method', 'actorClass', 'clientClass', 'sourceClass', 'requestId'
+      ] = '{}'::jsonb
+      AND jsonb_typeof(value->'route') = 'string'
+      AND value->>'route' LIKE '/api/%'
+      AND length(value->>'route') <= 100
+      AND value->>'route' NOT LIKE '%?%'
+      AND value->>'route' NOT LIKE '%#%'
+      AND jsonb_typeof(value->'method') = 'string'
+      AND value->>'method' ~ '^[A-Z]{1,16}$'
+      AND jsonb_typeof(value->'actorClass') = 'string'
+      AND value->>'actorClass' IN ('anonymous', 'account', 'admin')
+      AND jsonb_typeof(value->'clientClass') = 'string'
+      AND value->>'clientClass' IN ('crawler', 'monitor', 'browser', 'automation', 'unknown')
+      AND jsonb_typeof(value->'sourceClass') = 'string'
+      AND value->>'sourceClass' IN ('loopback', 'non_loopback', 'unknown')
+      AND (
+        value->'requestId' = 'null'::jsonb OR
+        value->>'requestId' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
+      )
+  END
+$function$;
+
 ALTER TABLE application_error_events
   ADD COLUMN IF NOT EXISTS request_context_json jsonb;
 
@@ -12,30 +47,7 @@ DO $$ BEGIN
       CHECK (
         request_context_json IS NULL OR (
           status_code = 503
-          AND jsonb_typeof(request_context_json) = 'object'
-          AND request_context_json ?& ARRAY[
-            'route', 'method', 'actorClass', 'clientClass', 'sourceClass', 'requestId'
-          ]
-          AND request_context_json - ARRAY[
-            'route', 'method', 'actorClass', 'clientClass', 'sourceClass', 'requestId'
-          ] = '{}'::jsonb
-          AND jsonb_typeof(request_context_json->'route') = 'string'
-          AND request_context_json->>'route' LIKE '/api/%'
-          AND length(request_context_json->>'route') <= 100
-          AND request_context_json->>'route' NOT LIKE '%?%'
-          AND request_context_json->>'route' NOT LIKE '%#%'
-          AND jsonb_typeof(request_context_json->'method') = 'string'
-          AND request_context_json->>'method' ~ '^[A-Z]{1,16}$'
-          AND jsonb_typeof(request_context_json->'actorClass') = 'string'
-          AND request_context_json->>'actorClass' IN ('anonymous', 'account', 'admin')
-          AND jsonb_typeof(request_context_json->'clientClass') = 'string'
-          AND request_context_json->>'clientClass' IN ('crawler', 'monitor', 'browser', 'automation', 'unknown')
-          AND jsonb_typeof(request_context_json->'sourceClass') = 'string'
-          AND request_context_json->>'sourceClass' IN ('loopback', 'non_loopback', 'unknown')
-          AND (
-            request_context_json->'requestId' = 'null'::jsonb OR
-            request_context_json->>'requestId' ~ '^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$'
-          )
+          AND public.grumphya_application_error_request_context_is_valid(request_context_json)
         )
       );
   END IF;
