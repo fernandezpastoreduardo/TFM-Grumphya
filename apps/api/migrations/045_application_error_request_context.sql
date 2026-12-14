@@ -13,7 +13,6 @@ DO $$ BEGIN
         request_context_json IS NULL OR (
           status_code = 503
           AND jsonb_typeof(request_context_json) = 'object'
-          AND jsonb_object_length(request_context_json) = 6
           AND request_context_json ?& ARRAY[
             'route', 'method', 'actorClass', 'clientClass', 'sourceClass', 'requestId'
           ]
