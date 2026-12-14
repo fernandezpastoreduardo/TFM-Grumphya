@@ -5,11 +5,10 @@ export {
 } from "./tabs/analytics-tab";
 export { LighthouseQualityTab } from "./tabs/quality-tab";
 export { SummaryTab } from "./tabs/summary-tab";
-export {
-  BenchmarkTab,
-  SecurityTab,
-  TelemetryTab,
-} from "./tabs/operations-tabs";
+export { FinanceTab } from "./tabs/finance-tab";
+export { SecurityAndErrorsTab } from "./tabs/security-and-errors-tab";
+export { ContactsTab } from "./tabs/contacts-tab";
+export { SecurityTab, TelemetryTab } from "./tabs/operations-tabs";
 export {
   ActivePlansChart,
   AiCostChart,

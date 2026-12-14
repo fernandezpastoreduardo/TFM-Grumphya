@@ -6,48 +6,6 @@ import {
 } from "../admin-dashboard.validation";
 import { Metric } from "../components/admin-dashboard-charts";
 
-export function BenchmarkTab() {
-  return (
-    <section
-      className="admin-dashboard-card"
-      aria-labelledby="admin-benchmark-title"
-    >
-      <h2 id="admin-benchmark-title">Benchmark de evaluaciones y prompts</h2>
-      <p>
-        Compara versiones de instrucciones y modelos con seis casos sintéticos
-        etiquetados, incluidos intentos de inyección de instrucciones. No
-        utiliza ideas enviadas por usuarios.
-      </p>
-      <ul>
-        <li>Compara el acuerdo con las decisiones esperadas por caso.</li>
-        <li>Compara la consistencia de estado y motivo entre variantes.</li>
-        <li>
-          Las salidas del benchmark contienen métricas agregadas, nunca el texto
-          de los casos.
-        </li>
-      </ul>
-      <p>No hay ningún informe de benchmark guardado en este momento.</p>
-      <p>El informe sintético incluiría:</p>
-      <ul>
-        <li>Versión de la política y fecha de generación.</li>
-        <li>Número de casos y variantes evaluadas.</li>
-        <li>
-          Acuerdo con las decisiones esperadas, en recuento y porcentaje, por
-          variante.
-        </li>
-        <li>
-          Recuento de casos con acuerdo de estado y de motivo entre variantes.
-        </li>
-        <li>Confirmación de que solo se emiten resultados agregados.</li>
-      </ul>
-      <p className="admin-dashboard-note">
-        No se ha ejecutado un benchmark desde este panel. El informe no incluye
-        ideas ni explicaciones de los modelos.
-      </p>
-    </section>
-  );
-}
-
 export function TelemetryTab({ data }: { data: DashboardData }) {
   return (
     <section
@@ -186,32 +144,6 @@ export function SecurityTab({ data }: { data: DashboardData }) {
         Contadores volátiles en memoria; se reinician al reiniciarse el proceso.
         Son agregados y no muestran direcciones IP, cuentas ni sesiones, ni
         conservan un historial individual de inicios de sesión.
-      </p>
-      <h3>Pruebas de seguridad cubiertas</h3>
-      <ul>
-        <li>
-          Inyección de instrucciones dentro de ideas y descripciones no
-          confiables.
-        </li>
-        <li>
-          Cuotas anónimas y de planes, con límites aplicados en el servidor.
-        </li>
-        <li>
-          Aislamiento entre cuentas y acceso al panel protegido por rol admin.
-        </li>
-        <li>
-          Pruebas PostgreSQL de integración con esquemas temporales; E2E con
-          repositorios en memoria y servicios locales aislados.
-        </li>
-      </ul>
-      <p>
-        La suite automatizada se ejecuta en CI junto con auditoría de
-        dependencias y análisis de la imagen de contenedor.
-      </p>
-      <p className="admin-dashboard-note">
-        Consulta los documentos <code>doc/ci-cd.md</code> y{" "}
-        <code>doc/ai-evaluation-and-observability.md</code> para comandos,
-        alcance y limitaciones.
       </p>
     </section>
   );

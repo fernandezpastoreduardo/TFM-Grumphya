@@ -1,10 +1,9 @@
 export const ADMIN_TABS = [
   { id: "summary", label: "Resumen" },
-  { id: "benchmark", label: "Benchmark de IA" },
-  { id: "telemetry", label: "Telemetría de IA" },
-  { id: "security", label: "Seguridad y acceso" },
-  { id: "anonymous", label: "Analítica anónima" },
-  { id: "web-quality", label: "Calidad web" },
+  { id: "finance", label: "Ingresos y costes" },
+  { id: "security", label: "Seguridad y errores" },
+  { id: "analytics", label: "Analítica" },
+  { id: "contacts", label: "Contacto" },
 ] as const;
 
 export type AdminTab = (typeof ADMIN_TABS)[number]["id"];

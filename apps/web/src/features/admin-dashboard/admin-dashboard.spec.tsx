@@ -8,7 +8,7 @@ vi.mock("../../infrastructure/auth/session", () => ({
 }));
 
 const AI_ACTIVITY_TABLE_LABEL = "Actividad reciente agregada de IA";
-const SECURITY_TAB_LABEL = "Seguridad y acceso";
+const SECURITY_TAB_LABEL = "Seguridad y errores";
 
 const dashboard = {
   revenue: { weeklyEur: 4, totalEur: 8 },
@@ -188,7 +188,7 @@ describe("AdminDashboard", () => {
     render(<AdminDashboard />);
 
     await screen.findByRole("heading", { name: "Hola, Jappy." });
-    await user.click(screen.getByRole("tab", { name: "Calidad web" }));
+    await user.click(screen.getByRole("tab", { name: "Analítica" }));
 
     expect(
       screen.getByRole("heading", { name: "Calidad web · Lighthouse" }),
@@ -210,6 +210,8 @@ describe("AdminDashboard", () => {
     expect(
       await screen.findByRole("heading", { name: "Hola, Jappy." }),
     ).toBeInTheDocument();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("tab", { name: "Seguridad y errores" }));
     const errorDetailLink = screen.getByRole("link", {
       name: /INVALID_EVALUATION_RESPONSE.*incoherencia/i,
     });
@@ -221,8 +223,7 @@ describe("AdminDashboard", () => {
     expect(
       document.querySelector('time[datetime="2026-10-21T18:30:00.000Z"]'),
     ).toHaveTextContent(/21 oct 2026/i);
-    expect(screen.getByText("Quería comentar una cosa.")).toBeInTheDocument();
-    expect(screen.getByText("persona@example.es")).toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "Ingresos y costes" }));
     expect(
       screen.getByText(/incluye a usuarios registrados y admins activos/),
     ).toBeInTheDocument();
@@ -236,7 +237,10 @@ describe("AdminDashboard", () => {
     expect(
       screen.getByText(/Coste medio estimado por cuenta · semana/),
     ).toBeInTheDocument();
-    expect(screen.getByText(/1,35\s*€/)).toBeVisible();
+    expect(screen.getAllByText(/1,35\s*€/)).toHaveLength(2);
+    await user.click(screen.getByRole("tab", { name: "Contacto" }));
+    expect(screen.getByText("Quería comentar una cosa.")).toBeInTheDocument();
+    expect(screen.getByText("persona@example.es")).toBeInTheDocument();
     expect(
       screen.getByRole("button", { name: "Responder por correo" }),
     ).toBeInTheDocument();
@@ -276,7 +280,7 @@ describe("AdminDashboard", () => {
     const user = userEvent.setup();
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
-    await user.click(screen.getByRole("tab", { name: "Analítica anónima" }));
+    await user.click(screen.getByRole("tab", { name: "Analítica" }));
     expect(
       screen.getByRole("heading", {
         name: "Páginas públicas más vistas · últimos 30 días cerrados",
@@ -293,6 +297,9 @@ describe("AdminDashboard", () => {
   it("converts Jappy's weekly and accumulated AI costs to euros", async () => {
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Ingresos y costes" }));
 
     const weeklyCosts = screen.getByRole("heading", {
       name: "Esta semana",
@@ -347,7 +354,7 @@ describe("AdminDashboard", () => {
     const user = userEvent.setup();
     render(<AdminDashboard />);
     await user.click(
-      await screen.findByRole("tab", { name: "Telemetría de IA" }),
+      await screen.findByRole("tab", { name: "Ingresos y costes" }),
     );
     expect(
       screen.getByText(
@@ -371,6 +378,7 @@ describe("AdminDashboard", () => {
     const user = userEvent.setup();
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
+    await user.click(screen.getByRole("tab", { name: "Ingresos y costes" }));
 
     expect(
       screen.getByRole("heading", { name: "Coste máximo iluminado" }),
@@ -441,6 +449,9 @@ describe("AdminDashboard", () => {
     );
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Ingresos y costes" }));
     expect(
       screen.getByText(/^9,12\s*€$/u, { selector: "strong" }),
     ).toBeInTheDocument();
@@ -484,6 +495,9 @@ describe("AdminDashboard", () => {
 
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Ingresos y costes" }));
     expect(
       screen.getByText(/^-1,35\s*€$/u, { selector: "strong" }),
     ).toBeInTheDocument();
@@ -518,6 +532,9 @@ describe("AdminDashboard", () => {
     );
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
+    await userEvent
+      .setup()
+      .click(screen.getByRole("tab", { name: "Ingresos y costes" }));
     expect(
       screen.getByText(/Sin usos con precio registrado/i),
     ).toBeInTheDocument();
@@ -551,8 +568,10 @@ describe("AdminDashboard", () => {
       );
     });
     render(<AdminDashboard />);
+    await screen.findByRole("heading", { name: "Hola, Jappy." });
+    await user.click(screen.getByRole("tab", { name: "Contacto" }));
     await user.click(
-      await screen.findByRole("button", { name: "Responder por correo" }),
+      screen.getByRole("button", { name: "Responder por correo" }),
     );
     await user.type(
       screen.getByRole("textbox", { name: "Respuesta para persona" }),
@@ -575,35 +594,12 @@ describe("AdminDashboard", () => {
     );
   });
 
-  it("shows the benchmark report contract, aggregated AI activity and login metrics", async () => {
+  it("shows aggregated AI activity and login metrics in their sections", async () => {
     const user = userEvent.setup();
     render(<AdminDashboard />);
     await screen.findByRole("heading", { name: "Hola, Jappy." });
 
-    await user.click(screen.getByRole("tab", { name: "Benchmark de IA" }));
-    expect(
-      screen.getByRole("heading", {
-        name: "Benchmark de evaluaciones y prompts",
-      }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/seis casos sintéticos/)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "No hay ningún informe de benchmark guardado en este momento.",
-      ),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Versión de la política y fecha de generación/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/Acuerdo con las decisiones esperadas/),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/solo se emiten resultados agregados/),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/pnpm --filter/)).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole("tab", { name: "Telemetría de IA" }));
+    await user.click(screen.getByRole("tab", { name: "Ingresos y costes" }));
     expect(
       screen.getByRole("heading", { name: "Telemetría de operaciones de IA" }),
     ).toBeInTheDocument();
@@ -627,6 +623,10 @@ describe("AdminDashboard", () => {
     ).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("tab", { name: SECURITY_TAB_LABEL }));
+    expect(
+      screen.getByRole("heading", { name: "Errores de servidor · HTTP 5xx" }),
+    ).toBeInTheDocument();
+
     expect(
       screen.getByRole("heading", {
         name: "Actividad de acceso y protección",
@@ -662,9 +662,6 @@ describe("AdminDashboard", () => {
     expect(
       screen.queryByText(/\b(?:\d{1,3}\.){3}\d{1,3}\b/),
     ).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/Pruebas de seguridad cubiertas/),
-    ).toBeInTheDocument();
   });
 
   it("supports arrow-key navigation between tabs", async () => {
@@ -674,14 +671,12 @@ describe("AdminDashboard", () => {
     summaryTab.focus();
     await user.keyboard("{ArrowRight}");
     expect(
-      screen.getByRole("tab", { name: "Benchmark de IA" }),
+      screen.getByRole("tab", { name: "Ingresos y costes" }),
     ).toHaveAttribute("aria-selected", "true");
     await user.keyboard("{End}");
-    expect(screen.getByRole("tab", { name: "Calidad web" })).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "Contacto" })).toHaveFocus();
     await user.keyboard("{ArrowLeft}");
-    expect(
-      screen.getByRole("tab", { name: "Analítica anónima" }),
-    ).toHaveFocus();
+    expect(screen.getByRole("tab", { name: "Analítica" })).toHaveFocus();
   });
 
   it("shows a generic failure when an admin endpoint rejects the request", async () => {

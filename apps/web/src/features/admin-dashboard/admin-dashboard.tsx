@@ -9,10 +9,10 @@ import { AdminDashboardLoading } from "./components/admin-dashboard-loading";
 import { SummaryTab } from "./tabs/summary-tab";
 import {
   AnonymousAnalyticsTab,
-  BenchmarkTab,
+  ContactsTab,
+  FinanceTab,
   LighthouseQualityTab,
-  SecurityTab,
-  TelemetryTab,
+  SecurityAndErrorsTab,
 } from "./admin-dashboard-tabs";
 import { useAdminDashboard } from "./use-admin-dashboard";
 import "./admin-dashboard.scss";
@@ -100,17 +100,21 @@ function AdminDashboardOverview() {
         tabIndex={0}
       >
         {activeTab === "summary" ? (
-          <SummaryTab data={data} messages={messages} />
+          <SummaryTab
+            data={data}
+            messageCount={messages.length}
+            onSelectTab={setActiveTab}
+          />
         ) : null}
-        {activeTab === "benchmark" ? <BenchmarkTab /> : null}
-        {activeTab === "telemetry" ? <TelemetryTab data={data} /> : null}
-        {activeTab === "security" ? <SecurityTab data={data} /> : null}
-        {activeTab === "anonymous" ? (
-          <AnonymousAnalyticsTab data={state.anonymousAnalytics} />
+        {activeTab === "finance" ? <FinanceTab data={data} /> : null}
+        {activeTab === "security" ? <SecurityAndErrorsTab data={data} /> : null}
+        {activeTab === "analytics" ? (
+          <>
+            <AnonymousAnalyticsTab data={state.anonymousAnalytics} />
+            <LighthouseQualityTab runs={state.webQuality} />
+          </>
         ) : null}
-        {activeTab === "web-quality" ? (
-          <LighthouseQualityTab runs={state.webQuality} />
-        ) : null}
+        {activeTab === "contacts" ? <ContactsTab messages={messages} /> : null}
       </section>
     </div>
   );

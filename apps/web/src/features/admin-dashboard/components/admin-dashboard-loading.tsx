@@ -15,24 +15,20 @@ export function AdminDashboardLoading() {
         <SkeletonBlock className="skeleton-admin-copy" />
       </div>
       <div className="admin-metrics">
-        {Array.from({ length: 6 }, (_, index) => (
+        {Array.from({ length: 5 }, (_, index) => (
           <div className="admin-metric admin-metric-skeleton" key={index}>
             <SkeletonBlock className="skeleton-admin-label" />
             <SkeletonBlock className="skeleton-admin-value" />
           </div>
         ))}
       </div>
-      <div className="admin-dashboard-card admin-table-skeleton">
+      <div className="admin-dashboard-card admin-summary-links-skeleton">
         <SkeletonBlock className="skeleton-admin-title" />
-        {Array.from({ length: 4 }, (_, index) => (
-          <SkeletonBlock className="skeleton-admin-table-row" key={index} />
-        ))}
-      </div>
-      <div className="admin-dashboard-card admin-contacts-skeleton">
-        <SkeletonBlock className="skeleton-admin-title" />
-        {Array.from({ length: 2 }, (_, index) => (
-          <SkeletonBlock className="skeleton-admin-contact" key={index} />
-        ))}
+        <div>
+          {Array.from({ length: 4 }, (_, index) => (
+            <SkeletonBlock className="skeleton-admin-link" key={index} />
+          ))}
+        </div>
       </div>
     </LoadingSkeleton>
   );

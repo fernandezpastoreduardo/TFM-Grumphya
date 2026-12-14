@@ -146,92 +146,104 @@ de su propio contenedor para evitar ensanchar la página.
 En modo oscuro, `AdminErrorDetail` mantiene tinta oscura sobre su tarjeta clara
 y enlaces teal legibles para conservar el contraste.
 
-## Pestañas de análisis
+## Pestañas del panel
 
-El panel `/panel-control` organiza el resumen y los mensajes de contacto en la
-pestaña **Resumen**, y añade tres vistas informativas de operación:
+El panel `/panel-control` agrupa sus contenidos en cinco pestañas según la
+tarea administrativa:
 
-- **Benchmark de evaluaciones y prompts** explica el corpus sintético y la
-  estructura de un informe posible: política y fecha, número de casos y
-  variantes, acuerdo con las etiquetas y consistencia de estado/motivo. Esta
-  pestaña no ofrece un comando para ejecutarlo ni está conectada a resultados o
-  historial de ejecuciones; el informe es una explicación de formato, no un
-  resultado del sistema.
-- **Telemetría de operaciones de IA** muestra coste agregado y eventos sin
-  tarifa. La tabla de actividad reciente cubre las últimas 24 horas y agrupa
-  por hora, operación (`idea_evaluation` o `roast`) y modelo; muestra número de
-  usos y los volúmenes de tokens de entrada/cacheados/salida en rangos, no en
-  recuentos exactos: menos de 1.000; de 1.000 a menos de 5.000; de 5.000 a
-  menos de 20.000; y 20.000 o más. También muestra el coste estimado, hasta
-  100 grupos. Oculta los grupos con menos de tres usos.
-  No incluye ideas, IDs de evento, actor, cuenta, IP ni sesión. Los eventos
+- **Resumen** ofrece una vista breve de los indicadores clave y avisos. Los
+  gráficos, tablas y actividad detallada se consultan en sus pestañas temáticas,
+  sin duplicarlos en el resumen.
+- **Ingresos y costes** reúne ingresos simulados, costes estimados de IA,
+  proyecciones por plan, usuarios activos, balance anual y actividad reciente
+  de operaciones de IA. La actividad reciente cubre las últimas 24 horas y
+  agrupa por hora, operación (`idea_evaluation` o `roast`) y modelo; muestra el
+  número de usos y los volúmenes de tokens de entrada/cacheados/salida en
+  rangos, no en recuentos exactos: menos de 1.000; de 1.000 a menos de 5.000;
+  de 5.000 a menos de 20.000; y 20.000 o más. También muestra el coste
+  estimado, hasta 100 grupos, y oculta los grupos con menos de tres usos. No
+  incluye ideas, IDs de evento, actor, cuenta, IP ni sesión. Los eventos
   estructurados de stdout incluyen operación, modelo, resultado, latencia,
   tokens disponibles y coste estimado; las etiquetas se limitan a valores
   seguros y no se emite identificador por llamada. Las líneas no incluyen
-  ideas, mensajes, cuenta, IP, token de sesión ni clave API. La tabla
-  privada de consumo persiste tokens y coste por operación/modelo y puede asociar una
+  ideas, mensajes, cuenta, IP, token de sesión ni clave API. La tabla privada
+  de consumo persiste tokens y coste por operación/modelo y puede asociar una
   cuenta para calcular promedios; la vista reciente no expone esos datos de
   actor ni identificadores individuales.
-- **Seguridad y acceso** presenta métricas agregadas de login y challenge en
-  una ventana móvil de 15 minutos: solicitudes de login admitidas por el límite,
-  challenges emitidos/aceptados/
-  rechazados, inicios fallidos durante la defensa, solicitudes denegadas por el
-  bloqueo temporal, direcciones de red bloqueadas activas y estado del modo de
-  ataque. El detector cuenta las solicitudes admitidas por el límite de login;
-  las denegadas por rate limit no activan el challenge. Los fallos se cuentan
-  solo cuando la autenticación devuelve `401 LOGIN_UNAVAILABLE` durante el
-  modo challenge, e incluyen los fallos recientes usados al activarlo. Los
-  contadores son volátiles, viven en memoria por proceso y se reinician al
-  reiniciarlo; no contienen ni muestran
-  IP, usuario, cuenta o sesión, y no forman un historial individual. La misma
-  dirección de red pública puede ser compartida por varias personas: un
-  bloqueo temporal puede afectar a todas ellas, por ejemplo detrás de una NAT.
-  La misma pestaña resume las pruebas de inyección de instrucciones, cuotas,
-  permisos y aislamiento entre cuentas. Las pruebas de integración que requieren
-  PostgreSQL crean esquemas aleatorios en la base temporal de CI; las pruebas
-  E2E usan una instancia aislada de API/web con repositorios en memoria, no esa
-  base PostgreSQL. CI también ejecuta auditoría de dependencias y análisis de
-  vulnerabilidades de la imagen. El detalle está en [`ci-cd.md`](ci-cd.md) y
-  [`ai-evaluation-and-observability.md`](ai-evaluation-and-observability.md).
-- **Analítica anónima** muestra vistas agregadas de páginas públicas, tamaño
-  aproximado de ventana, clics para elegir plan y activaciones simuladas por mes.
-  La web solo envía códigos cerrados de página/acción y categoría de ancho con
-  `credentials: omit`; el cuerpo no incluye URL, referer, agente, IP, cuenta,
-  cookie, identificador o texto, y la API no consulta ni persiste esas señales
-  para estas métricas. El servidor incrementa directamente contadores diarios
-  en PostgreSQL: no existe una tabla de eventos individuales. Las recargas
-  cuentan de nuevo, así que son vistas y clics, no visitantes o sesiones únicos.
-  Los gráficos usan periodos cerrados: 30 días y seis meses completos, sin
-  mostrar el día o mes en curso. Las páginas con menos de diez vistas se
-  combinan en «Otras secciones»; esa categoría también se omite si suma menos
-  de diez. El reparto móvil/escritorio se muestra como porcentajes redondeados
-  a múltiplos de cinco y solo si ambas categorías alcanzan diez vistas. Los
-  datos se eliminan a los trece meses. Las activaciones
-  proceden de compras simuladas existentes, agrupadas por mes y plan. No se
-  enlazan vistas, clics y activaciones; la comparación no es una conversión por
-  persona. No se deriva ni muestra ubicación geográfica a partir de IP. La
-  pestaña está protegida por la autorización admin de las demás
-  métricas. El endpoint es público y valida `Origin` como defensa CSRF, no como
-  identidad del cliente; un cliente no navegador puede falsificar eventos. Los
-  límites existentes por IP y proceso reducen abuso, pero no lo eliminan ni se
-  comparten entre réplicas.
+- **Seguridad y errores** reúne los errores HTTP 5xx descritos arriba y las
+  métricas agregadas de login y challenge en una ventana móvil de 15 minutos:
+  solicitudes de login admitidas por el límite, challenges emitidos,
+  aceptados/rechazados, inicios fallidos durante la defensa, solicitudes
+  denegadas por el bloqueo temporal, direcciones de red bloqueadas activas y
+  estado del modo de ataque. El detector cuenta las solicitudes admitidas por
+  el límite de login; las denegadas por rate limit no activan el challenge. Los
+  fallos se cuentan solo cuando la autenticación devuelve `401
+LOGIN_UNAVAILABLE` durante el modo challenge, e incluyen los fallos recientes
+  usados al activarlo. Los contadores son volátiles, viven en memoria por
+  proceso y se reinician al reiniciarlo; no contienen ni muestran IP, usuario,
+  cuenta o sesión, y no forman un historial individual. Una dirección de red
+  pública puede ser compartida por varias personas; un bloqueo temporal puede
+  afectar a todas ellas, por ejemplo detrás de una NAT. Las pruebas de
+  inyección de instrucciones, cuotas, permisos y aislamiento entre cuentas se
+  documentan en [`ci-cd.md`](ci-cd.md) y
+  [`ai-evaluation-and-observability.md`](ai-evaluation-and-observability.md),
+  no como contenido operativo de esta pestaña. Las pruebas de integración que
+  requieren PostgreSQL crean esquemas aleatorios en la base temporal de CI; las
+  pruebas E2E usan una instancia aislada de API/web con repositorios en memoria,
+  no esa base PostgreSQL. CI también ejecuta auditoría de dependencias y análisis
+  de vulnerabilidades de la imagen.
+- **Analítica** contiene dos apartados diferenciados: analítica anónima y
+  calidad web de laboratorio. La analítica anónima muestra vistas agregadas de
+  páginas públicas, tamaño aproximado de ventana, clics para elegir plan y
+  activaciones simuladas por mes. La web solo envía códigos cerrados de
+  página/acción y categoría de ancho con `credentials: omit`; el cuerpo no
+  incluye URL, referer, agente, IP, cuenta, cookie, identificador o texto, y la
+  API no consulta ni persiste esas señales para estas métricas. El servidor
+  incrementa directamente contadores diarios en PostgreSQL: no existe una
+  tabla de eventos individuales. Las recargas cuentan de nuevo, así que son
+  vistas y clics, no visitantes o sesiones únicos. Los gráficos usan periodos
+  cerrados: 30 días y seis meses completos, sin mostrar el día o mes en curso.
+  Las páginas con menos de diez vistas se combinan en «Otras secciones»; esa
+  categoría también se omite si suma menos de diez. El reparto móvil/escritorio
+  se muestra como porcentajes redondeados a múltiplos de cinco y solo si ambas
+  categorías alcanzan diez vistas. Los datos se eliminan a los trece meses. Las
+  activaciones proceden de compras simuladas existentes, agrupadas por mes y
+  plan. No se enlazan vistas, clics y activaciones; la comparación no es una
+  tasa individual de conversión. No se deriva ni muestra ubicación geográfica a
+  partir de IP. El endpoint es público y valida `Origin` como defensa CSRF, no
+  como identidad del cliente; un cliente no navegador puede falsificar eventos.
+  Los límites existentes por IP y proceso reducen abuso, pero no lo eliminan ni
+  se comparten entre réplicas.
+- **Contacto** contiene la bandeja de hasta 100 mensajes recientes, con alias,
+  correo, asunto, contenido, fecha y estado de confirmación/respuesta. El
+  contenido no se escribe en logs. Jappy puede enviar una respuesta al correo
+  asociado a la cuenta; el texto de respuesta no se persiste. El remitente y
+  Reply-To usan la dirección SMTP configurada. Los logs omiten el contenido de
+  la respuesta y el destinatario. Un envío con estado incierto requiere revisar
+  el webmail de la cuenta SMTP configurada antes de un único reintento. No hay
+  lectura IMAP en la aplicación. Los mensajes se purgan a los 12 meses mediante
+  `DataRetentionService`; la baja física también los elimina por cascada.
+  Verificar la ejecución de la tarea y la rotación de backups en producción.
 
-Las pestañas son información de operación y documentación. No lanzan
-benchmarks, escaneos ni pruebas desde el navegador.
+La antigua pestaña **Benchmark de evaluaciones y prompts** se retira porque
+solo describía un informe hipotético y no mostraba resultados ni permitía
+lanzar una ejecución. El panel no ejecuta benchmarks, escaneos ni pruebas
+desde el navegador.
 
-### Métricas Lighthouse del laboratorio
+### Calidad web de laboratorio
 
-La pestaña **Calidad web** presenta a Jappy los resultados sintéticos de
-Lighthouse. La lectura usa `GET /api/admin/web-quality`, protegido por access
-token y `AdminRoleGuard`. Muestra hasta seis resúmenes: la medición más reciente
-para cada combinación de tres páginas (Inicio, Precios y Peores ideas) y dos
+El apartado Lighthouse de **Analítica** presenta a Jappy los resultados
+sintéticos de `GET /api/admin/web-quality`, protegido por access token y
+`AdminRoleGuard`. Muestra hasta seis resúmenes: la medición más reciente para
+cada combinación de tres páginas (Inicio, Precios y Peores ideas) y dos
 dispositivos (móvil y escritorio). Cada resultado corresponde a tres
 ejecuciones y contiene commit, fecha, puntuaciones de categoría y métricas LCP,
 CLS, TBT y Speed Index. Cada valor es una mediana independiente de tres
-ejecuciones; no corresponde necesariamente a un único informe. La vista aclara
-que CI usa una compilación local con ranking sintético y que no son Core Web
-Vitals de campo ni una medición de producción. En ese preview local el sello
-ilustrado no se muestra porque la compilación exige un dominio autorizado.
+ejecuciones; no corresponde necesariamente a un único informe. La vista
+aclara que CI usa una compilación local con ranking sintético y que no son
+Core Web Vitals de campo ni una medición de producción. En ese preview local
+el sello ilustrado no se muestra porque la compilación exige un dominio
+autorizado.
 
 Tras desplegar, CI publica el resumen allowlisted mediante
 `POST /api/internal/lighthouse-quality/ingest`, autenticado con Bearer token.
@@ -246,8 +258,8 @@ desde `main`, cuando `github.actor` y `github.triggering_actor` son
 como `QUALITY_METRICS_INGEST_TOKEN` en el secreto runtime de la API
 (`grumphya_env`). Despliega también la migración y la versión de API/web que
 incluyen la función. Si faltan los secretos de Actions, el job omite la
-publicación; si su formato no es válido o el endpoint falla, emite un aviso sin
-invalidar el despliegue.
+publicación; si su formato no es válido o el endpoint falla, emite un aviso
+sin invalidar el despliegue.
 
 La base conserva resultados por commit/página/dispositivo y la purga horaria
 elimina los que superan 90 días. El reporte es enteramente sintético: no añade
@@ -255,17 +267,6 @@ cookies ni instrumentación de visitantes, y no recoge IPs, sesiones o
 visitantes únicos. Los informes Lighthouse completos solo existen durante el
 job de laboratorio; no se suben como artefactos de GitHub Actions, según
 [`ci-cd.md`](ci-cd.md).
-
-- Contacto: hasta 100 mensajes recientes, con alias, correo, asunto, contenido,
-  fecha y estado de confirmación/respuesta. El contenido no se escribe en logs.
-  Jappy puede enviar una respuesta al correo asociado a la cuenta; el texto de
-  respuesta no se persiste. El remitente y Reply-To usan la dirección SMTP
-  configurada. Los logs omiten el contenido de la respuesta y el destinatario.
-  Un envío con estado incierto requiere revisar el webmail de la cuenta SMTP
-  configurada antes de un único reintento. No hay lectura IMAP en la aplicación. Los mensajes se purgan a los 12 meses
-  mediante `DataRetentionService`; la baja física también los elimina por
-  cascada. Verificar la ejecución de la tarea y la rotación de backups en
-  producción.
 
 ## Sesiones y separación de cuentas
 
