@@ -1,187 +1,438 @@
-YªçŠx-®éÜj×¢ëiºÚ+Š§j[h‘éÜ¢éíç_7N‹Z–‹­¦ëeŠw¬Õ¥µÁ½ÉÐÑåÁ”ìA½½°ô™É½´€‰Áœˆì)¥µÁ½ÉÐì‘•ÍÉ¥‰”°•áÁ•Ð°¥Ð°Ù¤ô™É½´€‰Ù¥Ñ•ÍÐˆì)¥µÁ½ÉÐìÉÕ¹5¥É…Ñ¥½¹Ìô™É½´€ˆ¸½ÉÕ¸µµ¥É…Ñ¥½¹Ìˆì()½¹ÍÐI%MQI}5%IQ%=9}=U9P€ô€ÐÔì()™Õ¹Ñ¥½¸™…­•A½½°¡ÅÕ•ÉäèI•ÑÕÉ¹QåÁ”ñÑåÁ•½˜Ù¤¹™¸ø¤ì(€½¹ÍÐ±¥•¹Ð€ôìÅÕ•Éä°É•±•…Í”èÙ¤¹™¸ ¤ôì(€É•ÑÕÉ¸ì(€€€Á½½°èì½¹¹•ÐèÙ¤¹™¸ ¤¹µ½­I•Í½±Ù•‘Y…±Õ”¡±¥•¹Ð¤ô…ÌÕ¹­¹½Ý¸…ÌA½½°°(€€€±¥•¹Ð°(€ôì)ô()‘•ÍÉ¥‰” ‰½¹ÑÉ½±±•‘…Ñ…‰…Í”µ¥É…Ñ¥½¹Ìˆ°€ ¤€ôøì(€¥Ð ‰±•ÑÌÑ¡”ÁÉ½‘ÕÑ¥½¸A$¡•¬É•¥ÍÑÉäÁÉ•Í•¹”Ý¥Ñ¡½ÕÐÉ•…‘¥¹œ¥Ðˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè€‰Í¡•µ…}µ¥É…Ñ¥½¹Ìˆõt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°°±¥•¹Ðô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€Ù¤¹ÍÑÕ‰¹Ø ‰9=}9Xˆ°€‰ÁÉ½‘ÕÑ¥½¸ˆ¤ì(€€€Ù¤¹ÍÑÕ‰¹Ø ‰5%IQ%=9M}UM}	==QMQI@ˆ°€‰™…±Í”ˆ¤ì(€€€ÑÉäì(€€€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì(€€€ô™¥¹…±±äì(€€€€€Ù¤¹Õ¹ÍÑÕ‰±±¹ÙÌ ¤ì(€€€ô((€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘=¹” ¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  (€€€€€€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ°(€€€€¤ì(€€€•áÁ•Ð¡±¥•¹Ð¹É•±•…Í”¤¹Ñ½!…Ù•	••¹…±±•‘=¹” ¤ì(€ô¤ì((€¥Ð ‰ÍÑ¥±°…ÁÁ±¥•ÌÁ•¹‘¥¹œµ¥É…Ñ¥½¹Ì™É½´Ñ¡”ÁÉ½‘ÕÑ¥½¸‰½½ÑÍÑÉ…À©½ˆˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè€‰Í¡•µ…}µ¥É…Ñ¥½¹Ìˆõt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€¥˜€¡ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°ô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€Ù¤¹ÍÑÕ‰¹Ø ‰9=}9Xˆ°€‰ÁÉ½‘ÕÑ¥½¸ˆ¤ì(€€€Ù¤¹ÍÑÕ‰¹Ø ‰5%IQ%=9M}UM}	==QMQI@ˆ°€‰ÑÉÕ”ˆ¤ì(€€€ÑÉäì(€€€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì(€€€ô™¥¹…±±äì(€€€€€Ù¤¹Õ¹ÍÑÕ‰±±¹ÙÌ ¤ì(€€€ô((€€€•áÁ•Ð (€€€€€ÅÕ•Éä¹µ½¬¹…±±Ì¹™¥±Ñ•È ¡mÍÅ±t¤€ôø(€€€€€€€ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤°(€€€€€€¤°(€€€€¤¹Ñ½!…Ù•1•¹Ñ ¡I%MQI}5%IQ%=9}=U9P¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  ‰=55%Pˆ¤ì(€ô¤ì((€¥Ð ‰Í•É¥…±¥é•Ìµ¥É…Ñ¥½¸ÉÕ¹Ì…¹Í­¥ÁÌÙ•ÉÍ¥½¹Ì…±É•…‘ä…ÁÁ±¥•ˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ°Ù…±Õ•ÌüèÕ¹­¹½Ý¹mt¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè¹Õ±°õt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€¥˜€¡ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÙ•ÉÍ¥½¸èÙ…±Õ•Ìü¹lÁtõt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°°±¥•¹Ðô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì((€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  (€€€€€€‰M1PÁ}…‘Ù¥Í½Éå}á…Ñ}±½¬ ÜÈàÄäÐÀÌÄ¤ˆ°(€€€€¤ì(€€€•áÁ•Ð (€€€€€ÅÕ•Éä¹µ½¬¹…±±Ì¹™¥±Ñ•È ¡mÍÅ±t¤€ôø(€€€€€€€ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤°(€€€€€€¤°(€€€€¤¹Ñ½!…Ù•1•¹Ñ ¡I%MQI}5%IQ%=9}=U9P¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  ‰=55%Pˆ¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹¹½Ð¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  ‰I=11	,ˆ¤ì(€€€•áÁ•Ð¡±¥•¹Ð¹É•±•…Í”¤¹Ñ½!…Ù•	••¹…±±•‘=¹” ¤ì(€ô¤ì((€¥Ð ‰…ÁÁ±¥•ÌÑ¡”‰½Õ¹‘•‘¥…¹½ÍÑ¥Œ½¹Ñ•áÐµ¥É…Ñ¥½¸ˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸ ¤¹µ½­%µÁ±•µ•¹Ñ…Ñ¥½¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè¹Õ±°õt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€¥˜€¡ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°ô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì((€€€½¹ÍÐµ¥É…Ñ¥½¹MÅ°€ôÅÕ•Éä¹µ½¬¹…±±Ì¹™¥¹ ¡mÍÅ±t¤€ôø(€€€€€MÑÉ¥¹œ¡ÍÅ°¤¹¥¹±Õ‘•Ì ‰=1U58%9=Pa%MQL½¹Ñ•áÑ}©Í½¸©Í½¹ˆˆ¤°(€€€€¤ü¹lÁtì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ (€€€€€€‰±•¹Ñ ¡½¹Ñ•áÑ}©Í½¸´øø¥¹ÁÕÑQ•áÐœ¤€ðô€ÈÀÀÀˆ°(€€€€¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  (€€€€€€‰%9MIP%9Q<Í¡•µ…}µ¥É…Ñ¥½¹Ì¡Ù•ÉÍ¥½¸¤Y1UL Ä¤ˆ°(€€€€€lˆÀÌÅ}…ÁÁ±¥…Ñ¥½¹}•ÉÉ½É}½¹Ñ•áÐ‰t°(€€€€¤ì(€ô¤ì((€¥Ð ‰É•‘…ÑÌ±•…ä…ÁÁ±¥…Ñ¥½¸•ÉÉ½È½¹Ñ•áÑÌˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸ ¤¹µ½­%µÁ±•µ•¹Ñ…Ñ¥½¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè¹Õ±°õt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€¥˜€¡ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°ô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì((€€€•áÁ•Ð (€€€€€ÅÕ•Éä¹µ½¬¹…±±Ì¹Í½µ” ¡mÍÅ±t¤€ôø(€€€€€€€MÑÉ¥¹œ¡ÍÅ°¤¹¥¹±Õ‘•Ì ‰MP½¹Ñ•áÑ}©Í½¸€ô9U10ˆ¤°(€€€€€€¤°(€€€€¤¹Ñ½	”¡ÑÉÕ”¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  (€€€€€€‰%9MIP%9Q<Í¡•µ…}µ¥É…Ñ¥½¹Ì¡Ù•ÉÍ¥½¸¤Y1UL Ä¤ˆ°(€€€€€lˆÀÌÙ}É•‘…Ñ}…ÁÁ±¥…Ñ¥½¹}•ÉÉ½É}½¹Ñ•áÐ‰t°(€€€€¤ì(€ô¤ì((€¥Ð ‰ÁÉ•Í•ÉÙ•Ì±•…ä…Õ‘¥Ð•Ù¥‘•¹”…ÉÉ…åÌÝ¡•¸¡…¹¥¹œÑ¡”ÍÑ½É…”Í¡…Á”ˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸ ¤¹µ½­%µÁ±•µ•¹Ñ…Ñ¥½¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè¹Õ±°õt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€¥˜€¡ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°ô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì((€€€½¹ÍÐµ¥É…Ñ¥½¹MÅ°€ôÅÕ•Éä¹µ½¬¹…±±Ì¹™¥¹ ¡mÍÅ±t¤€ôø(€€€€€MÑÉ¥¹œ¡ÍÅ°¤¹¥¹±Õ‘•Ì ‰©Í½¹‰}‰Õ¥±‘}½‰©•Ð ±•…å%Ñ•µÌœ°¥Ñ•µÌ¤ˆ¤°(€€€€¤ü¹lÁtì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ ‰]!I©Í½¹‰}ÑåÁ•½˜¡¥Ñ•µÌ¤€ô€…ÉÉ…äœˆ¤ì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ ‰•Ù¥‘•¹•}¥Ñ•µÍ}½‰©•Ñ}¡•¬ˆ¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  (€€€€€€‰%9MIP%9Q<Í¡•µ…}µ¥É…Ñ¥½¹Ì¡Ù•ÉÍ¥½¸¤Y1UL Ä¤ˆ°(€€€€€lˆÀÐÉ}…Õ‘¥Ñ}•Ù¥‘•¹•}Í¡…Á”‰t°(€€€€¤ì(€ô¤ì((€¥Ð ‰¥¹ÍÑ…±±Ì™…¥°µ½Á•¸A½ÍÑÉ•ME0Í•ÕÉ¥Ñä¹½Ñ¥™¥…Ñ¥½¸ÑÉ¥•ÉÌˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸ ¤¹µ½­%µÁ±•µ•¹Ñ…Ñ¥½¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmìÉ•¥ÍÑÉäè¹Õ±°õt°É½Ý½Õ¹Ðè€Äôì(€€€€€ô(€€€€€¥˜€¡ÍÅ°¹ÍÑ…ÉÑÍ]¥Ñ  ‰M1PÙ•ÉÍ¥½¸I=4Í¡•µ…}µ¥É…Ñ¥½¹Ìˆ¤¤ì(€€€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€€€ô(€€€€€É•ÑÕÉ¸ìÉ½ÝÌèmt°É½Ý½Õ¹Ðè€Àôì(€€€ô¤ì(€€€½¹ÍÐìÁ½½°ô€ô™…­•A½½°¡ÅÕ•Éä¤ì((€€€…Ý…¥ÐÉÕ¹5¥É…Ñ¥½¹Ì¡Á½½°¤ì((€€€½¹ÍÐµ¥É…Ñ¥½¹MÅ°€ôÅÕ•Éä¹µ½¬¹…±±Ì¹™¥¹ ¡mÍÅ±t¤€ôø(€€€€€MÑÉ¥¹œ¡ÍÅ°¤¹¥¹±Õ‘•Ì ‰ÉÕµÁ¡å…}Í•ÕÉ¥Ñå}•Ù•¹ÑÌˆ¤°(€€€€¤ü¹lÁtì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ ‰=8±½¥¸ˆ¤ì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ ‰]!8Q%8€ I9Pœ°€IY=-œ¤ˆ¤ì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½5…Ñ  ½aAQ%=9qÌ­]!8=Q!IL½Ô¤ì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ ‰‘…Ñ…‰…Í•}Õ¹•áÁ•Ñ•‘}Í•ÍÍ¥½¸ˆ¤ì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹Ñ½½¹Ñ…¥¸ ‰‘…Ñ…‰…Í•}ÁÉ¥Ù¥±••}¡…¹”ˆ¤ì(€€€•áÁ•Ð¡µ¥É…Ñ¥½¹MÅ°¤¹¹½Ð¹Ñ½5…Ñ  (€€€€€€½ÕÉÉ•¹Ñ}ÅÕ•ÉåñÅÕ•Éå}Ñ•áÑñÍÑ…Ñ•µ•¹Ñ}Ñ•áÐ½¤°(€€€€¤ì(€€€•áÁ•Ð¡ÅÕ•Éä¤¹Ñ½!…Ù•	••¹…±±•‘]¥Ñ  (€€€€€€‰%9MIP%9Q<Í¡•µ…}µ¥É…Ñ¥½¹Ì¡Ù•ÉÍ¥½¸¤Y1UL Ä¤ˆ°(€€€€€lˆÀÐÍ}‘…Ñ…‰…Í•}Í•ÕÉ¥Ñå}•Ù•¹Ñ}¹½Ñ¥™¥…Ñ¥½¹Ì‰t°(€€€€¤ì(€ô¤ì((€¥Ð ‰É•…Ñ•Ì½¹±ä‘¥µ•¹Í¥½¸½Õ¹Ñ•ÉÌ™½È…¹½¹åµ½ÕÌ…¹…±åÑ¥Ìˆ°…Íå¹Œ€ ¤€ôøì(€€€½¹ÍÐÅÕ•Éä€ôÙ¤¹™¸ ¤¹µ½­%µÁ±•µ•¹Ñ…Ñ¥½¸¡…Íå¹Œ€¡ÍÅ°èÍÑÉ¥¹œ¤€ôøì(€€€€€¥˜€ (€€€€€€€ÍÅ°€ôôô€‰M1PÑ½}É•±…ÍÌ ÁÕ‰±¥Œ¹Í¡•µ…}µ¥É…Ñ¥½¹Ìœ¤LÉ•¥ÍÑÉäˆ(€€€€€€¤ì(€€€€€€€É—_7¶‰žËkºwµçZ[Û”Ü[
-KÐÛÛZ[Š™]™[ØÛÝ[šYÚ[“Õ•SŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-K››ÝÓX]Ú
-ˆÝ\Ù\—ÚY\ØY™\ÜßÙ\ÜÚ[ÛŸÛÛÚÚY_]™[ÚYÚKˆ
-NÂˆ^XÝ
-]Y\žJKÒ]™P™Y[Ø[YÚ]
-ˆ’S”ÑT•S•ÈØÚ[XWÛZYÜ˜][ÛœÊ™\œÚ[ÛŠHSQTÊ	JH‹ˆÈŒÍ×Ø[›Ûž[[Ý\×Ø[˜[]XÜÈ—Kˆ
-NÂˆJNÂ‚ˆ]
-˜Ü™X]\È[™˜XÚÙš[ÈHØY™H[][YH™Z™XÝYZYXHYÙÜ™YØ]H‹\Þ[˜È
+import type { Pool } from "pg";
+import { describe, expect, it, vi } from "vitest";
+import { runMigrations } from "./run-migrations";
 
-HOˆÂˆÛÛœÝ]Y\žHHšK™›Š
-K›[ØÚÒ[\[Y[][ÛŠ\Þ[˜È
-Ü[ˆÝš[™ÊHOˆÂˆYˆ
-ˆÜ[OOH”ÑSPÕ×Ü™YØÛ\ÜÊ	ÜX›XËœØÚ[XWÛZYÜ˜][ÛœÉÊHTÈ™YÚ\ÝžH‚ˆ
-HÂˆ™]\›ˆÈ›ÝÜÎˆÞÈ™YÚ\ÝžNˆ[WK›ÝÐÛÝ[ˆHNÂˆBˆYˆ
-Ü[œÝ\ÕÚ]
-”ÑSPÕ™\œÚ[Ûˆ”“ÓHØÚ[XWÛZYÜ˜][ÛœÈŠJHÂˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆBˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆJNÂˆÛÛœÝÈÛÛHH˜ZÙTÛÛ
-]Y\žJNÂ‚ˆ]ØZ][“ZYÜ˜][ÛœÊÛÛ
-NÂ‚ˆÛÛœÝZYÜ˜][Û”Ü[H]Y\žK›[ØÚË˜Ø[Ë™š[™
+const REGISTERED_MIGRATION_COUNT = 45;
 
-ÜÜ[JHO‚ˆÝš[™ÊÜ[
-Kš[˜ÛY\ÊˆÔ‘PUHP“HQˆ“ÕVTÕÈ™Z™XÝYÚYXWØ[Ý[YWØÛÝ[È‹ˆ
-Kˆ
-OË–ÌNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[ŠœØY™WÝ]H^“Õ•SŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[ŠœÝX›Z\ÜÚ[Û—ØÛÝ[šYÚ[“Õ•SŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[Š›\ÝÜ™XÙZ]™YØ][Y\Ý[\ˆ“Õ•SŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[Š”ÑSPÕYØY™WÝ]KÛÝ[ŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[Š‘”“ÓH™Z™XÝYÚYX\ÈŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[Š“ÓˆÓÓ‘“PÕ
-™Z™XÝYÚYXWÚY
-HÈ“ÕS‘ÈŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-K››ÝÓX]Ú
-ÛÜšYÚ[˜[ÚYX_YXWÝ^]]ÜŸ[XZ[ÚJNÂˆ^XÝ
-]Y\žJKÒ]™P™Y[Ø[YÚ]
-ˆ’S”ÑT•S•ÈØÚ[XWÛZYÜ˜][ÛœÊ™\œÚ[ÛŠHSQTÊ	JH‹ˆÈŒÌ—ÝÛÜœÝÚYX\×Ø[Ý[YWÜ˜[šÚ[™È—Kˆ
-NÂˆJNÂ‚ˆ]
-˜YÈH[X›HÙ[™\˜]YXY[™HÛÛ[[ˆ›Üˆ™Z™XÝYZYXHX]Ú\È‹\Þ[˜È
+function fakePool(query: ReturnType<typeof vi.fn>) {
+  const client = { query, release: vi.fn() };
+  return {
+    pool: { connect: vi.fn().mockResolvedValue(client) } as unknown as Pool,
+    client,
+  };
+}
 
-HOˆÂˆÛÛœÝ]Y\žHHšK™›Š
-K›[ØÚÒ[\[Y[][ÛŠ\Þ[˜È
-Ü[ˆÝš[™ÊHOˆÂˆYˆ
-ˆÜ[OOH”ÑSPÕ×Ü™YØÛ\ÜÊ	ÜX›XËœØÚ[XWÛZYÜ˜][ÛœÉÊHTÈ™YÚ\ÝžH‚ˆ
-HÂˆ™]\›ˆÈ›ÝÜÎˆÞÈ™YÚ\ÝžNˆ[WK›ÝÐÛÝ[ˆHNÂˆBˆYˆ
-Ü[œÝ\ÕÚ]
-”ÑSPÕ™\œÚ[Ûˆ”“ÓHØÚ[XWÛZYÜ˜][ÛœÈŠJHÂˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆBˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆJNÂˆÛÛœÝÈÛÛHH˜ZÙTÛÛ
-]Y\žJNÂ‚ˆ]ØZ][“ZYÜ˜][ÛœÊÛÛ
-NÂ‚ˆÛÛœÝZYÜ˜][Û”Ü[H]Y\žK›[ØÚË˜Ø[Ë™š[™
+describe("controlled database migrations", () => {
+  it("lets the production API check registry presence without reading it", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: "schema_migrations" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool, client } = fakePool(query);
 
-ÜÜ[JHO‚ˆÝš[™ÊÜ[
-Kš[˜ÛY\ÊQÓÓSSˆQˆ“ÕVTÕÈÙ[™\˜]YÚXY[™H^ŠKˆ
-OË–ÌNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[ŠSTˆP“H™Z™XÝYÚYXWÚY[\Ý[˜ÞHŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-K››ÝÓX]Ú
-ÑQUS“Õ•STU_SU_“ÔÚJNÂˆ^XÝ
-]Y\žJKÒ]™P™Y[Ø[YÚ]
-ˆ’S”ÑT•S•ÈØÚ[XWÛZYÜ˜][ÛœÊ™\œÚ[ÛŠHSQTÊ	JH‹ˆÈŒÌ×Ü™Z™XÝYÚYXWÛX]ÚÚXY[™H—Kˆ
-NÂˆJNÂ‚ˆ]
-œ™\šXÙ\È[[Z[˜YÈ[™]È\ÝÜšXØ[\˜Ú\Ù\ÈÚ]Ý]Ú[™Ú[™ÈÝXœØÜš\[ÛœÈ‹\Þ[˜È
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MIGRATIONS_USE_BOOTSTRAP", "false");
+    try {
+      await runMigrations(pool);
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
-HOˆÂˆÛÛœÝ]Y\žHHšK™›Š
-K›[ØÚÒ[\[Y[][ÛŠ\Þ[˜È
-Ü[ˆÝš[™ÊHOˆÂˆYˆ
-ˆÜ[OOH”ÑSPÕ×Ü™YØÛ\ÜÊ	ÜX›XËœØÚ[XWÛZYÜ˜][ÛœÉÊHTÈ™YÚ\ÝžH‚ˆ
-HÂˆ™]\›ˆÈ›ÝÜÎˆÞÈ™YÚ\ÝžNˆ[WK›ÝÐÛÝ[ˆHNÂˆBˆYˆ
-Ü[œÝ\ÕÚ]
-”ÑSPÕ™\œÚ[Ûˆ”“ÓHØÚ[XWÛZYÜ˜][ÛœÈŠJHÂˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆBˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆJNÂˆÛÛœÝÈÛÛHH˜ZÙTÛÛ
-]Y\žJNÂ‚ˆ]ØZ][“ZYÜ˜][ÛœÊÛÛ
-NÂ‚ˆÛÛœÝZYÜ˜][Û”Ü[H]Y\žK›[ØÚË˜Ø[Ë™š[™
+    expect(query).toHaveBeenCalledOnce();
+    expect(query).toHaveBeenCalledWith(
+      "SELECT to_regclass('public.schema_migrations') AS registry",
+    );
+    expect(client.release).toHaveBeenCalledOnce();
+  });
 
-ÜÜ[JHO‚ˆÝš[™ÊÜ[
-Kš[˜ÛY\Ê”ÑU[[Ý[Ù]\ˆHËŒŠKˆ
-OË–ÌNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÓX]Ú
-ˆÕTUH[œ×ÊÔÑU[ÛWÜšXÙWÙ]\—ÊWÊŒ×ŒÊÕÒT‘HÛÙWÊWÊ‰ÒSSRSQÉËÚKˆ
-NÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÓX]Ú
-ÔÑU[[Ý[Ù]\—ÊWÊŒ×ŒÚJNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÓX]Ú
-ÜÝXœØÜš\[Û—œ[—ØÛÙWÊWÊ‰ÒSSRSQÉËÚJNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-K››ÝÓX]Ú
-ÕTUHÝXœØÜš\[ÛœËÚJNÂˆ^XÝ
-]Y\žJKÒ]™P™Y[Ø[YÚ]
-ˆ’S”ÑT•S•ÈØÚ[XWÛZYÜ˜][ÛœÊ™\œÚ[ÛŠHSQTÊ	JH‹ˆÈŒÍÚ[[Z[˜Y×ÜšXÙWÜ™]›ØXÝ]™H—Kˆ
-NÂˆJNÂ‚ˆ]
-œ™\Ù\™\È\ÝÜšXØ[RHÛÜÝÈÚ[ˆY[™ÈØXÚY[œ]ÚÙ[ˆÛÝ[È‹\Þ[˜È
+  it("still applies pending migrations from the production bootstrap job", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: "schema_migrations" }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
 
-HOˆÂˆÛÛœÝ]Y\žHHšK™›Š
-K›[ØÚÒ[\[Y[][ÛŠ\Þ[˜È
-Ü[ˆÝš[™ÊHOˆÂˆYˆ
-ˆÜ[OOH”ÑSPÕ×Ü™YØÛ\ÜÊ	ÜX›XËœØÚ[XWÛZYÜ˜][ÛœÉÊHTÈ™YÚ\ÝžH‚ˆ
-HÂˆ™]\›ˆÈ›ÝÜÎˆÞÈ™YÚ\ÝžNˆ[WK›ÝÐÛÝ[ˆHNÂˆBˆYˆ
-Ü[œÝ\ÕÚ]
-”ÑSPÕ™\œÚ[Ûˆ”“ÓHØÚ[XWÛZYÜ˜][ÛœÈŠJHÂˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆBˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆJNÂˆÛÛœÝÈÛÛHH˜ZÙTÛÛ
-]Y\žJNÂ‚ˆ]ØZ][“ZYÜ˜][ÛœÊÛÛ
-NÂ‚ˆÛÛœÝZYÜ˜][Û”Ü[H]Y\žK›[ØÚË˜Ø[Ë™š[™
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MIGRATIONS_USE_BOOTSTRAP", "true");
+    try {
+      await runMigrations(pool);
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
-ÜÜ[JHO‚ˆÝš[™ÊÜ[
-Kš[˜ÛY\ÊˆQÓÓSSˆQˆ“ÕVTÕÈØXÚYÚ[œ]ÝÚÙ[œÈ[YÙ\ˆ‹ˆ
-Kˆ
-OË–ÌNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[Š““Õ•SQUSŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-KÐÛÛZ[Š˜ØXÚYÚ[œ]ÝÚÙ[œÈH[œ]ÝÚÙ[œÈŠNÂˆ^XÝ
-ZYÜ˜][Û”Ü[
-K››ÝÓX]Ú
-ˆ×ŠÎ•TU_SU_•SÐU_“Ô
-WŸ\Ý[X]YØÛÜÝÝ\ÙÚKˆ
-NÂˆ^XÝ
-]Y\žJKÒ]™P™Y[Ø[YÚ]
-ˆ’S”ÑT•S•ÈØÚ[XWÛZYÜ˜][ÛœÊ™\œÚ[ÛŠHSQTÊ	JH‹ˆÈŒÍWØYZ[—ØZWØØXÚYÚ[œ]ÝÚÙ[œÈ—Kˆ
-NÂˆJNÂ‚ˆ]
-™Ù\È›Ý]]ÛX]XØ[HÜ^\Ý[™ÈYZ[š\Ý˜]ÜˆXØÛÝ[È[ÈX›XÈ˜[šÚ[™ÜÈ‹\Þ[˜È
+    expect(
+      query.mock.calls.filter(([sql]) =>
+        sql.startsWith("SELECT version FROM schema_migrations"),
+      ),
+    ).toHaveLength(REGISTERED_MIGRATION_COUNT);
+    expect(query).toHaveBeenCalledWith("COMMIT");
+  });
 
-HOˆÂˆÛÛœÝ]Y\žHHšK™›Š
-K›[ØÚÒ[\[Y[][ÛŠ\Þ[˜È
-Ü[ˆÝš[™ÊHOˆÂˆYˆ
-ˆÜ[OOH”ÑSPÕ×Ü™YØÛ\ÜÊ	ÜX›XËœØÚ[XWÛZYÜ˜][ÛœÉÊHTÈ™YÚ\ÝžH‚ˆ
-HÂˆ™]\›ˆÈ›ÝÜÎˆÞÈ™YÚ\ÝžNˆ[WK›ÝÐÛÝ[ˆHNÂˆBˆYˆ
-Ü[œÝ\ÕÚ]
-”ÑSPÕ™\œÚ[Ûˆ”“ÓHØÚ[XWÛZYÜ˜][ÛœÈŠJHÂˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆBˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆJNÂˆÛÛœÝÈÛÛHH˜ZÙTÛÛ
-]Y\žJNÂ‚ˆ]ØZ][“ZYÜ˜][ÛœÊÛÛ
-NÂ‚ˆ^XÝ
-ˆ]Y\žK›[ØÚË˜Ø[ËœÛÛYJ
-ÜÜ[JHO‚ˆÕTUWÊÝ\Ù\œ×ÊÔÑUÊÜX›X×Ü˜[šÚ[™Ü×ØÛÛœÙ[ÊÎ˜]ÛXÞWÝ™\œÚ[ÛŠKÚK\Ý
-ˆÝš[™ÊÜ[
-Kˆ
-Kˆ
-Kˆ
-KÐ™J˜[ÙJNÂˆÛÛœÝ™XÛÜ™Y™\œÚ[ÛœÈH]Y\žK›[ØÚË˜Ø[Âˆ™š[\Š
-ÜÜ[JHO‚ˆÝš[™ÊÜ[
-KœÝ\ÕÚ]
-ˆ’S”ÑT•S•ÈØÚ[XWÛZYÜ˜][ÛœÊ™\œÚ[ÛŠHSQTÊ	JH‹ˆ
-Kˆ
-Bˆ›X\
+  it("serializes migration runs and skips versions already applied", async () => {
+    const query = vi.fn(async (sql: string, values?: unknown[]) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [{ version: values?.[0] }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool, client } = fakePool(query);
 
-Ë˜[Y\×JHOˆ˜[Y\ÏË–ÌJNÂˆ^XÝ
-™XÛÜ™Y™\œÚ[ÛœÊKÐÛÛZ[ŠŒÌ—ÝÛÜœÝÚYX\×Ø[Ý[YWÜ˜[šÚ[™ÈŠNÂˆ^XÝ
-™XÛÜ™Y™\œÚ[ÛœÊKÐÛÛZ[ŠŒÌ×Ü™Z™XÝYÚYXWÛX]ÚÚXY[™HŠNÂ‚ˆÛÛœÝÛÛœÙ[ØÚ[XTÜ[H]Y\žK›[ØÚË˜Ø[Ë™š[™
+    await runMigrations(pool);
 
-ÜÜ[JHO‚ˆÝš[™ÊÜ[
-Kš[˜ÛY\Ê\Ù\œ×ÜX›X×Ü˜[šÚ[™Ü×ØÛÛœÙ[ÜZ\—ØÚXÚÈŠKˆ
-OË–ÌNÂˆ^XÝ
-ÛÛœÙ[ØÚ[XTÜ[
-KÐÛÛZ[ŠˆQÓÓSSˆQˆ“ÕVTÕÈX›X×Ü˜[šÚ[™Ü×ØÛÛœÙ[Ø][Y\Ý[\ˆ‹ˆ
-NÂˆ^XÝ
-ÛÛœÙ[ØÚ[XTÜ[
-K››ÝÓX]Ú
-ÑQUSÊÛ›Ý×Ê—
-
-KÚJNÂˆ^XÝ
-ÛÛœÙ[ØÚ[XTÜ[
-K››ÝÓX]Ú
-ÕTUWÊÝ\Ù\œËÚJNÂˆJNÂ‚ˆ]
-œ›ÛÈ˜XÚÈHZYÜ˜][Ûˆ˜[œØXÝ[Ûˆ[™™[X\Ù\ÈHÛY[Ûˆ˜Z[\™H‹\Þ[˜È
+    expect(query).toHaveBeenCalledWith(
+      "SELECT pg_advisory_xact_lock(728194031)",
+    );
+    expect(
+      query.mock.calls.filter(([sql]) =>
+        sql.startsWith("SELECT version FROM schema_migrations"),
+      ),
+    ).toHaveLength(REGISTERED_MIGRATION_COUNT);
+    expect(query).toHaveBeenCalledWith("COMMIT");
+    expect(query).not.toHaveBeenCalledWith("ROLLBACK");
+    expect(client.release).toHaveBeenCalledOnce();
+  });
 
-HOˆÂˆ][™[™ÓZYÜ˜][ÛˆH˜[ÙNÂˆÛÛœÝ]Y\žHHšK™›Š\Þ[˜È
-Ü[ˆÝš[™ÊHOˆÂˆYˆ
-ˆÜ[OOH”ÑSPÕ×Ü™YØÛ\ÜÊ	ÜX›XËœØÚ[XWÛZYÜ˜][ÛœÉÊHTÈ™YÚ\ÝžH‚ˆ
-HÂˆ™]\›ˆÈ›ÝÜÎˆÞÈ™YÚ\ÝžNˆ[WK›ÝÐÛÝ[ˆHNÂˆBˆYˆ
-[™[™ÓZYÜ˜][ÛŠH›ÝÈ™]È\œ›ÜŠ›ZYÜ˜][Ûˆ˜Z[YŠNÂˆYˆ
-Ü[œÝ\ÕÚ]
-”ÑSPÕ™\œÚ[Ûˆ”“ÓHØÚ[XWÛZYÜ˜][ÛœÈŠJHÂˆ[™[™ÓZYÜ˜][ÛˆHYNÂˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆBˆ™]\›ˆÈ›ÝÜÎˆ×K›ÝÐÛÝ[ˆNÂˆJNÂˆÛÛœÝÈÛÛÛY[HH˜ZÙTÛÛ
-]Y\žJNÂ‚ˆ]ØZ]^XÝ
-[“ZYÜ˜][ÛœÊÛÛ
-JKœ™Z™XÝËÕ›ÝÊ›ZYÜ˜][Ûˆ˜Z[YŠNÂ‚ˆ^XÝ
-]Y\žJKÒ]™P™Y[Ø[YÚ]
-”“ÓPÒÈŠNÂˆ^XÝ
-]Y\žJK››ÝÒ]™P™Y[Ø[YÚ]
-ÓÓSRUŠNÂˆ^XÝ
-ÛY[œ™[X\ÙJKÒ]™P™Y[Ø[YÛ˜ÙJ
-NÂˆJNÂŸJNÂ
+  it("applies the bounded diagnostic context migration", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("ADD COLUMN IF NOT EXISTS context_json jsonb"),
+    )?.[0];
+    expect(migrationSql).toContain(
+      "length(context_json->>'inputText') <= 2000",
+    );
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["031_application_error_context"],
+    );
+  });
+
+  it("redacts legacy application error contexts", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    expect(
+      query.mock.calls.some(([sql]) =>
+        String(sql).includes("SET context_json = NULL"),
+      ),
+    ).toBe(true);
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["036_redact_application_error_context"],
+    );
+  });
+
+  it("preserves legacy audit evidence arrays when changing the storage shape", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("jsonb_build_object('legacyItems', items)"),
+    )?.[0];
+    expect(migrationSql).toContain("WHERE jsonb_typeof(items) = 'array'");
+    expect(migrationSql).toContain("evidence_items_object_check");
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["042_audit_evidence_shape"],
+    );
+  });
+
+  it("installs fail-open PostgreSQL security notification triggers", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("grumphya_security_events"),
+    )?.[0];
+    expect(migrationSql).toContain("ON login");
+    expect(migrationSql).toContain("WHEN TAG IN ('GRANT', 'REVOKE')");
+    expect(migrationSql).toMatch(/EXCEPTION\s+WHEN OTHERS/u);
+    expect(migrationSql).toContain("database_unexpected_session");
+    expect(migrationSql).toContain("database_privilege_change");
+    expect(migrationSql).not.toMatch(
+      /current_query|query_text|statement_text/i,
+    );
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["043_database_security_event_notifications"],
+    );
+  });
+
+  it("creates only dimension counters for anonymous analytics", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes(
+        "CREATE TABLE IF NOT EXISTS anonymous_analytics_daily",
+      ),
+    )?.[0];
+    expect(migrationSql).toContain("metric_date date NOT NULL");
+    expect(migrationSql).toContain("event_count bigint NOT NULL");
+    expect(migrationSql).not.toMatch(
+      /user_id|ip_address|session|cookie|event_id/i,
+    );
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["037_anonymous_analytics"],
+    );
+  });
+
+  it("creates and backfills the safe all-time rejected-idea aggregate", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes(
+        "CREATE TABLE IF NOT EXISTS rejected_idea_all_time_counts",
+      ),
+    )?.[0];
+    expect(migrationSql).toContain("safe_title text NOT NULL");
+    expect(migrationSql).toContain("submission_count bigint NOT NULL");
+    expect(migrationSql).toContain("last_received_at timestamptz NOT NULL");
+    expect(migrationSql).toContain("SELECT id, safe_title, count");
+    expect(migrationSql).toContain("FROM rejected_ideas");
+    expect(migrationSql).toContain("ON CONFLICT (rejected_idea_id) DO NOTHING");
+    expect(migrationSql).not.toMatch(/original_idea|idea_text|author|email/i);
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["032_worst_ideas_all_time_ranking"],
+    );
+  });
+
+  it("adds the nullable generated headline column for rejected-idea matches", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("ADD COLUMN IF NOT EXISTS generated_headline text"),
+    )?.[0];
+    expect(migrationSql).toContain("ALTER TABLE rejected_idea_idempotency");
+    expect(migrationSql).not.toMatch(/DEFAULT|NOT NULL|UPDATE|DELETE|DROP/i);
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["033_rejected_idea_match_headline"],
+    );
+  });
+
+  it("reprices Iluminado and its historical purchases without changing subscriptions", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("SET amount_eur = 3.00"),
+    )?.[0];
+    expect(migrationSql).toMatch(
+      /UPDATE plans\s+SET monthly_price_eur\s*=\s*3\.00\s+WHERE code\s*=\s*'ILUMINADO'/i,
+    );
+    expect(migrationSql).toMatch(/SET amount_eur\s*=\s*3\.00/i);
+    expect(migrationSql).toMatch(/subscription\.plan_code\s*=\s*'ILUMINADO'/i);
+    expect(migrationSql).not.toMatch(/UPDATE subscriptions/i);
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["034_illuminado_price_retroactive"],
+    );
+  });
+
+  it("preserves historical AI costs when adding cached input token counts", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    const migrationSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes(
+        "ADD COLUMN IF NOT EXISTS cached_input_tokens integer",
+      ),
+    )?.[0];
+    expect(migrationSql).toContain("NOT NULL DEFAULT 0");
+    expect(migrationSql).toContain("cached_input_tokens <= input_tokens");
+    expect(migrationSql).not.toMatch(
+      /\b(?:UPDATE|DELETE|TRUNCATE|DROP)\b|estimated_cost_usd/i,
+    );
+    expect(query).toHaveBeenCalledWith(
+      "INSERT INTO schema_migrations(version) VALUES($1)",
+      ["035_admin_ai_cached_input_tokens"],
+    );
+  });
+
+  it("does not automatically opt existing administrator accounts into public rankings", async () => {
+    const query = vi.fn().mockImplementation(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    await runMigrations(pool);
+
+    expect(
+      query.mock.calls.some(([sql]) =>
+        /UPDATE\s+users\s+SET\s+public_rankings_consent_(?:at|policy_version)/i.test(
+          String(sql),
+        ),
+      ),
+    ).toBe(false);
+    const recordedVersions = query.mock.calls
+      .filter(([sql]) =>
+        String(sql).startsWith(
+          "INSERT INTO schema_migrations(version) VALUES($1)",
+        ),
+      )
+      .map(([, values]) => values?.[0]);
+    expect(recordedVersions).toContain("032_worst_ideas_all_time_ranking");
+    expect(recordedVersions).toContain("033_rejected_idea_match_headline");
+
+    const consentSchemaSql = query.mock.calls.find(([sql]) =>
+      String(sql).includes("users_public_rankings_consent_pair_check"),
+    )?.[0];
+    expect(consentSchemaSql).toContain(
+      "ADD COLUMN IF NOT EXISTS public_rankings_consent_at timestamptz",
+    );
+    expect(consentSchemaSql).not.toMatch(/DEFAULT\s+now\s*\(\)/i);
+    expect(consentSchemaSql).not.toMatch(/UPDATE\s+users/i);
+  });
+
+  it("rolls back the migration transaction and releases the client on failure", async () => {
+    let pendingMigration = false;
+    const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: null }], rowCount: 1 };
+      }
+      if (pendingMigration) throw new Error("migration failed");
+      if (sql.startsWith("SELECT version FROM schema_migrations")) {
+        pendingMigration = true;
+        return { rows: [], rowCount: 0 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool, client } = fakePool(query);
+
+    await expect(runMigrations(pool)).rejects.toThrow("migration failed");
+
+    expect(query).toHaveBeenCalledWith("ROLLBACK");
+    expect(query).not.toHaveBeenCalledWith("COMMIT");
+    expect(client.release).toHaveBeenCalledOnce();
+  });
+});
