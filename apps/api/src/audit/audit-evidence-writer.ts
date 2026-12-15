@@ -388,8 +388,13 @@ async function main(): Promise<void> {
   }
 }
 if (process.argv[1]?.endsWith("audit-evidence-writer.js"))
-  // Fixed message: driver errors can echo connection details or evidence paths.
-  main().catch(() => {
-    process.stderr.write("Audit writer failed.\\n");
+  main().catch((error: unknown) => {
+    // Only the writer's own plain Error messages are printed; driver errors
+    // (subclasses such as pg's DatabaseError) can echo connection details.
+    const ownMessage =
+      error instanceof Error && error.constructor === Error
+        ? error.message
+        : "Audit writer failed.";
+    process.stderr.write(ownMessage + "\\n");
     process.exitCode = 1;
   });
