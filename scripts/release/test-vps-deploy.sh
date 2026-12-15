@@ -33,6 +33,29 @@ assert_text_contains() {
   [[ $1 == *"$2"* ]] || fail "expected '$2' in captured output: $1"
 }
 
+# Test-only values: the helper checks key names, never their contents.
+write_test_api_settings() {
+  local file=$1
+  {
+    printf 'ACCESS_TOKEN_SECRET=test-access-token-secret-0123456789abcdef\n'
+    printf 'LOGIN_CHALLENGE_SECRET=test-login-challenge-secret-0123456789abcdef\n'
+    printf 'ANONYMOUS_IP_HMAC_SECRET=test-anonymous-ip-hmac-secret-0123456789abcdef\n'
+  } > "$file"
+  chmod 600 "$file"
+}
+
+test_missing_required_api_setting_blocks_preflight() {
+  new_fixture
+  grep -v '^LOGIN_CHALLENGE_SECRET=' "$TEST_ROOT/.secrets/grumphya_env" > "$TEST_ROOT/env.tmp"
+  mv "$TEST_ROOT/env.tmp" "$TEST_ROOT/.secrets/grumphya_env"
+  chmod 600 "$TEST_ROOT/.secrets/grumphya_env"
+  if "$DEPLOY_HELPER" preflight "$OLD_SHA" 1 >"$TEST_ROOT/preflight.out" 2>&1; then
+    fail 'preflight accepted grumphya_env without LOGIN_CHALLENGE_SECRET'
+  fi
+  assert_contains "$TEST_ROOT/preflight.out" 'required API setting LOGIN_CHALLENGE_SECRET is missing from grumphya_env'
+  cleanup_fixture
+}
+
 new_fixture() {
   TEST_ROOT=$(mktemp -d)
   TEST_BIN="$TEST_ROOT/bin"
@@ -46,6 +69,7 @@ new_fixture() {
     printf 'TEST_SECRET=placeholder\n' > "$TEST_ROOT/.secrets/$secret"
     chmod 600 "$TEST_ROOT/.secrets/$secret"
   done
+  write_test_api_settings "$TEST_ROOT/.secrets/grumphya_env"
   chmod 700 "$TEST_ROOT/.secrets"
   export TEST_ROOT TEST_BIN
   export SYSTEM_STAT
@@ -987,7 +1011,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 13 'gateway helper version command'
+  assert_eq "$status_output" 14 'gateway helper version command'
   for command in \
     'status extra' \
     'security-monitor-status extra' \
@@ -1163,7 +1187,8 @@ const wrong = generateKeyPairSync("ed25519");
 writeFileSync(`${root}/wrong-private.pem`, wrong.privateKey.export({ type: "pkcs8", format: "pem" }), { mode: 0o600 });
 NODE
   public_key_escaped=$(awk 'BEGIN { ORS="" } { printf "%s\\n", $0 }' "$TEST_ROOT/audit-public.pem")
-  cat > "$TEST_ROOT/.secrets/grumphya_env" <<EOF
+  write_test_api_settings "$TEST_ROOT/.secrets/grumphya_env"
+  cat >> "$TEST_ROOT/.secrets/grumphya_env" <<EOF
 AUDIT_ENABLED=true
 AUDIT_RELEASE_MANIFEST_PUBLIC_KEY=$public_key_escaped
 EOF
@@ -1210,6 +1235,7 @@ for test_case in \
   test_illuminado_repricing_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_allowlist_requires_exact_migration_name \
   test_failed_release_diagnostics_are_root_only \
+  test_missing_required_api_setting_blocks_preflight \
   test_failed_compose_restores_previous \
   test_active_security_monitor_tracks_successful_release \
   test_active_security_monitor_revision_mismatch_rolls_back \

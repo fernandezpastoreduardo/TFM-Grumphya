@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=13
+readonly HELPER_VERSION=14
 readonly FAILED_RELEASE_DIAGNOSTICS_RETAINED=3
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
@@ -133,6 +133,18 @@ read_release_sha() {
   printf '%s' "$found"
 }
 
+# Keys the API refuses to start without. They must be present in grumphya_env
+# before rollout; checked by name only, values are never printed.
+readonly REQUIRED_API_ENV_KEYS=(ACCESS_TOKEN_SECRET LOGIN_CHALLENGE_SECRET ANONYMOUS_IP_HMAC_SECRET)
+
+check_required_api_settings() {
+  local key
+  for key in "${REQUIRED_API_ENV_KEYS[@]}"; do
+    grep -Eq "^${key}=[^[:space:]]+" "$SECRETS_DIR/grumphya_env" ||
+      die "required API setting $key is missing from grumphya_env"
+  done
+}
+
 check_secrets() {
   local secret secret_path mode
   [[ -d $SECRETS_DIR && ! -L $SECRETS_DIR ]] || die 'VPS secrets directory is missing or invalid'
@@ -161,6 +173,7 @@ check_secrets() {
     fi
     (( (8#$mode & 077) == 0 )) || die 'VPS secret file permissions are too broad'
   done
+  check_required_api_settings
 }
 
 check_tools() {
