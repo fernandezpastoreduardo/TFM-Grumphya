@@ -215,6 +215,7 @@ test("verifies the registration, activates the simulated purchase and deletes th
   await page
     .getByRole("button", { name: "Darme de baja y BORRAR MI CUENTA" })
     .click();
+  await page.getByLabel("Contraseña actual").fill(PASSWORD);
   await page
     .getByRole("button", { name: "Confirmo que quiero darme de baja" })
     .click();

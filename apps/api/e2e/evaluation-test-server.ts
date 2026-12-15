@@ -15,6 +15,7 @@ import { USER_DELETE_REPOSITORY } from "../src/user-delete/user-delete.models";
 import { MailModule } from "../src/infrastructure/mail/mail.module";
 import { MailService } from "../src/infrastructure/mail/mail.service";
 import { RegistrationService } from "../src/register-with-plan/registration.service";
+import { AbuseProtection } from "../src/security/abuse-protection.service";
 
 const DEFAULT_TEST_PORT = 3100;
 const BODY_LIMIT = "8kb";
@@ -26,6 +27,10 @@ Module({
   controllers: [RegistrationController, UserDeleteController],
   providers: [
     AccessTokenGuard,
+    {
+      provide: AbuseProtection,
+      useFactory: () => new AbuseProtection(),
+    },
     {
       provide: REGISTRATION_REPOSITORY,
       useValue: registrationRepository,
