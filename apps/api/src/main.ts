@@ -5,7 +5,10 @@ import { NestFactory } from "@nestjs/core";
 import { Client } from "pg";
 import { AppModule } from "./app.module";
 import { createSecurityMiddleware } from "./security/security.middleware";
-import { AbuseProtection } from "./security/abuse-protection.service";
+import {
+  AbuseProtection,
+  resolveLoginChallengeSecret,
+} from "./security/abuse-protection.service";
 import { assertAuditRuntimeConfiguration } from "./audit/audit-technical-auth";
 import { requestCorrelationMiddleware } from "./infrastructure/security-events/request-correlation.middleware";
 import { createSecurityResponseEventsMiddleware } from "./infrastructure/security-events/security-response-events.middleware";
@@ -13,6 +16,7 @@ import { createSecurityPipelineHeartbeat } from "./infrastructure/security-event
 import { createDatabaseSecurityEventListener } from "./infrastructure/security-events/database-security-event-listener";
 import { emitSecurityEvent } from "./infrastructure/security-events/security-event";
 import { resolvePostgresPoolConfig } from "./infrastructure/database/postgres-pool";
+import { resolveTrustProxy } from "./infrastructure/http/trust-proxy";
 
 const ACCESS_TOKEN_SECRET_MIN_BYTES = 32;
 const SECURITY_PIPELINE_HEARTBEAT_INTERVAL_MS = 30_000;
@@ -21,6 +25,8 @@ const DATABASE_SECURITY_LISTENER_FAILURE =
 
 async function bootstrap() {
   const isProduction = process.env.NODE_ENV === "production";
+  // Fails fast with a clear message: there is no fallback secret for login challenges.
+  resolveLoginChallengeSecret(undefined);
   assertAuditRuntimeConfiguration();
   const httpsOptions = isProduction
     ? {
@@ -65,7 +71,7 @@ async function bootstrap() {
   }
 
   app.setGlobalPrefix("api");
-  app.set("trust proxy", process.env.TRUST_PROXY ?? false);
+  app.set("trust proxy", resolveTrustProxy(process.env.TRUST_PROXY));
   app.enableCors({
     origin: allowedWebOrigin,
     methods: ["GET", "POST", "DELETE"],

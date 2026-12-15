@@ -49,6 +49,12 @@ https://{$DOMAIN} {
 		header Content-Type application/json
 		respond `{"code":"resource_not_allowed","message":"Recurso no permitido."}` 404
 	}
+	# Case-insensitive: Express routes /API/INTERNAL the same way, so the block must match it too.
+	@internalOrDevApi path_regexp internalOrDev (?i)^/api/(internal|dev)(/.*)?$
+	handle @internalOrDevApi {
+		header Content-Type application/json
+		respond `{"code":"resource_not_allowed","message":"Recurso no permitido."}` 404
+	}
 	@api path /api/*
 	handle @api {
 		reverse_proxy https://api:3000 {

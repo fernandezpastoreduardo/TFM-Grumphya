@@ -13,6 +13,8 @@ vi.mock("./infrastructure/database/postgres-pool", () => ({
 import { HealthController } from "./health.controller";
 
 const PGVECTOR_VERSION = "0.8.0";
+const LOOPBACK_REQUEST = { socket: { remoteAddress: "127.0.0.1" } };
+const EDGE_REQUEST = { socket: { remoteAddress: "172.31.0.254" } };
 const HEALTH_QUERY =
   "select extversion as version from pg_extension where extname = 'vector'";
 
@@ -34,23 +36,45 @@ describe("HealthController", () => {
     process.env.DEPLOY_SHA = initialDeploySha;
   });
 
-  it("reports database, pgvector and local revision when healthy", async () => {
+  it("returns only liveness and readiness to public edge callers", async () => {
+    process.env.DEPLOY_SHA = "release-123";
     const controller = new HealthController();
 
-    await expect(controller.check()).resolves.toEqual({
+    const body = await controller.check(EDGE_REQUEST as never);
+
+    expect(body).toStrictEqual({ status: "ok", database: "ok" });
+    expect(query).toHaveBeenCalledWith(HEALTH_QUERY);
+  });
+
+  it("reports only status when the request has no socket context", async () => {
+    const controller = new HealthController();
+
+    await expect(controller.check()).resolves.toStrictEqual({
+      status: "ok",
+      database: "ok",
+    });
+  });
+
+  it("reports pgvector and local revision to loopback callers when healthy", async () => {
+    const controller = new HealthController();
+
+    await expect(
+      controller.check(LOOPBACK_REQUEST as never),
+    ).resolves.toStrictEqual({
       status: "ok",
       database: "ok",
       pgvector: PGVECTOR_VERSION,
       revision: "local",
     });
-    expect(query).toHaveBeenCalledWith(HEALTH_QUERY);
   });
 
-  it("reports the deployment revision when configured", async () => {
+  it("reports the deployment revision to loopback callers when configured", async () => {
     process.env.DEPLOY_SHA = "release-123";
     const controller = new HealthController();
 
-    await expect(controller.check()).resolves.toMatchObject({
+    await expect(
+      controller.check(LOOPBACK_REQUEST as never),
+    ).resolves.toMatchObject({
       status: "ok",
       revision: "release-123",
     });
@@ -60,23 +84,27 @@ describe("HealthController", () => {
     query.mockResolvedValueOnce({ rows: [] });
     const controller = new HealthController();
 
-    await expect(controller.check()).rejects.toMatchObject({
-      constructor: ServiceUnavailableException,
-      response: { status: "error", database: "unavailable" },
-      status: 503,
-      applicationErrorDiagnostic: "health_pgvector_missing",
-    });
+    await expect(controller.check(EDGE_REQUEST as never)).rejects.toMatchObject(
+      {
+        constructor: ServiceUnavailableException,
+        response: { status: "error", database: "unavailable" },
+        status: 503,
+        applicationErrorDiagnostic: "health_pgvector_missing",
+      },
+    );
   });
 
   it("reports service unavailable when the database query fails", async () => {
     query.mockRejectedValueOnce(new Error("database details"));
     const controller = new HealthController();
 
-    await expect(controller.check()).rejects.toMatchObject({
-      constructor: ServiceUnavailableException,
-      response: { status: "error", database: "unavailable" },
-      status: 503,
-      applicationErrorDiagnostic: "health_database_unavailable",
-    });
+    await expect(controller.check(EDGE_REQUEST as never)).rejects.toMatchObject(
+      {
+        constructor: ServiceUnavailableException,
+        response: { status: "error", database: "unavailable" },
+        status: 503,
+        applicationErrorDiagnostic: "health_database_unavailable",
+      },
+    );
   });
 });

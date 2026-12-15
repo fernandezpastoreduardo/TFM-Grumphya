@@ -48,7 +48,7 @@ Las versiones efectivamente resueltas quedan fijadas en `pnpm-lock.yaml`. Consul
 - Base local: `grumphya_dev`; extensión `vector` incluida en la imagen.
 - El PostgreSQL de Homebrew preexistente permanece en el puerto `5432`; Compose usa `5433` para no interferir con él.
 
-El endpoint `GET /api/health` verifica conectividad de la base y devuelve la versión activa de pgvector. No es una API funcional de evaluación ni debe publicarse como endpoint de diagnóstico detallado en producción.
+El endpoint `GET /api/health` verifica conectividad de la base y responde `status` y `database` a cualquier cliente. La versión de pgvector y el `revision` solo se devuelven a llamadas directas desde loopback (el propio contenedor, los scripts del host y el desarrollo local). La comprobación de base de datos se cachea 2 segundos para que el tráfico público no consuma el pool. No es una API funcional de evaluación ni debe publicarse como endpoint de diagnóstico detallado en producción.
 
 ## Decisiones y límites
 
