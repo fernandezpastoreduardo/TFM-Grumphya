@@ -1,3 +1,4 @@
+-- deployment-rollback-compatible: true
 -- Every retired refresh token hash is kept for the life of its session, so
 -- reuse of any earlier generation revokes the session, not only the last one.
 -- Rows are removed with the session (ON DELETE CASCADE).
