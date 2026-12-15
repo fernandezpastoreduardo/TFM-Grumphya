@@ -388,9 +388,8 @@ async function main(): Promise<void> {
   }
 }
 if (process.argv[1]?.endsWith("audit-evidence-writer.js"))
-  main().catch((error: unknown) => {
-    process.stderr.write(
-      (error instanceof Error ? error.message : "Audit writer failed.") + "\\n",
-    );
+  // Fixed message: driver errors can echo connection details or evidence paths.
+  main().catch(() => {
+    process.stderr.write("Audit writer failed.\\n");
     process.exitCode = 1;
   });
