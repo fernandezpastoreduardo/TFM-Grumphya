@@ -50,6 +50,13 @@ export class PostgresUserDeleteRepository implements UserDeleteRepository {
         await client.query("DELETE FROM subscriptions WHERE user_id=$1", [
           userId,
         ]);
+        // Refresh token hashes of this account's sessions are cleared now,
+        // not left for the retention job: the account removal is immediate.
+        await client.query(
+          `DELETE FROM auth_refresh_token_history
+           WHERE session_id IN (SELECT id FROM auth_sessions WHERE user_id=$1)`,
+          [userId],
+        );
         const deletedUser = await client.query(
           "DELETE FROM users WHERE id=$1",
           [userId],

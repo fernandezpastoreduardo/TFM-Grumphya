@@ -69,6 +69,7 @@ describe("PostgresUserDeleteRepository", () => {
       "SELECT id,avatar_key FROM users WHERE id=$1 FOR UPDATE",
       "DELETE FROM simulated_purchases WHERE user_id=$1",
       "DELETE FROM subscriptions WHERE user_id=$1",
+      expect.stringContaining("DELETE FROM auth_refresh_token_history"),
       "DELETE FROM users WHERE id=$1",
       "COMMIT",
     ]);
@@ -125,6 +126,7 @@ describe("PostgresUserDeleteRepository", () => {
       "SELECT id,avatar_key FROM users WHERE id=$1 FOR UPDATE",
       "DELETE FROM simulated_purchases WHERE user_id=$1",
       "DELETE FROM subscriptions WHERE user_id=$1",
+      expect.stringContaining("DELETE FROM auth_refresh_token_history"),
       "DELETE FROM users WHERE id=$1",
       "COMMIT",
       "ROLLBACK",

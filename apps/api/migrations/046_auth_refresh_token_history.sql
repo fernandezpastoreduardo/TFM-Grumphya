@@ -1,10 +1,11 @@
 -- deployment-rollback-compatible: true
 -- Every retired refresh token hash is kept for the life of its session, so
 -- reuse of any earlier generation revokes the session, not only the last one.
--- Rows are removed with the session (ON DELETE CASCADE).
+-- No foreign key on purpose: account removal clears its rows explicitly and
+-- the retention job removes hashes whose session no longer exists.
 CREATE TABLE IF NOT EXISTS auth_refresh_token_history (
   token_hash text PRIMARY KEY,
-  session_id uuid NOT NULL REFERENCES auth_sessions(id) ON DELETE CASCADE,
+  session_id uuid NOT NULL,
   rotated_at timestamptz NOT NULL DEFAULT now()
 );
 

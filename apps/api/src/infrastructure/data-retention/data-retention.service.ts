@@ -33,6 +33,14 @@ const EXPIRED_DATA_DELETIONS = [
      ORDER BY expires_at LIMIT $1 FOR UPDATE SKIP LOCKED
    ) DELETE FROM auth_sessions AS session USING due WHERE session.id=due.id`,
   `WITH due AS (
+     SELECT token_hash FROM auth_refresh_token_history AS history
+     WHERE NOT EXISTS (
+       SELECT 1 FROM auth_sessions AS session WHERE session.id=history.session_id
+     )
+     LIMIT $1 FOR UPDATE SKIP LOCKED
+   ) DELETE FROM auth_refresh_token_history AS history USING due
+     WHERE history.token_hash=due.token_hash`,
+  `WITH due AS (
      SELECT ctid FROM password_reset_tokens
      WHERE expires_at <= now() ORDER BY expires_at LIMIT $1
      FOR UPDATE SKIP LOCKED
