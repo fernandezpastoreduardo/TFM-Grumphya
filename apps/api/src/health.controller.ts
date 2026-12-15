@@ -23,23 +23,23 @@ export class HealthController {
   private readonly pool = createPostgresPool();
   private cachedProbe?: { expiresAt: number; outcome: Promise<HealthProbe> };
 
-  // Public edge callers (Caddy, internet clients) only receive liveness and
-  // readiness. Diagnostic fields (pgvector version and deploy revision) are
-  // returned only to direct loopback callers: the container itself, the host
-  // deploy checks and the local development script.
+  // Public edge callers (Caddy, internet clients) receive liveness, readiness
+  // and the deploy revision: the same SHA is already published in /build.json,
+  // and the release checks compare it through the public edge. The pgvector
+  // version is a diagnostic and is returned only to direct loopback callers.
   @Get()
   async check(@Req() request?: HealthRequest) {
     const probe = await this.probe(Date.now());
     if (!probe.ok) {
       throw createHealthUnavailableException(probe.diagnostic);
     }
-    const publicResult = { status: "ok", database: "ok" };
-    if (!isLoopbackRequest(request)) return publicResult;
-    return {
-      ...publicResult,
-      pgvector: probe.pgvector,
+    const publicResult = {
+      status: "ok",
+      database: "ok",
       revision: process.env.DEPLOY_SHA ?? "local",
     };
+    if (!isLoopbackRequest(request)) return publicResult;
+    return { ...publicResult, pgvector: probe.pgvector };
   }
 
   private probe(now: number): Promise<HealthProbe> {

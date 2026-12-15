@@ -36,22 +36,27 @@ describe("HealthController", () => {
     process.env.DEPLOY_SHA = initialDeploySha;
   });
 
-  it("returns only liveness and readiness to public edge callers", async () => {
+  it("returns liveness, readiness and revision to public edge callers", async () => {
     process.env.DEPLOY_SHA = "release-123";
     const controller = new HealthController();
 
     const body = await controller.check(EDGE_REQUEST as never);
 
-    expect(body).toStrictEqual({ status: "ok", database: "ok" });
+    expect(body).toStrictEqual({
+      status: "ok",
+      database: "ok",
+      revision: "release-123",
+    });
     expect(query).toHaveBeenCalledWith(HEALTH_QUERY);
   });
 
-  it("reports only status when the request has no socket context", async () => {
+  it("reports status and revision when the request has no socket context", async () => {
     const controller = new HealthController();
 
     await expect(controller.check()).resolves.toStrictEqual({
       status: "ok",
       database: "ok",
+      revision: "local",
     });
   });
 
