@@ -3,6 +3,9 @@ import { clearAccessToken } from "../../infrastructure/auth/session";
 import {
   BUTTON_TEXT,
   DELETE_ERROR,
+  PASSWORD_ERROR,
+  PASSWORD_INPUT_ID,
+  PASSWORD_LABEL,
   SESSION_REQUIRED_ERROR,
 } from "./user-delete.constants";
 import { deleteAccount as deleteUserAccount } from "./user-delete.service";
@@ -13,9 +16,20 @@ import {
 } from "./user-delete.utils";
 import "./user-delete.scss";
 
+const PASSWORD_MAX_LENGTH = 128;
+const FORBIDDEN_STATUS = 403;
+const UNAUTHORIZED_STATUS = 401;
+
+function getDeleteErrorMessage(status: number): string {
+  if (status === UNAUTHORIZED_STATUS) return SESSION_REQUIRED_ERROR;
+  if (status === FORBIDDEN_STATUS) return PASSWORD_ERROR;
+  return DELETE_ERROR;
+}
+
 export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
   const [isOpen, setIsOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const cancelButtonRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -31,6 +45,7 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
     if (isDeleting) return;
     if (dialogRef.current) closeDeleteDialog(dialogRef.current);
     setIsOpen(false);
+    setPassword("");
     setError("");
   }
 
@@ -38,11 +53,12 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
     setIsDeleting(true);
     setError("");
     try {
-      const result = await deleteUserAccount();
+      const result = await deleteUserAccount(password);
       if (!result.deleted) {
-        setError(result.status === 401 ? SESSION_REQUIRED_ERROR : DELETE_ERROR);
+        setError(getDeleteErrorMessage(result.status));
         return;
       }
+      setPassword("");
       clearAccessToken();
       if (onDeleted) onDeleted();
       else window.location.assign("/");
@@ -93,6 +109,20 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
             tu cuenta. También se eliminarán tus planes y sesiones. El borrado
             es físico.
           </p>
+          <div className="profile-delete-password">
+            <label htmlFor={PASSWORD_INPUT_ID}>{PASSWORD_LABEL}</label>
+            <input
+              id={PASSWORD_INPUT_ID}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              maxLength={PASSWORD_MAX_LENGTH}
+              required
+              disabled={isDeleting}
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+            />
+          </div>
           {error ? <p role="alert">{error}</p> : null}
           <div className="profile-delete-actions">
             <button
@@ -107,7 +137,7 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
             <button
               className="profile-delete-confirm"
               type="button"
-              disabled={isDeleting}
+              disabled={isDeleting || password.length === 0}
               onClick={() => void handleDeleteAccount()}
             >
               {getConfirmButtonText(isDeleting)}

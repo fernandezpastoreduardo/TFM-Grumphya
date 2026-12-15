@@ -3,6 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UserDelete } from "./user-delete";
 
+const CONFIRM_BUTTON_NAME = "Confirmo que quiero darme de baja";
+const PASSWORD_LABEL = "Contraseña actual";
+const TEST_PASSWORD = "Contraseña-de-prueba-123!";
+const WRONG_PASSWORD_ERROR = /revisa tu contraseña/i;
+const ACCOUNT_STILL_ACTIVE_ERROR = /tu cuenta sigue activa/i;
+const DELETE_TRIGGER_NAME = "Darme de baja y BORRAR MI CUENTA";
+
 const { authenticatedFetch, clearAccessToken } = vi.hoisted(() => ({
   authenticatedFetch: vi.fn(),
   clearAccessToken: vi.fn(),
@@ -59,6 +66,21 @@ describe("UserDelete", () => {
     expect(authenticatedFetch).not.toHaveBeenCalled();
   });
 
+  it("requires the current password before enabling the confirmation", async () => {
+    const user = userEvent.setup();
+    render(<UserDelete />);
+
+    await user.click(screen.getByRole("button", { name: DELETE_TRIGGER_NAME }));
+
+    expect(
+      screen.getByRole("button", { name: CONFIRM_BUTTON_NAME }),
+    ).toBeDisabled();
+    await user.type(screen.getByLabelText(PASSWORD_LABEL), TEST_PASSWORD);
+    expect(
+      screen.getByRole("button", { name: CONFIRM_BUTTON_NAME }),
+    ).toBeEnabled();
+  });
+
   it("sends the explicit confirmation request and reports successful deletion", async () => {
     const user = userEvent.setup();
     const onDeleted = vi.fn();
@@ -68,6 +90,7 @@ describe("UserDelete", () => {
     await user.click(
       screen.getByRole("button", { name: "Darme de baja y BORRAR MI CUENTA" }),
     );
+    await user.type(screen.getByLabelText(PASSWORD_LABEL), TEST_PASSWORD);
     await user.click(
       screen.getByRole("button", {
         name: "Confirmo que quiero darme de baja",
@@ -77,10 +100,32 @@ describe("UserDelete", () => {
     expect(authenticatedFetch).toHaveBeenCalledWith("/api/account", {
       method: "DELETE",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({}),
+      body: JSON.stringify({ password: TEST_PASSWORD }),
     });
     expect(onDeleted).toHaveBeenCalledOnce();
     expect(clearAccessToken).toHaveBeenCalledOnce();
+  });
+
+  it("shows a generic password error and keeps the dialog open for a wrong password", async () => {
+    const user = userEvent.setup();
+    authenticatedFetch.mockResolvedValue(
+      jsonResponse({ code: "PASSWORD_CONFIRMATION_FAILED" }, 403),
+    );
+    render(<UserDelete />);
+
+    await user.click(screen.getByRole("button", { name: DELETE_TRIGGER_NAME }));
+    await user.type(screen.getByLabelText(PASSWORD_LABEL), "equivocada");
+    await user.click(
+      screen.getByRole("button", {
+        name: CONFIRM_BUTTON_NAME,
+      }),
+    );
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      WRONG_PASSWORD_ERROR,
+    );
+    expect(clearAccessToken).not.toHaveBeenCalled();
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
   });
 
   it("keeps the dialog open and shows an error if the server rejects deletion", async () => {
@@ -91,6 +136,7 @@ describe("UserDelete", () => {
     await user.click(
       screen.getByRole("button", { name: "Darme de baja y BORRAR MI CUENTA" }),
     );
+    await user.type(screen.getByLabelText(PASSWORD_LABEL), TEST_PASSWORD);
     await user.click(
       screen.getByRole("button", {
         name: "Confirmo que quiero darme de baja",
@@ -98,7 +144,7 @@ describe("UserDelete", () => {
     );
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      /tu cuenta sigue activa/i,
+      ACCOUNT_STILL_ACTIVE_ERROR,
     );
     expect(screen.getByRole("dialog")).toBeInTheDocument();
   });

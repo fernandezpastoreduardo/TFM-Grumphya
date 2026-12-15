@@ -2,14 +2,14 @@ import { authenticatedFetch } from "../../infrastructure/auth/session";
 
 const DELETE_ENDPOINT = "/api/account";
 
-export async function deleteAccount(): Promise<{
+export async function deleteAccount(password: string): Promise<{
   status: number;
   deleted: boolean;
 }> {
   const response = await authenticatedFetch(DELETE_ENDPOINT, {
     method: "DELETE",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({}),
+    body: JSON.stringify({ password }),
   });
   const payload: unknown = await response.json().catch(() => null);
   return {

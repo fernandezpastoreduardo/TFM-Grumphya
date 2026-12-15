@@ -155,12 +155,13 @@ export function PrivacyPolicy() {
           los límites de solicitudes y, en el acceso, para agrupar fallos y
           aplicar bloqueos temporales. Durante picos de login, alta o contacto,
           el HMAC también vincula el reto de prueba de trabajo al mismo origen.
-          No se guarda en la base de datos ni se usa como identidad de cuenta.
-          Las ventanas funcionales son de 60 segundos para los límites, hasta 15
-          minutos para los bloqueos de login y 60 segundos para los retos; esos
-          plazos no garantizan el instante exacto en que se elimina cada entrada
-          de la memoria del proceso. Los registros del alojamiento siguen sus
-          propias prácticas y plazos.
+          Para limitar la creación de perfiles anónimos por red, guardamos
+          durante 24 horas un código derivado de la dirección IP, que no permite
+          recuperarla. Las ventanas funcionales son de 60 segundos para los
+          límites, hasta 15 minutos para los bloqueos de login y 60 segundos
+          para los retos; esos plazos no garantizan el instante exacto en que se
+          elimina cada entrada de la memoria del proceso. Los registros del
+          alojamiento siguen sus propias prácticas y plazos.
         </p>
         <p>
           No escribas datos especialmente sensibles ni información de otras
@@ -362,18 +363,19 @@ export function PrivacyPolicy() {
           y evidencias que sustentan el sello para volver a comprobar su
           veracidad, vigencia e integridad; si la auditoría deja de superarse,
           desarrolloseguro.org retira el sello de la interfaz de Grumphya. Para
-          mostrarlo, el navegador carga un script del servicio y comunica el
-          hostname visitado y el identificador público del informe. La conexión
-          transmite además metadatos técnicos habituales, como la dirección IP y
-          el agente de navegador. No se usan para analítica de Grumphya. Según
-          la información facilitada por Grumphya, el servicio se aloja en un VPS
-          de IONOS en España y no realiza transferencias fuera del Espacio
-          Económico Europeo. desarrolloseguro.org publica su código en GitHub y
-          somete su propio servicio al mismo informe de transparencia y
-          auditoría que ofrece a sus clientes. Sus informes reflejan los
-          criterios y capacidades de la herramienta; no constituyen
-          asesoramiento jurídico ni una garantía de cumplimiento o certificación
-          legal.
+          mostrarlo, el navegador carga un script del servicio y consulta su
+          estado. Después envía al servicio una petición de verificación con el
+          identificador de integración del sello, el hostname visitado y el
+          identificador público del informe. La conexión transmite además
+          metadatos técnicos habituales, como la dirección IP y el agente de
+          navegador. No se usan para analítica de Grumphya. Según la información
+          facilitada por Grumphya, el servicio se aloja en un VPS de IONOS en
+          España y no realiza transferencias fuera del Espacio Económico
+          Europeo. desarrolloseguro.org publica su código en GitHub y somete su
+          propio servicio al mismo informe de transparencia y auditoría que
+          ofrece a sus clientes. Sus informes reflejan los criterios y
+          capacidades de la herramienta; no constituyen asesoramiento jurídico
+          ni una garantía de cumplimiento o certificación legal.
         </p>
       </section>
 
