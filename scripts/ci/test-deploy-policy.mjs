@@ -262,7 +262,7 @@ assert.match(
 );
 assert.match(
   releaseJob,
-  /crazy-max\/ghaction-github-runtime@04d248b84655b509d8c44dc1d6f990c879747487 # v4\.0\.0/,
+  /crazy-max\/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4\.1\.0/,
   "BuildKit must receive the GitHub Actions cache runtime",
 );
 assert.match(
