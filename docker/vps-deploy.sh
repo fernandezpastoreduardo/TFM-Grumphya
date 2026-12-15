@@ -22,7 +22,8 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=12
+readonly HELPER_VERSION=13
+readonly FAILED_RELEASE_DIAGNOSTICS_RETAINED=3
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
 
@@ -665,6 +666,36 @@ clear_pending_state() {
     "$STATE_DIR/deploying_security_alerts_active"
 }
 
+prune_failed_release_diagnostics() {
+  local index file
+  local -a files=()
+  while IFS= read -r file; do
+    files+=("$file")
+  done < <(ls -1t -- "$STATE_DIR"/failed-release-*.log 2>/dev/null || true)
+  for ((index = FAILED_RELEASE_DIAGNOSTICS_RETAINED; index < ${#files[@]}; index++)); do
+    rm -f -- "${files[index]}"
+  done
+}
+
+# Keeps the failing release's container state and logs on the VPS, root-only,
+# before the rollback replaces its containers. Output is never printed to the
+# workflow log: service logs can contain configuration details.
+capture_failed_release_diagnostics() {
+  local sha=$1 dir=$2 file
+  file="$STATE_DIR/failed-release-$sha.log"
+  (
+    umask 077
+    {
+      printf 'Failed release %s captured at %s before rollback.\n' \
+        "$sha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+      compose_for "$dir" ps -a 2>&1 || true
+      compose_for "$dir" logs --no-color --timestamps --tail 300 2>&1 || true
+    } > "$file"
+  ) || true
+  prune_failed_release_diagnostics
+  log "failed release diagnostics saved as root-only file in $STATE_DIR"
+}
+
 recover_pending_state() {
   local pending current previous saved_profile_state
   [[ -f $STATE_DIR/deploying ]] || return 0
@@ -699,10 +730,14 @@ recover_pending_state() {
 }
 
 deploy_exit_recovery() {
-  local exit_code=$1
+  local exit_code=$1 pending_sha
   if (( ROLLOUT_IN_PROGRESS == 1 )); then
     trap - EXIT
     log 'deployment exited before its state was committed; attempting journaled rollback'
+    pending_sha=$(read_state deploying)
+    if [[ -n $pending_sha && -d $RELEASES_DIR/$pending_sha ]]; then
+      capture_failed_release_diagnostics "$pending_sha" "$RELEASES_DIR/$pending_sha"
+    fi
     if recover_pending_state; then
       ROLLOUT_IN_PROGRESS=0
     else
@@ -830,6 +865,7 @@ deploy() {
     return 0
   fi
 
+  capture_failed_release_diagnostics "$sha" "$candidate_dir"
   if ! recover_pending_state; then
     die 'new release and automatic rollback both failed; inspect the VPS before retrying'
   fi

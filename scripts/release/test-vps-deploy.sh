@@ -628,6 +628,27 @@ test_illuminado_repricing_allowlist_requires_exact_migration_name() {
   cleanup_fixture
 }
 
+test_failed_release_diagnostics_are_root_only() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  make_bundle "$NEW_SHA" '-- deployment-rollback-compatible: true
+ALTER TABLE baseline ADD COLUMN note text;'
+  export FAIL_UP_SHA=$NEW_SHA
+  export TEST_SECURITY_MONITOR_ACTIVE=1
+  if run_deploy "$NEW_SHA" >"$TEST_ROOT/deploy-output.log" 2>&1; then
+    fail 'failed compose scenario unexpectedly succeeded'
+  fi
+  local diagnostics="$TEST_ROOT/state/failed-release-$NEW_SHA.log"
+  [[ -f $diagnostics ]] || fail 'failed release diagnostics were not captured'
+  assert_eq "$(stat -c '%a' "$diagnostics")" 600 'failed release diagnostics mode'
+  assert_contains "$DOCKER_LOG" "--file $TEST_ROOT/releases/$NEW_SHA/compose.production.yaml"
+  assert_contains "$DOCKER_LOG" 'logs --no-color --timestamps --tail 300'
+  if grep -Fq "$diagnostics" "$TEST_ROOT/deploy-output.log" && grep -Fq 'Failed release' "$TEST_ROOT/deploy-output.log"; then
+    fail 'diagnostic contents were printed to the workflow output'
+  fi
+  cleanup_fixture
+}
+
 test_failed_compose_restores_previous() {
   new_fixture
   seed_release "$OLD_SHA"
@@ -966,7 +987,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 12 'gateway helper version command'
+  assert_eq "$status_output" 13 'gateway helper version command'
   for command in \
     'status extra' \
     'security-monitor-status extra' \
@@ -1188,6 +1209,7 @@ for test_case in \
   test_audit_evidence_shape_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_allowlist_requires_exact_migration_name \
+  test_failed_release_diagnostics_are_root_only \
   test_failed_compose_restores_previous \
   test_active_security_monitor_tracks_successful_release \
   test_active_security_monitor_revision_mismatch_rolls_back \
