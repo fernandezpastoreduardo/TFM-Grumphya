@@ -24,6 +24,10 @@ const INTENT_COOKIE = "grumphya_registration_intent";
 const VERIFIED_COOKIE = "grumphya_verified_registration";
 const REFRESH_COOKIE = "grumphya_refresh";
 const INTENT_COOKIE_OPTIONS = privateCookieOptions(15 * 60 * 1000);
+const LOGIN_IDENTIFIER_MAX_LENGTH = 254;
+const LOGIN_ACCOUNT_DELAY_CODE = "LOGIN_ACCOUNT_DELAYED";
+const LOGIN_ACCOUNT_DELAY_MESSAGE =
+  "Demasiadas solicitudes. Inténtalo más tarde.";
 const PENDING_COOKIE_OPTIONS = privateCookieOptions(400 * 24 * 60 * 60 * 1000);
 type AuthenticatedRequest = Request & { user?: { userId: string } };
 
@@ -171,10 +175,18 @@ export class RegistrationController {
   ) {
     const clientAddress =
       request?.ip ?? request?.socket.remoteAddress ?? "unknown";
+    const identifier = readLoginIdentifier(body);
+    this.rejectDelayedAccount(clientAddress, identifier, response);
     let session: Awaited<ReturnType<RegistrationService["login"]>>;
     try {
       session = await this.service.login(body);
       this.abuseProtection.recordLoginSuccess(clientAddress);
+      if (identifier)
+        this.abuseProtection.recordPasswordSuccess(
+          "login",
+          clientAddress,
+          identifier,
+        );
     } catch (error) {
       if (
         error instanceof RegistrationError &&
@@ -182,6 +194,12 @@ export class RegistrationController {
         error.code === "LOGIN_UNAVAILABLE"
       ) {
         this.abuseProtection.recordLoginFailure(clientAddress);
+        if (identifier)
+          this.abuseProtection.recordPasswordFailure(
+            "login",
+            clientAddress,
+            identifier,
+          );
       }
       throw error;
     }
@@ -192,6 +210,26 @@ export class RegistrationController {
     );
     response.clearCookie(PENDING_REGISTRATION_COOKIE, privateCookieOptions());
     return session.result;
+  }
+
+  private rejectDelayedAccount(
+    clientAddress: string,
+    identifier: string | undefined,
+    response: Response,
+  ): void {
+    if (!identifier) return;
+    const retryAfterSeconds = this.abuseProtection.getPasswordRetryAfter(
+      "login",
+      clientAddress,
+      identifier,
+    );
+    if (retryAfterSeconds <= 0) return;
+    response.setHeader("Retry-After", String(retryAfterSeconds));
+    throw new RegistrationError(
+      429,
+      LOGIN_ACCOUNT_DELAY_CODE,
+      LOGIN_ACCOUNT_DELAY_MESSAGE,
+    );
   }
 
   @Post("auth/logout")
@@ -252,6 +290,15 @@ export class RegistrationController {
       idempotencyKey,
     );
   }
+}
+
+function readLoginIdentifier(body: unknown): string | undefined {
+  if (!isRecord(body)) return undefined;
+  const identifier = body.identifier;
+  return typeof identifier === "string" &&
+    identifier.length <= LOGIN_IDENTIFIER_MAX_LENGTH
+    ? identifier
+    : undefined;
 }
 
 function sessionCookieOptions(session: {

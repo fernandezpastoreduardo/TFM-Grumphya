@@ -15,6 +15,8 @@ const PENDING_REGISTRATION_COOKIE = "grumphya_pending_registration";
 const REFRESH_COOKIE = "grumphya_refresh";
 const REFRESH_TOKEN = "refresh-token";
 const ACCESS_TOKEN = "access-token";
+const FAILED_LOGINS_BEFORE_CHECK = 20;
+const MAX_ACCOUNT_DELAY_MS = 15 * 60 * 1000;
 const ACCOUNT_RESULT = { account: { user: { id: USER_ID } } };
 const SESSION = {
   refreshToken: REFRESH_TOKEN,
@@ -62,6 +64,9 @@ function createAbuseProtection() {
   return {
     recordLoginFailure: vi.fn(),
     recordLoginSuccess: vi.fn(),
+    recordPasswordFailure: vi.fn(),
+    recordPasswordSuccess: vi.fn(),
+    getPasswordRetryAfter: vi.fn().mockReturnValue(0),
   } as unknown as AbuseProtection;
 }
 
@@ -69,6 +74,7 @@ function createResponse() {
   return {
     cookie: vi.fn(),
     clearCookie: vi.fn(),
+    setHeader: vi.fn(),
     status: vi.fn(),
   };
 }
@@ -349,6 +355,125 @@ describe("RegistrationController", () => {
 
     expect(abuseProtection.recordLoginFailure).toHaveBeenCalledWith(request.ip);
     expect(response.cookie).not.toHaveBeenCalled();
+  });
+
+  it("counts failed logins per account identifier, regardless of the client IP", async () => {
+    const { controller, service, abuseProtection } = createController();
+    const response = createResponse();
+    const request = { ip: "192.0.2.77", socket: { remoteAddress: "local" } };
+    const identifier = "persona@example.es";
+    vi.mocked(service.login).mockRejectedValueOnce(
+      new RegistrationError(
+        401,
+        "LOGIN_UNAVAILABLE",
+        "Credenciales no válidas.",
+      ),
+    );
+
+    await expect(
+      controller.login(
+        { identifier, password: "wrong", rememberMe: false },
+        response as never,
+        request as never,
+      ),
+    ).rejects.toMatchObject({ status: 401, code: "LOGIN_UNAVAILABLE" });
+
+    expect(abuseProtection.recordPasswordFailure).toHaveBeenCalledWith(
+      "login",
+      expect.any(String),
+      identifier,
+    );
+  });
+
+  it("rejects login for a delayed account before checking the password", async () => {
+    const { controller, service, abuseProtection } = createController();
+    const response = createResponse();
+    const retryAfterSeconds = 120;
+    vi.mocked(abuseProtection.getPasswordRetryAfter).mockReturnValueOnce(
+      retryAfterSeconds,
+    );
+
+    await expect(
+      controller.login(
+        {
+          identifier: "persona@example.es",
+          password: "any",
+          rememberMe: false,
+        },
+        response as never,
+      ),
+    ).rejects.toMatchObject({
+      status: 429,
+      code: "LOGIN_ACCOUNT_DELAYED",
+    });
+
+    expect(response.setHeader).toHaveBeenCalledWith(
+      "Retry-After",
+      String(retryAfterSeconds),
+    );
+    expect(service.login).not.toHaveBeenCalled();
+    expect(abuseProtection.recordPasswordFailure).not.toHaveBeenCalled();
+  });
+
+  it("delays the attacking address for an account without locking the account for other addresses", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-10-28T00:00:00.000Z"));
+    try {
+      const abuseProtection = new AbuseProtection({ secret: "test-secret" });
+      const { controller, service } = createController(abuseProtection);
+      const identifier = "persona@example.es";
+      vi.mocked(service.login).mockRejectedValue(
+        new RegistrationError(
+          401,
+          "LOGIN_UNAVAILABLE",
+          "Credenciales no válidas.",
+        ),
+      );
+      let recordedFailures = 0;
+      const attackerRequest = {
+        ip: "192.0.2.1",
+        socket: { remoteAddress: "local" },
+      };
+
+      while (recordedFailures < FAILED_LOGINS_BEFORE_CHECK) {
+        try {
+          await controller.login(
+            { identifier, password: "wrong", rememberMe: false },
+            createResponse() as never,
+            attackerRequest as never,
+          );
+        } catch (error) {
+          if (!(error instanceof RegistrationError)) throw error;
+          if (error.statusCode === 429) {
+            vi.setSystemTime(Date.now() + MAX_ACCOUNT_DELAY_MS);
+            continue;
+          }
+          expect(error.statusCode).toBe(401);
+          recordedFailures += 1;
+        }
+      }
+      vi.mocked(service.login).mockClear();
+
+      await expect(
+        controller.login(
+          { identifier, password: "correct", rememberMe: false },
+          createResponse() as never,
+          attackerRequest as never,
+        ),
+      ).rejects.toMatchObject({ status: 429, code: "LOGIN_ACCOUNT_DELAYED" });
+      expect(service.login).not.toHaveBeenCalled();
+
+      await expect(
+        controller.login(
+          { identifier, password: "correct", rememberMe: false },
+          createResponse() as never,
+          { ip: "198.51.100.9", socket: { remoteAddress: "local" } } as never,
+        ),
+      ).rejects.toMatchObject({ status: 401, code: "LOGIN_UNAVAILABLE" });
+      expect(service.login).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("does not count infrastructure errors as failed credential attempts", async () => {

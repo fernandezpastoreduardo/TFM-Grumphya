@@ -2,30 +2,47 @@ import "reflect-metadata";
 import { Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { issueAccessToken } from "../infrastructure/auth/access-token";
 import { AccessTokenGuard } from "../infrastructure/auth/access-token.guard";
+import { hashPassword } from "../infrastructure/auth/password-hasher";
 import {
   ACCESS_TOKEN_SESSION_LOOKUP,
   hashAccessToken,
 } from "../infrastructure/auth/access-token-session.lookup";
 import { createSecurityMiddleware } from "../security/security.middleware";
+import { AbuseProtection } from "../security/abuse-protection.service";
 import { USER_DELETE_REPOSITORY } from "./user-delete.models";
 import { UserDeleteController } from "./user-delete.controller";
 
 const WEB_ORIGIN = "http://127.0.0.1:5173";
 const USER_ID = "00000000-0000-4000-8000-000000000001";
-const OTHER_USER_ID = "00000000-0000-4000-8000-000000000002";
+const CONFIRMATION_BODY = { password: "Contraseña-de-prueba-123!" };
 const ACCESS_SECRET = "user-delete-http-test-secret-with-at-least-32-bytes";
 
-const repository = { deleteUser: vi.fn() };
+const PASSWORD = "Contraseña-de-prueba-123!";
+const WRONG_PASSWORD = "Contraseña-equivocada-456!";
+const repository = { deleteUser: vi.fn(), findPasswordHash: vi.fn() };
 let activeTokenHash: string | null = null;
+let passwordHash = "";
 
 class UserDeleteHttpTestModule {}
 Module({
   controllers: [UserDeleteController],
   providers: [
     AccessTokenGuard,
+    {
+      provide: AbuseProtection,
+      useValue: new AbuseProtection({ secret: ACCESS_SECRET }),
+    },
     { provide: USER_DELETE_REPOSITORY, useValue: repository },
     {
       provide: ACCESS_TOKEN_SESSION_LOOKUP,
@@ -42,10 +59,15 @@ describe("user deletion HTTP flow", () => {
   let apiOrigin: string;
   let accessToken: string;
 
+  beforeAll(async () => {
+    passwordHash = await hashPassword(PASSWORD);
+  });
+
   beforeEach(async () => {
     process.env.WEB_ORIGIN = WEB_ORIGIN;
     process.env.ACCESS_TOKEN_SECRET = ACCESS_SECRET;
     repository.deleteUser.mockReset().mockResolvedValue(true);
+    repository.findPasswordHash.mockReset().mockResolvedValue(passwordHash);
     accessToken = issueAccessToken(USER_ID).token;
     activeTokenHash = hashAccessToken(accessToken);
     app = await NestFactory.create<NestExpressApplication>(
@@ -80,7 +102,7 @@ describe("user deletion HTTP flow", () => {
         "Content-Type": "application/json",
         Authorization: `Bearer ${accessToken}`,
       },
-      { userId: OTHER_USER_ID },
+      CONFIRMATION_BODY,
     );
 
     expect(authenticated.status).toBe(200);
@@ -91,6 +113,40 @@ describe("user deletion HTTP flow", () => {
       "grumphya_refresh=;",
     );
     expect(authenticated.headers.get("set-cookie")).toContain("HttpOnly");
+  });
+
+  it("rejects a wrong password without deleting the account", async () => {
+    const response = await requestDelete(
+      {
+        Origin: WEB_ORIGIN,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      { password: WRONG_PASSWORD },
+    );
+
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({
+      code: "PASSWORD_CONFIRMATION_FAILED",
+    });
+    expect(repository.deleteUser).not.toHaveBeenCalled();
+  });
+
+  it("requires the password confirmation in the request body", async () => {
+    const response = await requestDelete(
+      {
+        Origin: WEB_ORIGIN,
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${accessToken}`,
+      },
+      {},
+    );
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      code: "PASSWORD_CONFIRMATION_REQUIRED",
+    });
+    expect(repository.deleteUser).not.toHaveBeenCalled();
   });
 
   it("rejects cross-origin deletion before touching the repository", async () => {
@@ -106,7 +162,7 @@ describe("user deletion HTTP flow", () => {
 
   async function requestDelete(
     headers: Record<string, string>,
-    body: object = {},
+    body: object = CONFIRMATION_BODY,
   ): Promise<Response> {
     return fetch(`${apiOrigin}/account`, {
       method: "DELETE",

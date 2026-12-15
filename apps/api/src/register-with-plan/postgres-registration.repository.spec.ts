@@ -157,6 +157,22 @@ describe("PostgresRegistrationRepository retention cleanup", () => {
     );
   });
 
+  it("revokes the session that owns a reused previous refresh token", async () => {
+    query.mockResolvedValueOnce({ rows: [], rowCount: 1 });
+
+    await expect(
+      repository.revokeSessionOnRefreshReuse(REFRESH_HASH),
+    ).resolves.toBe(true);
+
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("auth_refresh_token_history WHERE token_hash=$1"),
+      [REFRESH_HASH],
+    );
+    expect(query.mock.calls[0]?.[0]).toContain(
+      "previous_refresh_token_hash=$1",
+    );
+  });
+
   it("stores and can revoke a versioned public ranking consent", async () => {
     query
       .mockResolvedValueOnce({ rows: [], rowCount: 1 })
@@ -496,6 +512,7 @@ describe("PostgresRegistrationRepository retention cleanup", () => {
         rowCount: 1,
       },
       { rows: [], rowCount: 1 },
+      { rows: [], rowCount: 1 },
       { rows: [], rowCount: 0 },
     ]);
 
@@ -520,7 +537,12 @@ describe("PostgresRegistrationRepository retention cleanup", () => {
       expect.stringContaining("previous_refresh_token_hash=refresh_token_hash"),
       ["session-id", NEXT_ACCESS_HASH, NEXT_REFRESH_HASH, REFRESH_HASH],
     );
-    expect(clientQuery).toHaveBeenNthCalledWith(4, "COMMIT");
+    expect(clientQuery).toHaveBeenNthCalledWith(
+      4,
+      expect.stringContaining("INSERT INTO auth_refresh_token_history"),
+      [REFRESH_HASH, "session-id"],
+    );
+    expect(clientQuery).toHaveBeenNthCalledWith(5, "COMMIT");
     expect(release).toHaveBeenCalledOnce();
   });
 

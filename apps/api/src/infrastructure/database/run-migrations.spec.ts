@@ -2,7 +2,7 @@ import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
 import { runMigrations } from "./run-migrations";
 
-const REGISTERED_MIGRATION_COUNT = 45;
+const REGISTERED_MIGRATION_COUNT = 46;
 
 function fakePool(query: ReturnType<typeof vi.fn>) {
   const client = { query, release: vi.fn() };
@@ -434,5 +434,28 @@ describe("controlled database migrations", () => {
     expect(query).toHaveBeenCalledWith("ROLLBACK");
     expect(query).not.toHaveBeenCalledWith("COMMIT");
     expect(client.release).toHaveBeenCalledOnce();
+  });
+
+  it("runs the migration registry once for a pool shared by several callers", async () => {
+    const query = vi.fn(async (sql: string) => {
+      if (
+        sql === "SELECT to_regclass('public.schema_migrations') AS registry"
+      ) {
+        return { rows: [{ registry: "schema_migrations" }], rowCount: 1 };
+      }
+      return { rows: [], rowCount: 0 };
+    });
+    const { pool } = fakePool(query);
+
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("MIGRATIONS_USE_BOOTSTRAP", "false");
+    try {
+      await Promise.all([runMigrations(pool), runMigrations(pool)]);
+      await runMigrations(pool);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+
+    expect(vi.mocked(pool.connect)).toHaveBeenCalledTimes(1);
   });
 });

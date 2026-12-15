@@ -134,9 +134,31 @@ const MIGRATIONS = [
     "045_application_error_request_context",
     "045_application_error_request_context.sql",
   ),
+  defineMigration(
+    "046_auth_refresh_token_history",
+    "046_auth_refresh_token_history.sql",
+  ),
 ] as const;
 
-export async function runMigrations(pool: Pool): Promise<void> {
+const migrationRunsByPool = new WeakMap<Pool, Promise<void>>();
+
+/**
+ * Applies pending migrations once per pool in this process. Repositories share
+ * the process pool, so they all await the same run. A failed run is forgotten
+ * so that the next caller can retry it.
+ */
+export function runMigrations(pool: Pool): Promise<void> {
+  const existingRun = migrationRunsByPool.get(pool);
+  if (existingRun) return existingRun;
+  const run = applyPendingMigrations(pool);
+  migrationRunsByPool.set(pool, run);
+  run.catch(() => {
+    migrationRunsByPool.delete(pool);
+  });
+  return run;
+}
+
+async function applyPendingMigrations(pool: Pool): Promise<void> {
   const client = await pool.connect();
   try {
     const registry = await client.query(

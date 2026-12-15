@@ -195,6 +195,21 @@ export class PostgresRegistrationRepository implements RegistrationRepository {
     );
   }
 
+  async revokeSessionOnRefreshReuse(
+    previousRefreshTokenHash: string,
+  ): Promise<boolean> {
+    await this.ensureSchema();
+    const result = await this.pool.query(
+      `UPDATE auth_sessions SET revoked_at=now()
+       WHERE revoked_at IS NULL
+         AND (previous_refresh_token_hash=$1 OR id IN (
+           SELECT session_id FROM auth_refresh_token_history WHERE token_hash=$1
+         ))`,
+      [previousRefreshTokenHash],
+    );
+    return (result.rowCount ?? 0) > 0;
+  }
+
   async getSessionIdentity(
     refreshTokenHash: string,
   ): Promise<SessionIdentity | null> {
@@ -376,6 +391,11 @@ export class PostgresRegistrationRepository implements RegistrationRepository {
         [identity.id, accessTokenHash, nextRefreshTokenHash, refreshTokenHash],
       );
       if (rotated.rowCount !== 1) throw new Error("Refresh token unavailable.");
+      await client.query(
+        `INSERT INTO auth_refresh_token_history (token_hash, session_id)
+         VALUES ($1,$2) ON CONFLICT (token_hash) DO NOTHING`,
+        [refreshTokenHash, identity.id],
+      );
       return {
         userId: identity.user_id,
         username: identity.username,

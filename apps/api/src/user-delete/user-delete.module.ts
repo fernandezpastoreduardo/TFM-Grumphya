@@ -7,6 +7,7 @@ import {
   ACCESS_TOKEN_SESSION_LOOKUP,
   PostgresAccessTokenSessionLookup,
 } from "../infrastructure/auth/access-token-session.lookup";
+import { AbuseProtection } from "../security/abuse-protection.service";
 
 @Module({
   controllers: [UserDeleteController],
@@ -14,6 +15,10 @@ import {
     {
       provide: USER_DELETE_REPOSITORY,
       useFactory: () => new PostgresUserDeleteRepository(),
+    },
+    {
+      provide: AbuseProtection,
+      useFactory: () => new AbuseProtection(),
     },
     {
       provide: ACCESS_TOKEN_SESSION_LOOKUP,

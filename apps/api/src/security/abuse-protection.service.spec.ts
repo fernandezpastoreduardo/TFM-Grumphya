@@ -1,10 +1,18 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { AbuseProtection } from "./abuse-protection.service";
+import {
+  AbuseProtection,
+  resolveLoginChallengeSecret,
+} from "./abuse-protection.service";
 
 const LOGIN_RATE_PER_SECOND = 10;
 const SUSTAINED_SECONDS = 3;
 const BLOCKED_IP = "192.0.2.50";
+const TARGET_IDENTIFIER = "Victim@Example.org";
+const TEST_ADDRESS = "198.51.100.10";
+const ATTACKER_FAILURES = 20;
+const ACCOUNT_FAILURE_THRESHOLD = 5;
+const LOGIN_CHALLENGE_SECRET_VALUE = "test-login-challenge-secret-0123456789";
 
 describe("AbuseProtection", () => {
   it("activates request challenges per form scope without cross-triggering", () => {
@@ -202,6 +210,196 @@ describe("AbuseProtection", () => {
       failedLogins: 0,
       activeBlockedAddresses: 0,
     });
+  });
+
+  it("delays further logins for an account after repeated failures from one address", () => {
+    const protection = new AbuseProtection({ secret: "test-secret" });
+    const now = 1_000_000;
+
+    expect(
+      protection.getPasswordRetryAfter(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      ),
+    ).toBe(0);
+    for (let attempt = 0; attempt < ATTACKER_FAILURES; attempt += 1) {
+      protection.recordPasswordFailure(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      );
+    }
+
+    expect(
+      protection.getPasswordRetryAfter(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      ),
+    ).toBeGreaterThan(0);
+  });
+
+  it("matches the account identifier case-insensitively and does not delay other accounts", () => {
+    const protection = new AbuseProtection({ secret: "test-secret" });
+    const now = 1_000_000;
+
+    for (let attempt = 0; attempt < ACCOUNT_FAILURE_THRESHOLD; attempt += 1) {
+      protection.recordPasswordFailure(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      );
+    }
+
+    expect(
+      protection.getPasswordRetryAfter(
+        "login",
+        TEST_ADDRESS,
+        ` ${TARGET_IDENTIFIER.toLowerCase()} `,
+        now,
+      ),
+    ).toBeGreaterThan(0);
+    expect(
+      protection.getPasswordRetryAfter(
+        "login",
+        TEST_ADDRESS,
+        "other@example.org",
+        now,
+      ),
+    ).toBe(0);
+  });
+
+  it("scopes delays by address and purpose so other addresses and actions are not locked", () => {
+    const protection = new AbuseProtection({ secret: "test-secret" });
+    const now = 1_000_000;
+    for (let attempt = 0; attempt < ACCOUNT_FAILURE_THRESHOLD; attempt += 1) {
+      protection.recordPasswordFailure(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      );
+    }
+
+    expect(
+      protection.getPasswordRetryAfter(
+        "login",
+        "203.0.113.7",
+        TARGET_IDENTIFIER,
+        now,
+      ),
+    ).toBe(0);
+    expect(
+      protection.getPasswordRetryAfter(
+        "account-delete",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      ),
+    ).toBe(0);
+  });
+
+  it("grows the account delay progressively and caps it at fifteen minutes", () => {
+    const protection = new AbuseProtection({ secret: "test-secret" });
+    const now = 1_000_000;
+    const fifteenMinutes = 15 * 60;
+
+    for (let attempt = 0; attempt < ACCOUNT_FAILURE_THRESHOLD; attempt += 1) {
+      protection.recordPasswordFailure(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      );
+    }
+    const firstDelay = protection.getPasswordRetryAfter(
+      "login",
+      TEST_ADDRESS,
+      TARGET_IDENTIFIER,
+      now,
+    );
+    protection.recordPasswordFailure(
+      "login",
+      TEST_ADDRESS,
+      TARGET_IDENTIFIER,
+      now,
+    );
+    const secondDelay = protection.getPasswordRetryAfter(
+      "login",
+      TEST_ADDRESS,
+      TARGET_IDENTIFIER,
+      now,
+    );
+    for (let attempt = 0; attempt < ATTACKER_FAILURES; attempt += 1) {
+      protection.recordPasswordFailure(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      );
+    }
+    const cappedDelay = protection.getPasswordRetryAfter(
+      "login",
+      TEST_ADDRESS,
+      TARGET_IDENTIFIER,
+      now,
+    );
+
+    expect(secondDelay).toBeGreaterThan(firstDelay);
+    expect(cappedDelay).toBe(fifteenMinutes);
+  });
+
+  it("clears the account delay after a successful login", () => {
+    const protection = new AbuseProtection({ secret: "test-secret" });
+    const now = 1_000_000;
+    for (let attempt = 0; attempt < ACCOUNT_FAILURE_THRESHOLD; attempt += 1) {
+      protection.recordPasswordFailure(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      );
+    }
+
+    protection.recordPasswordSuccess("login", TEST_ADDRESS, TARGET_IDENTIFIER);
+
+    expect(
+      protection.getPasswordRetryAfter(
+        "login",
+        TEST_ADDRESS,
+        TARGET_IDENTIFIER,
+        now,
+      ),
+    ).toBe(0);
+  });
+
+  it("requires LOGIN_CHALLENGE_SECRET with at least 32 bytes and never falls back", () => {
+    expect(() => resolveLoginChallengeSecret(undefined, {})).toThrow(
+      "LOGIN_CHALLENGE_SECRET must be configured with at least 32 bytes.",
+    );
+    expect(() =>
+      resolveLoginChallengeSecret(undefined, {
+        ACCESS_TOKEN_SECRET: LOGIN_CHALLENGE_SECRET_VALUE,
+      }),
+    ).toThrow(/LOGIN_CHALLENGE_SECRET must be configured/u);
+    expect(() => resolveLoginChallengeSecret("", {})).toThrow(
+      /LOGIN_CHALLENGE_SECRET/u,
+    );
+    expect(() =>
+      resolveLoginChallengeSecret(undefined, {
+        LOGIN_CHALLENGE_SECRET: "short",
+      }),
+    ).toThrow(/LOGIN_CHALLENGE_SECRET/u);
+    expect(
+      resolveLoginChallengeSecret(undefined, {
+        LOGIN_CHALLENGE_SECRET: LOGIN_CHALLENGE_SECRET_VALUE,
+      }),
+    ).toBe(LOGIN_CHALLENGE_SECRET_VALUE);
   });
 });
 
