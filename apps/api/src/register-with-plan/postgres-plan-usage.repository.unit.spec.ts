@@ -4,6 +4,7 @@ import { PostgresPlanUsageRepository } from "./postgres-plan-usage.repository";
 
 vi.mock("../infrastructure/database/run-migrations", () => ({
   runMigrations: vi.fn().mockResolvedValue(undefined),
+  ensureMigrations: vi.fn().mockResolvedValue(undefined),
 }));
 
 const USER_ID = "123e4567-e89b-42d3-a456-426614174000";

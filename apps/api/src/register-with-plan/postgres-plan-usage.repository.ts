@@ -1,7 +1,7 @@
 import { Pool, type PoolClient } from "pg";
 import { createPostgresPool } from "../infrastructure/database/postgres-pool";
 import { withTransaction } from "../infrastructure/database/with-transaction";
-import { runMigrations } from "../infrastructure/database/run-migrations";
+import { ensureMigrations } from "../infrastructure/database/run-migrations";
 import type {
   PlanUsageRepository,
   PlanUsageReservation,
@@ -240,7 +240,7 @@ export class PostgresPlanUsageRepository implements PlanUsageRepository {
   }
 
   private async ensureSchema(): Promise<void> {
-    this.ready ??= runMigrations(this.pool);
+    this.ready ??= ensureMigrations(this.pool);
     await this.ready;
   }
 

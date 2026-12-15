@@ -7,6 +7,7 @@ const { runMigrationsMock } = vi.hoisted(() => ({
 
 vi.mock("../infrastructure/database/run-migrations", () => ({
   runMigrations: runMigrationsMock,
+  ensureMigrations: runMigrationsMock,
 }));
 
 import { PostgresRegistrationRepository } from "./postgres-registration.repository";

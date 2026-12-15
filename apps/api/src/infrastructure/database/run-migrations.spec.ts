@@ -1,6 +1,6 @@
 import type { Pool } from "pg";
 import { describe, expect, it, vi } from "vitest";
-import { runMigrations } from "./run-migrations";
+import { ensureMigrations, runMigrations } from "./run-migrations";
 
 const REGISTERED_MIGRATION_COUNT = 46;
 
@@ -450,8 +450,8 @@ describe("controlled database migrations", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv("MIGRATIONS_USE_BOOTSTRAP", "false");
     try {
-      await Promise.all([runMigrations(pool), runMigrations(pool)]);
-      await runMigrations(pool);
+      await Promise.all([ensureMigrations(pool), ensureMigrations(pool)]);
+      await ensureMigrations(pool);
     } finally {
       vi.unstubAllEnvs();
     }

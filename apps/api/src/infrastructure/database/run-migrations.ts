@@ -147,10 +147,10 @@ const migrationRunsByPool = new WeakMap<Pool, Promise<void>>();
  * the process pool, so they all await the same run. A failed run is forgotten
  * so that the next caller can retry it.
  */
-export function runMigrations(pool: Pool): Promise<void> {
+export function ensureMigrations(pool: Pool): Promise<void> {
   const existingRun = migrationRunsByPool.get(pool);
   if (existingRun) return existingRun;
-  const run = applyPendingMigrations(pool);
+  const run = runMigrations(pool);
   migrationRunsByPool.set(pool, run);
   run.catch(() => {
     migrationRunsByPool.delete(pool);
@@ -158,7 +158,7 @@ export function runMigrations(pool: Pool): Promise<void> {
   return run;
 }
 
-async function applyPendingMigrations(pool: Pool): Promise<void> {
+export async function runMigrations(pool: Pool): Promise<void> {
   const client = await pool.connect();
   try {
     const registry = await client.query(

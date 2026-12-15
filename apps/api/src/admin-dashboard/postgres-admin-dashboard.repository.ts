@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type { Pool } from "pg";
 import { createPostgresPool } from "../infrastructure/database/postgres-pool";
-import { runMigrations } from "../infrastructure/database/run-migrations";
+import { ensureMigrations } from "../infrastructure/database/run-migrations";
 import {
   calculateEstimatedCostUsd,
   type AiUsageRecord,
@@ -925,7 +925,7 @@ export class PostgresAdminDashboardRepository implements AdminDashboardRepositor
   }
 
   private async ensureSchema(): Promise<void> {
-    this.ready ??= runMigrations(this.pool);
+    this.ready ??= ensureMigrations(this.pool);
     await this.ready;
   }
 }

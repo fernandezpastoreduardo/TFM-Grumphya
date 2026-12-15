@@ -14,7 +14,7 @@ import type {
   VerifiedResult,
 } from "./registration.models";
 import type { RegistrationRepository } from "./registration.repository";
-import { runMigrations } from "../infrastructure/database/run-migrations";
+import { ensureMigrations } from "../infrastructure/database/run-migrations";
 
 const GOOD_IDEAS_LIMIT = 10;
 const PRIVACY_POLICY_VERSION = "v13";
@@ -667,7 +667,7 @@ export class PostgresRegistrationRepository implements RegistrationRepository {
   }
 
   private async ensureSchema(): Promise<void> {
-    this.ready ??= runMigrations(this.pool);
+    this.ready ??= ensureMigrations(this.pool);
     await this.ready;
   }
 

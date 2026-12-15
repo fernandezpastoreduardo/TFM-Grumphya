@@ -1,7 +1,7 @@
 import { type Pool } from "pg";
 import { createPostgresPool } from "../infrastructure/database/postgres-pool";
 import { withTransaction } from "../infrastructure/database/with-transaction";
-import { runMigrations } from "../infrastructure/database/run-migrations";
+import { ensureMigrations } from "../infrastructure/database/run-migrations";
 import type { UserDeleteRepository } from "./user-delete.models";
 import { LocalUserAvatarStorage } from "../user-avatar/local-user-avatar.storage";
 import { Logger } from "@nestjs/common";
@@ -79,7 +79,7 @@ export class PostgresUserDeleteRepository implements UserDeleteRepository {
   }
 
   private async ensureSchema(): Promise<void> {
-    this.ready ??= runMigrations(this.pool);
+    this.ready ??= ensureMigrations(this.pool);
     await this.ready;
   }
 }

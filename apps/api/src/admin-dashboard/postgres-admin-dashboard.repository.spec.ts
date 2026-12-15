@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runMigrations } from "../infrastructure/database/run-migrations";
 import { PostgresAdminDashboardRepository } from "./postgres-admin-dashboard.repository";
 
+const migrationMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock("../infrastructure/database/run-migrations", () => ({
-  runMigrations: vi.fn().mockResolvedValue(undefined),
+  runMigrations: migrationMock,
+  ensureMigrations: migrationMock,
 }));
 
 const SUMMARY_ROW = {

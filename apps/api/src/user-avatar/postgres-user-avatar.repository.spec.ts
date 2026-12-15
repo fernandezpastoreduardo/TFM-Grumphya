@@ -7,8 +7,10 @@ import { PostgresUserAvatarRepository } from "./postgres-user-avatar.repository"
 vi.mock("../infrastructure/database/postgres-pool", () => ({
   createPostgresPool: vi.fn(),
 }));
+const migrationMock = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 vi.mock("../infrastructure/database/run-migrations", () => ({
-  runMigrations: vi.fn().mockResolvedValue(undefined),
+  runMigrations: migrationMock,
+  ensureMigrations: migrationMock,
 }));
 
 const USER_ID = "123e4567-e89b-42d3-a456-426614174000";
