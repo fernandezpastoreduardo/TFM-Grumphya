@@ -228,6 +228,18 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   no tiene referencias activas en la aplicación.
   La mascota del hero de Home se encuadra con `contain`, posición inferior y
   reflejo horizontal para que mire hacia el formulario y no quede cortada.
+  Sobre ese cuerpo, el componente `HomeMascot` de `home.tsx` superpone seis capas
+  PNG transparentes en `apps/web/public/assets/grumphya/eyes/`
+  (`home-judge-eye-{left,right}-{base,lid,pupil}.png`). Son recortes de cada ojo:
+  el izquierdo mide 72 × 55 px y el derecho 82 × 47 px, y `home.scss` los sitúa
+  con porcentajes del marco de 400 × 400 px del cuerpo. Las capas son la forma
+  blanca de cada ojo, la pupila recortada por esa forma y el párpado. La pupila sigue el
+  puntero con recorrido limitado (hasta 20 px del marco hacia la derecha de la
+  pantalla y 5 px en las demás direcciones) y la mascota parpadea a intervalos
+  aleatorios de entre 2,2 y 5,8 s, con un cierre de 130 ms. Ambas animaciones
+  son decorativas (`aria-hidden`) y no cambian el copy ni la identidad del
+  personaje. Con `prefers-reduced-motion` no hay parpadeo ni transiciones; el
+  seguimiento de la pupila sigue activo, pero sin transición.
   El aviso de tratamiento de ideas y dictados ya no aparece en Home; su resumen
   se consulta en `/terminos-y-condiciones`, separado de la política de
   privacidad versión 8. Las mascotas de hero flotan suavemente, los bloques
@@ -576,7 +588,9 @@ en [`error-pages.md`](error-pages.md).
 
 ## Código fuente principal
 
-- Composición Home y copy del hero: `apps/web/src/views/home.tsx`.
+- Composición Home y copy del hero: `apps/web/src/views/home.tsx`; la mascota
+  animada (parpadeo y seguimiento de la pupila) es `HomeMascot` en el mismo
+  fichero.
 - Cabecera, navegación, menú móvil y selector de tema compartidos:
   `apps/web/src/shared/components/site-header.tsx` y sus componentes
   `site-navigation.tsx`, `site-mobile-menu-trigger.tsx` y
