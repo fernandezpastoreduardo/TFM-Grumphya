@@ -53,6 +53,9 @@ Module({
     {
       provide: USER_DELETE_REPOSITORY,
       useValue: {
+        findPasswordHash: async (userId: string) =>
+          registrationRepository.users.find((user) => user.id === userId)
+            ?.passwordHash ?? null,
         deleteUser: async (userId: string) => {
           const userIndex = registrationRepository.users.findIndex(
             (user) => user.id === userId,
