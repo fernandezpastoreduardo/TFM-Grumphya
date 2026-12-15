@@ -126,4 +126,24 @@ describe.skipIf(!DATABASE_URL)("Postgres anonymous usage persistence", () => {
       repository.initialize("f".repeat(64), ipHmac),
     ).rejects.toBeInstanceOf(AnonymousIpLimitError);
   });
+
+  it("reserves a use while expired activity and request rows are still stored", async () => {
+    const ipHmac = "e".repeat(64);
+    const tokenHash = "e".repeat(64);
+    const idempotencyHash = "3".repeat(64);
+    await repository.initialize(tokenHash, ipHmac);
+    await testPool.query(
+      "UPDATE anonymous_ip_activity SET expires_at = now() - interval '1 hour' WHERE ip_hmac = $1",
+      [ipHmac],
+    );
+    await repository.reserve(tokenHash, "ideas", idempotencyHash, REQUEST_HASH);
+    await testPool.query(
+      "UPDATE anonymous_usage_requests SET expires_at = now() - interval '1 hour' WHERE idempotency_hash = $1",
+      [idempotencyHash],
+    );
+
+    await expect(
+      repository.reserve(tokenHash, "ideas", idempotencyHash, REQUEST_HASH),
+    ).resolves.toMatchObject({ state: "reserved" });
+  });
 });

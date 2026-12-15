@@ -327,6 +327,19 @@ export class InMemoryRegistrationRepository implements RegistrationRepository {
     if (session) session.expiresAt = new Date(0);
   }
 
+  async revokeSessionOnRefreshReuse(
+    previousRefreshTokenHash: string,
+  ): Promise<boolean> {
+    const session = this.sessions.find(
+      (item) =>
+        item.previousRefreshHash === previousRefreshTokenHash &&
+        item.expiresAt.getTime() > Date.now(),
+    );
+    if (!session) return false;
+    session.expiresAt = new Date(0);
+    return true;
+  }
+
   async getSessionIdentity(
     refreshTokenHash: string,
   ): Promise<SessionIdentity | null> {

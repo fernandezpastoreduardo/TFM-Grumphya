@@ -42,6 +42,7 @@ const REPLY =
   "He recibido tu mensaje. Mi respuesta definitiva todavía está de vacaciones.";
 const AUTHENTICATED_USER_ID = "123e4567-e89b-42d3-a456-426614174000";
 const PREVIOUS_ACCESS_TOKEN_SECRET = process.env.ACCESS_TOKEN_SECRET;
+const RESPONSE = { cookie: vi.fn(), setHeader: vi.fn() } as unknown as Response;
 
 async function startAuthenticatedRoastHttpApplication(
   usage: AnonymousUsageService,
@@ -90,14 +91,12 @@ function createController(
   roastReply: RoastReplyPort = { reply: vi.fn().mockResolvedValue(REPLY) },
 ) {
   const usage = {
-    initialize: vi
-      .fn()
-      .mockResolvedValue({ token: "a".repeat(43), usage: RESERVED.usage }),
+    readUsage: vi.fn().mockResolvedValue(RESERVED.usage),
     reserve: vi.fn().mockResolvedValue(RESERVED),
     commit: vi.fn().mockResolvedValue(RESERVED.usage),
     release: vi.fn().mockResolvedValue(undefined),
   } as unknown as AnonymousUsageService & {
-    initialize: ReturnType<typeof vi.fn>;
+    readUsage: ReturnType<typeof vi.fn>;
     reserve: ReturnType<typeof vi.fn>;
     commit: ReturnType<typeof vi.fn>;
     release: ReturnType<typeof vi.fn>;
@@ -111,7 +110,7 @@ function createController(
 describe("AnonymousUsageController roast endpoint", () => {
   it("rejects a roast before reserving usage while email verification is pending", async () => {
     const usage = {
-      initialize: vi.fn(),
+      readUsage: vi.fn(),
       reserve: vi.fn(),
       commit: vi.fn(),
       release: vi.fn(),
@@ -150,23 +149,74 @@ describe("AnonymousUsageController roast endpoint", () => {
     }
   });
 
-  it("initializes a persistent browser profile from its cookie and records the request IP", async () => {
+  it("reads the quota of a visitor with a cookie without creating or refreshing a profile", async () => {
     const { controller, usage } = createController();
     const request = {
       headers: { cookie: `other=value; grumphya_anon=${"a".repeat(43)}` },
-      ip: "192.0.2.25",
-      socket: { remoteAddress: "192.0.2.26" },
     } as never;
-    const response = { cookie: vi.fn() } as unknown as Response;
 
-    await expect(controller.initialize(request, {}, response)).resolves.toEqual(
+    await expect(controller.readUsage(request)).resolves.toEqual(
       RESERVED.usage,
     );
 
-    expect(usage.initialize).toHaveBeenCalledWith("a".repeat(43), "192.0.2.25");
+    expect(usage.readUsage).toHaveBeenCalledWith("a".repeat(43));
+    expect(usage.reserve).not.toHaveBeenCalled();
+  });
+
+  it("answers a cookie-less quota read from the read path only, so no profile is created", async () => {
+    const { controller, usage } = createController();
+    const request = { headers: {}, ip: "192.0.2.25" } as never;
+
+    await expect(controller.readUsage(request)).resolves.toEqual(
+      RESERVED.usage,
+    );
+    await expect(controller.readUsageFromPost(request, {})).resolves.toEqual(
+      RESERVED.usage,
+    );
+
+    expect(usage.readUsage).toHaveBeenNthCalledWith(1, undefined);
+    expect(usage.readUsage).toHaveBeenNthCalledWith(2, undefined);
+    expect(usage.reserve).not.toHaveBeenCalled();
+  });
+
+  it("rejects unexpected data on the quota read before touching usage", async () => {
+    const { controller, usage } = createController();
+    const request = { headers: {}, ip: "192.0.2.25" } as never;
+
+    await expect(
+      controller.readUsageFromPost(request, { used: 3 }),
+    ).rejects.toBeInstanceOf(BadRequestException);
+
+    expect(usage.readUsage).not.toHaveBeenCalled();
+  });
+
+  it("sets the profile cookie only when a roast lazily issues a profile", async () => {
+    const { controller, usage } = createController();
+    const issuedToken = "b".repeat(43);
+    usage.reserve.mockImplementationOnce(
+      async (visitor: { issuedToken?: string }) => {
+        visitor.issuedToken = issuedToken;
+        return RESERVED;
+      },
+    );
+    const request = { headers: {}, ip: "192.0.2.25" } as never;
+    const response = {
+      cookie: vi.fn(),
+      setHeader: vi.fn(),
+    } as unknown as Response;
+
+    await expect(
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        response,
+      ),
+    ).resolves.toEqual({ reply: REPLY });
+
     expect(response.cookie).toHaveBeenCalledWith(
       "grumphya_anon",
-      "a".repeat(43),
+      issuedToken,
       expect.objectContaining({
         httpOnly: true,
         sameSite: "strict",
@@ -175,37 +225,37 @@ describe("AnonymousUsageController roast endpoint", () => {
     );
   });
 
-  it("rejects unexpected profile initialization data before accessing usage", async () => {
-    const { controller, usage } = createController();
-    const request = { headers: {}, ip: "192.0.2.25" } as never;
-    const response = { cookie: vi.fn() } as unknown as Response;
-
-    await expect(
-      controller.initialize(request, { used: 3 }, response),
-    ).rejects.toBeInstanceOf(BadRequestException);
-
-    expect(usage.initialize).not.toHaveBeenCalled();
-    expect(response.cookie).not.toHaveBeenCalled();
-  });
-
-  it("sets Retry-After when profile initialization is rate limited", async () => {
+  it("sets Retry-After when a lazily issued profile is rate limited, without a cookie", async () => {
     const { controller, usage } = createController();
     const retryAfterSeconds = 90;
     const rateLimitError = new AnonymousProfileRateLimitException(
       retryAfterSeconds,
     );
-    usage.initialize.mockRejectedValue(rateLimitError);
-    const request = { headers: {}, socket: {} } as never;
+    usage.reserve.mockRejectedValueOnce(rateLimitError);
+    const request = { headers: {}, ip: "192.0.2.25" } as never;
     const response = {
       cookie: vi.fn(),
       setHeader: vi.fn(),
     } as unknown as Response;
 
-    await expect(controller.initialize(request, {}, response)).rejects.toBe(
-      rateLimitError,
-    );
+    await expect(
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        response,
+      ),
+    ).rejects.toBe(rateLimitError);
 
-    expect(usage.initialize).toHaveBeenCalledWith(undefined, "unknown");
+    expect(usage.reserve).toHaveBeenCalledWith(
+      expect.objectContaining({
+        cookieToken: undefined,
+        clientIp: "192.0.2.25",
+      }),
+      "roasts",
+      expect.stringMatching(/^[a-f0-9]{64}$/u),
+      expect.stringMatching(/^[a-f0-9]{64}$/u),
+    );
     expect(response.setHeader).toHaveBeenCalledWith(
       "Retry-After",
       String(retryAfterSeconds),
@@ -213,10 +263,10 @@ describe("AnonymousUsageController roast endpoint", () => {
     expect(response.cookie).not.toHaveBeenCalled();
   });
 
-  it("does not add Retry-After to unrelated profile initialization errors", async () => {
+  it("does not add Retry-After to unrelated reservation errors", async () => {
     const { controller, usage } = createController();
     const unexpectedError = new Error("profile store unavailable");
-    usage.initialize.mockRejectedValue(unexpectedError);
+    usage.reserve.mockRejectedValueOnce(unexpectedError);
     const request = {
       headers: {},
       socket: { remoteAddress: "192.0.2.26" },
@@ -226,12 +276,17 @@ describe("AnonymousUsageController roast endpoint", () => {
       setHeader: vi.fn(),
     } as unknown as Response;
 
-    await expect(controller.initialize(request, {}, response)).rejects.toBe(
-      unexpectedError,
-    );
+    await expect(
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        response,
+      ),
+    ).rejects.toBe(unexpectedError);
 
-    expect(usage.initialize).toHaveBeenCalledWith(undefined, "192.0.2.26");
     expect(response.setHeader).not.toHaveBeenCalled();
+    expect(response.cookie).not.toHaveBeenCalled();
   });
 
   it("validates the bounded text and reserves and commits a server-side use", async () => {
@@ -241,16 +296,21 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
     expect(usage.reserve).toHaveBeenCalledWith(
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       expect.stringMatching(/^[a-f0-9]{64}$/u),
       expect.stringMatching(/^[a-f0-9]{64}$/u),
     );
     expect(usage.commit).toHaveBeenCalledWith(
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       expect.stringMatching(/^[a-f0-9]{64}$/u),
       expect.stringMatching(/^[a-f0-9]{64}$/u),
@@ -270,7 +330,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
     expect(usage.commit).not.toHaveBeenCalled();
   });
@@ -287,26 +352,32 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
     await expect(
       controller.roast(
         request,
         { message: ROAST_MESSAGE },
         UPPERCASE_IDEMPOTENCY_KEY,
+        RESPONSE,
       ),
     ).resolves.toEqual({ reply: REPLY });
 
     expect(usage.reserve).toHaveBeenNthCalledWith(
       1,
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       IDEMPOTENCY_HASH,
       expect.stringMatching(/^[a-f0-9]{64}$/u),
     );
     expect(usage.reserve).toHaveBeenNthCalledWith(
       2,
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       IDEMPOTENCY_HASH,
       expect.stringMatching(/^[a-f0-9]{64}$/u),
@@ -325,10 +396,16 @@ describe("AnonymousUsageController roast endpoint", () => {
         request,
         { message: ROAST_MESSAGE, count: 3 },
         IDEMPOTENCY_KEY,
+        RESPONSE,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      controller.roast(request, { message: "x".repeat(401) }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: "x".repeat(401) },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     expect(usage.reserve).not.toHaveBeenCalled();
   });
@@ -338,22 +415,37 @@ describe("AnonymousUsageController roast endpoint", () => {
     const request = { headers: {} } as never;
 
     await expect(
-      controller.roast(request, null, IDEMPOTENCY_KEY),
+      controller.roast(request, null, IDEMPOTENCY_KEY, RESPONSE),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      controller.roast(request, [], IDEMPOTENCY_KEY),
+      controller.roast(request, [], IDEMPOTENCY_KEY, RESPONSE),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      controller.roast(request, { message: "   " }, IDEMPOTENCY_KEY),
+      controller.roast(request, { message: "   " }, IDEMPOTENCY_KEY, RESPONSE),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      controller.roast(request, { message: "Hola\u0000" }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: "Hola\u0000" },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, undefined),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        undefined,
+        RESPONSE,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, "not-a-uuid"),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        "not-a-uuid",
+        RESPONSE,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
 
     expect(usage.reserve).not.toHaveBeenCalled();
@@ -366,7 +458,7 @@ describe("AnonymousUsageController roast endpoint", () => {
     const message = "  Primera línea\nSegunda línea\t  ";
 
     await expect(
-      controller.roast(request, { message }, IDEMPOTENCY_KEY),
+      controller.roast(request, { message }, IDEMPOTENCY_KEY, RESPONSE),
     ).resolves.toEqual({ reply: REPLY });
 
     expect(roastReply.reply).toHaveBeenCalledWith(
@@ -378,7 +470,7 @@ describe("AnonymousUsageController roast endpoint", () => {
 
   it("returns a generic unavailable response when the roast provider is missing", async () => {
     const usage = {
-      initialize: vi.fn(),
+      readUsage: vi.fn(),
       reserve: vi.fn(),
       commit: vi.fn(),
       release: vi.fn(),
@@ -391,7 +483,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     const request = { headers: {} } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toMatchObject({
       status: 503,
       response: {
@@ -410,7 +507,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toMatchObject({
       status: 503,
       response: {
@@ -441,7 +543,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toMatchObject({
       status: 503,
       response: { code: "ROAST_REPLY_UNAVAILABLE" },
@@ -477,7 +584,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toBe(persistenceError);
 
     expect(planUsage.release).toHaveBeenCalledWith(
@@ -495,10 +607,15 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toThrow("database unavailable");
     expect(usage.release).toHaveBeenCalledWith(
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       expect.stringMatching(/^[a-f0-9]{64}$/u),
     );
@@ -516,7 +633,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toMatchObject({
       status: 503,
       response: {
@@ -545,7 +667,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
 
     expect(planUsage.reserveIfPlanActive).toHaveBeenCalledWith(
@@ -583,11 +710,16 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
 
     expect(usage.reserve).toHaveBeenCalledWith(
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       expect.stringMatching(/^[a-f0-9]{64}$/u),
       expect.stringMatching(/^[a-f0-9]{64}$/u),
@@ -616,6 +748,7 @@ describe("AnonymousUsageController roast endpoint", () => {
       request,
       { message: ROAST_MESSAGE },
       IDEMPOTENCY_KEY,
+      RESPONSE,
     );
 
     expect(planUsage.recordHistoricalRoastMessage).not.toHaveBeenCalled();
@@ -641,7 +774,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
 
     expect(usage.commit).not.toHaveBeenCalled();
@@ -674,15 +812,25 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).rejects.toThrow("ranking store unavailable");
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
 
     expect(usage.commit).toHaveBeenCalledOnce();
     expect(usage.release).toHaveBeenCalledWith(
-      "a".repeat(43),
+      expect.objectContaining({ cookieToken: "a".repeat(43) }),
       "roasts",
       IDEMPOTENCY_HASH,
     );
@@ -709,7 +857,12 @@ describe("AnonymousUsageController roast endpoint", () => {
     } as never;
 
     await expect(
-      controller.roast(request, { message: ROAST_MESSAGE }, IDEMPOTENCY_KEY),
+      controller.roast(
+        request,
+        { message: ROAST_MESSAGE },
+        IDEMPOTENCY_KEY,
+        RESPONSE,
+      ),
     ).resolves.toEqual({ reply: REPLY });
     expect(planUsage.commit).not.toHaveBeenCalled();
     expect(usage.reserve).not.toHaveBeenCalled();
@@ -719,7 +872,7 @@ describe("AnonymousUsageController roast endpoint", () => {
     process.env.ACCESS_TOKEN_SECRET =
       "authenticated-roast-http-secret-min-32-bytes";
     const usage = {
-      initialize: vi.fn(),
+      readUsage: vi.fn(),
       reserve: vi.fn(),
       commit: vi.fn(),
       release: vi.fn(),

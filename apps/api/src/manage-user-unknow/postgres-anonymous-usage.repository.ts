@@ -14,6 +14,7 @@ const USAGE_LIMIT = 3;
 const IDEMPOTENCY_TTL_HOURS = 24;
 const PROFILE_ISSUE_LIMIT = 20;
 const PROFILE_ISSUE_WINDOW_HOURS = 24;
+const LAST_SEEN_TOUCH_INTERVAL_HOURS = 3;
 
 type CounterRow = {
   scope: AnonymousUsageScope;
@@ -43,27 +44,23 @@ export class PostgresAnonymousUsageRepository implements AnonymousUsageRepositor
     ) => Promise<void> = runMigrations,
   ) {}
 
+  /**
+   * Creates a visitor profile and enforces the per-network issuance limit.
+   * Expired activity rows are not deleted here: the data retention service
+   * removes them, and the upsert below already treats them as a new window.
+   */
   async initialize(tokenHash: string, ipHmac: string): Promise<boolean> {
     await this.ensureSchema();
     return withTransaction(this.pool, async (client) => {
-      await client.query(
-        "DELETE FROM anonymous_usage_requests WHERE expires_at <= now()",
-      );
       const existing = await client.query<{ id: string }>(
         "SELECT id FROM anonymous_visitors WHERE token_hash = $1 FOR UPDATE",
         [tokenHash],
       );
       if (existing.rowCount) {
-        await client.query(
-          "UPDATE anonymous_visitors SET last_seen_at = now() WHERE id = $1",
-          [existing.rows[0]!.id],
-        );
+        await this.touchVisitor(client, existing.rows[0]!.id);
         return false;
       }
 
-      await client.query(
-        "DELETE FROM anonymous_ip_activity WHERE expires_at <= now()",
-      );
       const activity = await client.query<{
         profiles_created: number;
         retry_after_seconds: number | string;
@@ -101,10 +98,11 @@ export class PostgresAnonymousUsageRepository implements AnonymousUsageRepositor
     });
   }
 
+  /** Read-only lookup: does not touch `last_seen_at`. */
   async getUsage(tokenHash: string): Promise<AnonymousUsageState | null> {
     await this.ensureSchema();
     const visitor = await this.pool.query<{ id: string }>(
-      "UPDATE anonymous_visitors SET last_seen_at = now() WHERE token_hash = $1 RETURNING id",
+      "SELECT id FROM anonymous_visitors WHERE token_hash = $1",
       [tokenHash],
     );
     if (!visitor.rowCount) return null;
@@ -119,9 +117,6 @@ export class PostgresAnonymousUsageRepository implements AnonymousUsageRepositor
   ): Promise<ReservationResult> {
     await this.ensureSchema();
     return withTransaction(this.pool, async (client) => {
-      await client.query(
-        "DELETE FROM anonymous_usage_requests WHERE expires_at <= now()",
-      );
       const visitorId = await this.requireVisitor(client, tokenHash);
       await client.query(
         `INSERT INTO anonymous_usage_counters (visitor_id, scope)
@@ -249,12 +244,25 @@ export class PostgresAnonymousUsageRepository implements AnonymousUsageRepositor
     tokenHash: string,
   ): Promise<string> {
     const result = await client.query<{ id: string }>(
-      "UPDATE anonymous_visitors SET last_seen_at=now()\n       WHERE token_hash = $1 RETURNING id",
+      "SELECT id FROM anonymous_visitors WHERE token_hash = $1",
       [tokenHash],
     );
     const id = result.rows[0]?.id;
     if (!id) throw new Error("ANONYMOUS_VISITOR_NOT_FOUND");
+    await this.touchVisitor(client, id);
     return id;
+  }
+
+  /** Writes `last_seen_at` only when the stored value is older than the threshold. */
+  private async touchVisitor(
+    client: PoolClient,
+    visitorId: string,
+  ): Promise<void> {
+    await client.query(
+      `UPDATE anonymous_visitors SET last_seen_at = now()
+       WHERE id = $1 AND last_seen_at < now() - make_interval(hours => $2)`,
+      [visitorId, LAST_SEEN_TOUCH_INTERVAL_HOURS],
+    );
   }
 
   private async readUsage(visitorId: string): Promise<AnonymousUsageState> {

@@ -3,6 +3,7 @@ import {
   ConflictException,
   UnauthorizedException,
 } from "@nestjs/common";
+import type { AnonymousVisitor } from "../manage-user-unknow/anonymous-usage.models";
 import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
 import type { SearchSimilarIdea } from "../search-similar-idea/search-similar-idea";
@@ -12,7 +13,10 @@ import { IdeaSubmissionService } from "./idea-submission.service";
 import type { PlanUsageService } from "../register-with-plan/plan-usage.service";
 import type { AnonymousUsageService } from "../manage-user-unknow/anonymous-usage.service";
 
-const VISITOR_TOKEN = "visitor-token";
+const VISITOR_TOKEN: AnonymousVisitor = {
+  cookieToken: "visitor-token",
+  clientIp: "192.0.2.10",
+};
 const IDEA_TEXT = "Una app para coordinar voluntarios en el barrio";
 const GRASSHOPPER_PARAPHRASE =
   "hacer un tinder pero en lugar de para personas para saltamontes";
@@ -511,7 +515,7 @@ describe("IdeaSubmissionService", () => {
     });
 
     await expect(
-      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN),
     ).resolves.toEqual({
       status: "similar_idea_match",
       headline: GENERATED_MATCH_HEADLINE,
@@ -543,7 +547,7 @@ describe("IdeaSubmissionService", () => {
     });
 
     await expect(
-      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN),
     ).resolves.toEqual({
       status: "similar_idea_match",
       headline: GENERATED_MATCH_HEADLINE,
@@ -698,6 +702,7 @@ describe("IdeaSubmissionService", () => {
       service.submit(
         { ideaText: GRASSHOPPER_PARAPHRASE, tone: "hard" },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).resolves.toEqual({
       status: "similar_idea_match",
@@ -725,7 +730,7 @@ describe("IdeaSubmissionService", () => {
     const { service, repository, evaluation } = createDependencies();
 
     await expect(
-      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN),
     ).resolves.toMatchObject({
       status: "evaluated",
       result: EVALUATION_RESULT,
@@ -752,7 +757,7 @@ describe("IdeaSubmissionService", () => {
       approvedResult,
     );
 
-    await service.submit(VALID_REQUEST, IDEMPOTENCY_KEY);
+    await service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN);
 
     expect(repository.addToWorstIdeas).not.toHaveBeenCalled();
   });
@@ -800,7 +805,7 @@ describe("IdeaSubmissionService", () => {
       PROMISING_EVALUATION_RESULT,
     );
 
-    await service.submit(VALID_REQUEST, IDEMPOTENCY_KEY);
+    await service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN);
 
     expect(goodIdeas.saveGoodIdea).not.toHaveBeenCalled();
   });
@@ -860,7 +865,7 @@ describe("IdeaSubmissionService", () => {
     );
 
     await expect(
-      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN),
     ).rejects.toMatchObject({
       response: {
         code: "INVALID_REJECTION_TITLE",
@@ -884,7 +889,11 @@ describe("IdeaSubmissionService", () => {
     );
 
     await expect(
-      similarityFailure.service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      similarityFailure.service.submit(
+        VALID_REQUEST,
+        IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
+      ),
     ).rejects.toMatchObject({
       response: {
         code: "SIMILARITY_UNAVAILABLE",
@@ -898,7 +907,11 @@ describe("IdeaSubmissionService", () => {
       new Error(privateText),
     );
     await expect(
-      persistenceFailure.service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      persistenceFailure.service.submit(
+        VALID_REQUEST,
+        IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
+      ),
     ).rejects.toMatchObject({
       response: {
         code: "INVALID_REJECTION_TITLE",
@@ -966,6 +979,7 @@ describe("IdeaSubmissionService", () => {
       service.submit(
         { ...VALID_REQUEST, continueAnyway: true },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).resolves.toEqual({ status: "evaluated", result: EVALUATION_RESULT });
 
@@ -988,7 +1002,7 @@ describe("IdeaSubmissionService", () => {
     vi.mocked(repository.hasDifferentIdempotentRequest).mockResolvedValue(true);
 
     await expect(
-      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY),
+      service.submit(VALID_REQUEST, IDEMPOTENCY_KEY, VISITOR_TOKEN),
     ).rejects.toMatchObject({
       status: 409,
     });
@@ -1004,6 +1018,7 @@ describe("IdeaSubmissionService", () => {
       service.submit(
         { ...VALID_REQUEST, continueAnyway: true },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(evaluation.evaluate).not.toHaveBeenCalled();
@@ -1023,6 +1038,7 @@ describe("IdeaSubmissionService", () => {
       service.submit(
         { ...VALID_REQUEST, continueAnyway: true },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).rejects.toBeInstanceOf(ConflictException);
     expect(evaluation.evaluate).not.toHaveBeenCalled();
@@ -1045,6 +1061,7 @@ describe("IdeaSubmissionService", () => {
       service.submit(
         { ...VALID_REQUEST, continueAnyway: true },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).rejects.toBe(evaluationFailure);
     expect(repository.releaseIdempotentContinuation).toHaveBeenCalledWith(
@@ -1056,6 +1073,7 @@ describe("IdeaSubmissionService", () => {
       service.submit(
         { ...VALID_REQUEST, continueAnyway: true },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).resolves.toEqual({ status: "evaluated", result: EVALUATION_RESULT });
     expect(evaluation.evaluate).toHaveBeenCalledTimes(2);
@@ -1065,12 +1083,17 @@ describe("IdeaSubmissionService", () => {
     const { service, search, evaluation } = createDependencies();
 
     await expect(
-      service.submit({ ...VALID_REQUEST, unexpected: true }, IDEMPOTENCY_KEY),
+      service.submit(
+        { ...VALID_REQUEST, unexpected: true },
+        IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
+      ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(
       service.submit(
         { ...VALID_REQUEST, userId: "00000000-0000-4000-8000-000000000001" },
         IDEMPOTENCY_KEY,
+        VISITOR_TOKEN,
       ),
     ).rejects.toBeInstanceOf(BadRequestException);
     await expect(

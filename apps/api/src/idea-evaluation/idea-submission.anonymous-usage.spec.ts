@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import type { AnonymousVisitor } from "../manage-user-unknow/anonymous-usage.models";
 import { describe, expect, it, vi } from "vitest";
 import type { AnonymousUsageService } from "../manage-user-unknow/anonymous-usage.service";
 import type { SearchSimilarIdea } from "../search-similar-idea/search-similar-idea";
@@ -11,7 +12,10 @@ const IDEA = {
   tone: "soft" as const,
 };
 const IDEMPOTENCY_KEY = "d54e74e8-4d23-46d4-9944-0b39bcda0914";
-const VISITOR_TOKEN = "opaque-cookie-token";
+const VISITOR_TOKEN: AnonymousVisitor = {
+  cookieToken: "opaque-cookie-token",
+  clientIp: "192.0.2.10",
+};
 const REQUEST_HASH_PATTERN = /^[a-f0-9]{64}$/u;
 const EVALUATION_RESULT = {
   status: "SIN_BLOQUEO_EVIDENTE" as const,

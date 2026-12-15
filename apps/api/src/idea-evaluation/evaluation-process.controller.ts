@@ -5,11 +5,15 @@ import {
   Inject,
   Post,
   Req,
+  Res,
   UseGuards,
 } from "@nestjs/common";
-import type { Request } from "express";
+import type { Request, Response } from "express";
 import { IdeaSubmissionService } from "./idea-submission.service";
-import { readCookie } from "../infrastructure/http/read-cookie";
+import {
+  readAnonymousVisitor,
+  runWithAnonymousVisitor,
+} from "../manage-user-unknow/anonymous-visitor";
 import { OptionalAccessTokenGuard } from "../infrastructure/auth/optional-access-token.guard";
 import { PendingEmailVerificationGuard } from "../infrastructure/auth/pending-email-verification";
 
@@ -30,12 +34,16 @@ export class EvaluationProcessController {
     @Body() input: unknown,
     @Headers("idempotency-key") idempotencyKey: unknown,
     @Req() request: OptionalAuthenticatedRequest,
+    @Res({ passthrough: true }) response: Response,
   ) {
-    return this.ideaSubmission.submit(
-      input,
-      idempotencyKey,
-      readCookie(request, "grumphya_anon"),
-      request.user?.userId,
+    const visitor = readAnonymousVisitor(request);
+    return runWithAnonymousVisitor(visitor, response, () =>
+      this.ideaSubmission.submit(
+        input,
+        idempotencyKey,
+        visitor,
+        request.user?.userId,
+      ),
     );
   }
 }

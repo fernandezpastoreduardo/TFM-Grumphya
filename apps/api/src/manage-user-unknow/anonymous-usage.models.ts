@@ -11,6 +11,18 @@ export type AnonymousUsageState = {
   roasts: AnonymousQuota;
 };
 
+/**
+ * Request-scoped visitor: the cookie presented by the browser and the client
+ * address used only for the temporary profile-issuance limit. When a profile
+ * is created lazily, `issuedToken` holds the new token the caller must set as
+ * a cookie.
+ */
+export type AnonymousVisitor = {
+  cookieToken: unknown;
+  clientIp: string;
+  issuedToken?: string;
+};
+
 export type ReservationResult =
   | { state: "reserved"; usage: AnonymousUsageState }
   | { state: "cached"; response: unknown; usage: AnonymousUsageState };

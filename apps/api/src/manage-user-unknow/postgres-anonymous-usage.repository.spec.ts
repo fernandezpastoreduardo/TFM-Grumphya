@@ -11,6 +11,7 @@ const IP_HMAC = "visitor-ip-hmac";
 const VISITOR_ID = "visitor-id";
 const IDEMPOTENCY_HASH = "idempotency-hash";
 const REQUEST_HASH = "request-hash";
+const LAST_SEEN_TOUCH_HOURS = 3;
 
 type QueryResult = {
   rows: Record<string, unknown>[];
@@ -80,7 +81,6 @@ describe("PostgresAnonymousUsageRepository", () => {
   it("updates last-seen for an existing visitor without charging the IP limit", async () => {
     const { repository, clientQuery, release } = createRepository([
       { rows: [], rowCount: 0 },
-      { rows: [], rowCount: 0 },
       { rows: [{ id: VISITOR_ID }], rowCount: 1 },
       { rows: [], rowCount: 1 },
       { rows: [], rowCount: 0 },
@@ -94,7 +94,7 @@ describe("PostgresAnonymousUsageRepository", () => {
       expect.stringContaining(
         "UPDATE anonymous_visitors SET last_seen_at = now()",
       ),
-      [VISITOR_ID],
+      [VISITOR_ID, LAST_SEEN_TOUCH_HOURS],
     );
     expect(
       clientQuery.mock.calls.some(([sql]) =>
@@ -107,8 +107,6 @@ describe("PostgresAnonymousUsageRepository", () => {
 
   it("rolls back visitor creation when the IP profile limit is exceeded", async () => {
     const { repository, clientQuery, release } = createRepository([
-      { rows: [], rowCount: 0 },
-      { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       {
@@ -157,8 +155,8 @@ describe("PostgresAnonymousUsageRepository", () => {
   it("reserves a new request and reports its outstanding use", async () => {
     const { repository, clientQuery, release } = createRepository([
       { rows: [], rowCount: 0 },
-      { rows: [], rowCount: 0 },
       { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+      { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       { rows: [], rowCount: 1 },
@@ -195,8 +193,8 @@ describe("PostgresAnonymousUsageRepository", () => {
     const cachedResponse = { status: "evaluated" };
     const { repository, clientQuery, release } = createRepository([
       { rows: [], rowCount: 0 },
-      { rows: [], rowCount: 0 },
       { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+      { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       {
         rows: [
@@ -252,8 +250,8 @@ describe("PostgresAnonymousUsageRepository", () => {
     async (_label, requestHash, state, message) => {
       const { repository, clientQuery, release } = createRepository([
         { rows: [], rowCount: 0 },
-        { rows: [], rowCount: 0 },
         { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+        { rows: [], rowCount: 0 },
         { rows: [], rowCount: 0 },
         {
           rows: [{ request_hash: requestHash, state, response_json: null }],
@@ -273,8 +271,8 @@ describe("PostgresAnonymousUsageRepository", () => {
   it("rejects reservations after the lifetime quota is consumed", async () => {
     const { repository, clientQuery, release } = createRepository([
       { rows: [], rowCount: 0 },
-      { rows: [], rowCount: 0 },
       { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+      { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       { rows: [], rowCount: 0 },
       { rows: [], rowCount: 1 },
@@ -297,6 +295,7 @@ describe("PostgresAnonymousUsageRepository", () => {
     const { repository, clientQuery, release } = createRepository([
       { rows: [], rowCount: 0 },
       { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+      { rows: [], rowCount: 0 },
       { rows: [{ idempotency_hash: IDEMPOTENCY_HASH }], rowCount: 1 },
       { rows: [{ visitor_id: VISITOR_ID }], rowCount: 1 },
       {
@@ -345,6 +344,7 @@ describe("PostgresAnonymousUsageRepository", () => {
       const results = [
         { rows: [], rowCount: 0 },
         { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+        { rows: [], rowCount: 0 },
         { rows: [], rowCount: reservationRowCount },
         { rows: [], rowCount: counterRowCount },
         { rows: [], rowCount: 0 },
@@ -365,6 +365,7 @@ describe("PostgresAnonymousUsageRepository", () => {
     const { repository, clientQuery, release } = createRepository([
       { rows: [], rowCount: 0 },
       { rows: [{ id: VISITOR_ID }], rowCount: 1 },
+      { rows: [], rowCount: 0 },
       { rows: [{ visitor_id: VISITOR_ID }], rowCount: 1 },
       { rows: [], rowCount: 1 },
     ]);

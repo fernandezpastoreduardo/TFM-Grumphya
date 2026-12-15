@@ -316,6 +316,31 @@ describe("register with plan", () => {
     });
   });
 
+  it("revokes the whole session when a rotated refresh token is presented again", async () => {
+    const repository = new InMemoryRegistrationRepository();
+    const service = makeService(repository);
+    const intent = await service.createIntent("ILUMINADO");
+    const session = await registerAndConfirm(
+      service,
+      intent.token,
+      validRegistration,
+    );
+    const rotated = await service.refresh(session.refreshToken);
+
+    await expect(service.refresh(session.refreshToken)).rejects.toMatchObject({
+      statusCode: 401,
+      code: "SESSION_REQUIRED",
+    });
+
+    await expect(service.refresh(rotated.refreshToken)).rejects.toMatchObject({
+      statusCode: 401,
+      code: "SESSION_REQUIRED",
+    });
+    await expect(
+      service.accountProfile(rotated.refreshToken),
+    ).rejects.toMatchObject({ statusCode: 401 });
+  });
+
   it("returns approved ideas for the requested session owner in newest-first order", async () => {
     const repository = new InMemoryRegistrationRepository();
     const service = makeService(repository);
@@ -663,3 +688,76 @@ async function verifyAndConfirm(service: RegistrationService) {
   const verification = await service.verify(token);
   return service.confirm(verification.confirmationToken);
 }
+
+describe("registration response timing", () => {
+  const MIN_RESPONSE_MS = 340;
+  const DUPLICATE_EMAIL_CODE = "23505";
+
+  beforeEach(() => {
+    process.env.ACCESS_TOKEN_SECRET = JWT_TEST_SECRET;
+    process.env.WEB_ORIGIN = "http://127.0.0.1:5173";
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    delete process.env.ACCESS_TOKEN_SECRET;
+    delete process.env.WEB_ORIGIN;
+  });
+
+  it("does not wait for the verification email before answering", async () => {
+    const repository = new InMemoryRegistrationRepository();
+    const send = vi.fn(() => new Promise<"sent">(() => undefined));
+    const service = new RegistrationService(repository, { send });
+    const intent = await service.createIntent("FALTON");
+    const startedAt = performance.now();
+
+    const response = await service.register(intent.token, validRegistration);
+
+    expect(response).toEqual({
+      status: "verification_pending",
+      pendingRegistrationId: repository.registrations[0]?.id,
+    });
+    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(
+      MIN_RESPONSE_MS,
+    );
+    expect(send).toHaveBeenCalledTimes(1);
+  });
+
+  it("answers a duplicate email with the same generic response, after the same floor, without sending mail", async () => {
+    const repository = new InMemoryRegistrationRepository();
+    vi.spyOn(repository, "consumeIntentAndRegister").mockRejectedValue(
+      Object.assign(new Error("duplicate key"), { code: DUPLICATE_EMAIL_CODE }),
+    );
+    const send = vi.fn().mockResolvedValue("sent");
+    const service = new RegistrationService(repository, { send });
+    const intent = await service.createIntent("FALTON");
+    const startedAt = performance.now();
+
+    await expect(
+      service.register(intent.token, validRegistration),
+    ).resolves.toEqual({ status: "verification_pending" });
+
+    expect(performance.now() - startedAt).toBeGreaterThanOrEqual(
+      MIN_RESPONSE_MS,
+    );
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("releases the resend cooldown when background delivery fails without failing the request", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout", "Date"] });
+    const repository = new InMemoryRegistrationRepository();
+    const release = vi.spyOn(repository, "releaseVerificationResendCooldown");
+    const send = vi.fn().mockRejectedValue(new Error("smtp refused"));
+    const service = new RegistrationService(repository, { send });
+    const intent = await service.createIntent("FALTON");
+
+    const pending = service.register(intent.token, validRegistration);
+    await vi.advanceTimersByTimeAsync(MIN_RESPONSE_MS + 10);
+
+    const response = await pending;
+
+    expect(response.status).toBe("verification_pending");
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(release).toHaveBeenCalledWith(repository.registrations[0]?.id);
+  });
+});

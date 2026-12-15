@@ -1,8 +1,15 @@
 import { UnauthorizedException } from "@nestjs/common";
 import { createHash, createHmac } from "node:crypto";
 import { describe, expect, it, vi } from "vitest";
-import type { AnonymousUsageRepository } from "./anonymous-usage.models";
-import { AnonymousUsageService } from "./anonymous-usage.service";
+import type {
+  AnonymousUsageRepository,
+  AnonymousVisitor,
+} from "./anonymous-usage.models";
+import {
+  AnonymousProfileRateLimitException,
+  AnonymousUsageService,
+  createAnonymousVisitor,
+} from "./anonymous-usage.service";
 import { AnonymousIpLimitError } from "./postgres-anonymous-usage.repository";
 
 const IP_HMAC_SECRET = "test-only-anonymous-ip-key";
@@ -11,6 +18,9 @@ const CLIENT_IP = "192.0.2.15";
 const IDEMPOTENCY_HASH = "b".repeat(64);
 const REQUEST_HASH = "c".repeat(64);
 const RESPONSE_BODY = { status: "RECHAZADA", score: 2.5 };
+const HASH_PATTERN = /^[a-f0-9]{64}$/u;
+const VISITOR_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
+const VISITOR_NOT_FOUND = "ANONYMOUS_VISITOR_NOT_FOUND";
 const UNUSED_STATE = {
   ideas: { limit: 3 as const, used: 0, remaining: 3 },
   roasts: { limit: 3 as const, used: 0, remaining: 3 },
@@ -34,119 +44,108 @@ function createRepository() {
   };
 }
 
-describe("AnonymousUsageService", () => {
-  it("creates an opaque browser identity and stores only token and IP HMACs", async () => {
+function visitorWithCookie(
+  cookieToken: unknown = COOKIE_TOKEN,
+): AnonymousVisitor {
+  return createAnonymousVisitor(cookieToken, CLIENT_IP);
+}
+
+describe("AnonymousUsageService read path", () => {
+  it("returns the full quota for a visitor without cookie and never creates a profile", async () => {
     const repository = createRepository();
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
-    const result = await service.initialize(undefined, CLIENT_IP);
+    await expect(service.readUsage(undefined)).resolves.toEqual(UNUSED_STATE);
 
-    expect(result.token).toMatch(/^[A-Za-z0-9_-]{43}$/u);
-    expect(repository.initialize).toHaveBeenCalledWith(
-      expect.stringMatching(/^[a-f0-9]{64}$/u),
-      createHmac("sha256", IP_HMAC_SECRET).update(CLIENT_IP).digest("hex"),
+    expect(repository.getUsage).not.toHaveBeenCalled();
+    expect(repository.initialize).not.toHaveBeenCalled();
+  });
+
+  it("returns the persisted usage for a known cookie without writing", async () => {
+    const repository = createRepository();
+    const usage = {
+      ...UNUSED_STATE,
+      ideas: { limit: 3, used: 1, remaining: 2 },
+    };
+    repository.getUsage.mockResolvedValue(usage);
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+
+    await expect(service.readUsage(COOKIE_TOKEN)).resolves.toEqual(usage);
+
+    expect(repository.getUsage).toHaveBeenCalledWith(
+      createHash("sha256").update(COOKIE_TOKEN).digest("hex"),
     );
-    expect(result.usage).toEqual(UNUSED_STATE);
+    expect(repository.initialize).not.toHaveBeenCalled();
   });
 
-  it("reuses a valid persistent token without issuing a new visitor", async () => {
-    const repository = createRepository();
-    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
-
-    const result = await service.initialize(COOKIE_TOKEN, CLIENT_IP);
-
-    expect(result.token).toBe(COOKIE_TOKEN);
-    expect(repository.initialize).toHaveBeenCalledWith(
-      expect.stringMatching(/^[a-f0-9]{64}$/u),
-      expect.any(String),
-    );
-  });
-
-  it("returns a temporary rate limit when one IP creates too many profiles", async () => {
-    const repository = createRepository();
-    repository.initialize.mockRejectedValue(new AnonymousIpLimitError(86_400));
-    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
-
-    await expect(
-      service.initialize(undefined, CLIENT_IP),
-    ).rejects.toMatchObject({
-      status: 429,
-      response: { code: "ANONYMOUS_PROFILE_RATE_LIMITED" },
-    });
-  });
-
-  it("requires a persisted anonymous visitor before returning quotas", async () => {
+  it("returns the full quota for an unknown cookie instead of an error", async () => {
     const repository = createRepository();
     repository.getUsage.mockResolvedValue(null);
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
-    await expect(service.getUsage(COOKIE_TOKEN)).rejects.toBeInstanceOf(
-      UnauthorizedException,
+    await expect(service.readUsage(COOKIE_TOKEN)).resolves.toEqual(
+      UNUSED_STATE,
     );
+    expect(repository.initialize).not.toHaveBeenCalled();
   });
 
-  it("rejects malformed visitor tokens without querying the repository", async () => {
+  it("ignores malformed cookies without querying the repository", async () => {
     const repository = createRepository();
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
-    await expect(service.getUsage("invalid-token")).rejects.toMatchObject({
-      status: 401,
-      response: { code: "ANONYMOUS_PROFILE_REQUIRED" },
-    });
+    await expect(service.readUsage("invalid-token")).resolves.toEqual(
+      UNUSED_STATE,
+    );
     expect(repository.getUsage).not.toHaveBeenCalled();
   });
+});
 
-  it("fails initialization when the newly created profile cannot be read", async () => {
+describe("AnonymousUsageService read path limits", () => {
+  it("does not block the home quota read after 21 cookie-less reads from one IP", async () => {
     const repository = createRepository();
-    repository.getUsage.mockResolvedValue(null);
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+
+    for (let index = 0; index < 21; index += 1) {
+      await expect(service.readUsage(undefined)).resolves.toEqual(UNUSED_STATE);
+    }
+
+    expect(repository.initialize).not.toHaveBeenCalled();
+    expect(repository.getUsage).not.toHaveBeenCalled();
+  });
+});
+
+describe("AnonymousUsageService lazy profile issuance", () => {
+  it("issues a profile only on the first reservation, stores HMACs and exposes the new token", async () => {
+    const repository = createRepository();
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = createAnonymousVisitor(undefined, CLIENT_IP);
 
     await expect(
-      service.initialize(undefined, CLIENT_IP),
-    ).rejects.toMatchObject({
-      status: 401,
-      response: { code: "ANONYMOUS_PROFILE_UNAVAILABLE" },
-    });
-  });
-
-  it("maps exhausted lifetime quota to a stable 429 code and scope", async () => {
-    const repository = createRepository();
-    repository.getUsage.mockResolvedValue({
-      ...UNUSED_STATE,
-      ideas: { limit: 3, used: 3, remaining: 0 },
-    });
-    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
-
-    await expect(
-      service.assertAvailable(COOKIE_TOKEN, "ideas"),
-    ).rejects.toMatchObject({
-      status: 429,
-      response: {
-        code: "ANONYMOUS_QUOTA_EXHAUSTED",
-        scope: "ideas",
-        remaining: 0,
-      },
-    });
-  });
-
-  it("allows an available quota without changing the persisted usage", async () => {
-    const repository = createRepository();
-    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
-
-    await expect(service.assertAvailable(COOKIE_TOKEN, "ideas")).resolves.toBe(
-      undefined,
-    );
-    expect(repository.getUsage).toHaveBeenCalledOnce();
-  });
-
-  it("reserves usage with hashed browser identity and idempotency values", async () => {
-    const repository = createRepository();
-    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
-
-    await expect(
-      service.reserve(COOKIE_TOKEN, "roasts", IDEMPOTENCY_HASH, REQUEST_HASH),
+      service.reserve(visitor, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH),
     ).resolves.toEqual({ state: "reserved", usage: UNUSED_STATE });
 
+    expect(visitor.issuedToken).toMatch(VISITOR_TOKEN_PATTERN);
+    expect(repository.initialize).toHaveBeenCalledWith(
+      createHash("sha256").update(visitor.issuedToken!).digest("hex"),
+      createHmac("sha256", IP_HMAC_SECRET).update(CLIENT_IP).digest("hex"),
+    );
+    expect(repository.reserve).toHaveBeenCalledWith(
+      createHash("sha256").update(visitor.issuedToken!).digest("hex"),
+      "ideas",
+      IDEMPOTENCY_HASH,
+      REQUEST_HASH,
+    );
+  });
+
+  it("reuses a persisted cookie without issuing a new profile", async () => {
+    const repository = createRepository();
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = visitorWithCookie();
+
+    await service.reserve(visitor, "roasts", IDEMPOTENCY_HASH, REQUEST_HASH);
+
+    expect(repository.initialize).not.toHaveBeenCalled();
+    expect(visitor.issuedToken).toBeUndefined();
     expect(repository.reserve).toHaveBeenCalledWith(
       createHash("sha256").update(COOKIE_TOKEN).digest("hex"),
       "roasts",
@@ -155,6 +154,60 @@ describe("AnonymousUsageService", () => {
     );
   });
 
+  it("issues a replacement profile when the cookie points to a visitor that no longer exists", async () => {
+    const repository = createRepository();
+    repository.reserve
+      .mockRejectedValueOnce(new Error(VISITOR_NOT_FOUND))
+      .mockResolvedValueOnce({ state: "reserved", usage: UNUSED_STATE });
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = visitorWithCookie();
+
+    await service.reserve(visitor, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH);
+
+    expect(visitor.issuedToken).toMatch(VISITOR_TOKEN_PATTERN);
+    expect(visitor.issuedToken).not.toBe(COOKIE_TOKEN);
+    expect(repository.initialize).toHaveBeenCalledOnce();
+  });
+
+  it("answers a rate-limited profile issuance without reserving or issuing a cookie", async () => {
+    const repository = createRepository();
+    repository.initialize.mockRejectedValue(new AnonymousIpLimitError(86_400));
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = createAnonymousVisitor(undefined, CLIENT_IP);
+
+    await expect(
+      service.reserve(visitor, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH),
+    ).rejects.toBeInstanceOf(AnonymousProfileRateLimitException);
+
+    expect(repository.reserve).not.toHaveBeenCalled();
+    expect(visitor.issuedToken).toBeUndefined();
+  });
+
+  it("fails closed when the IP HMAC secret is missing", async () => {
+    const repository = createRepository();
+    const service = new AnonymousUsageService(repository, " ");
+    const visitor = createAnonymousVisitor(undefined, CLIENT_IP);
+
+    await expect(
+      service.reserve(visitor, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH),
+    ).rejects.toThrow("ANONYMOUS_IP_HMAC_SECRET");
+    expect(repository.initialize).not.toHaveBeenCalled();
+    expect(repository.reserve).not.toHaveBeenCalled();
+  });
+
+  it("rejects malformed cookies by issuing a profile instead of trusting the value", async () => {
+    const repository = createRepository();
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = visitorWithCookie("invalid-token");
+
+    await service.reserve(visitor, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH);
+
+    expect(repository.initialize).toHaveBeenCalledOnce();
+    expect(visitor.issuedToken).toMatch(VISITOR_TOKEN_PATTERN);
+  });
+});
+
+describe("AnonymousUsageService reservations", () => {
   it.each([
     ["invalid idempotency hash", "invalid", REQUEST_HASH],
     ["invalid request hash", IDEMPOTENCY_HASH, "invalid"],
@@ -165,7 +218,12 @@ describe("AnonymousUsageService", () => {
       const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
       await expect(
-        service.reserve(COOKIE_TOKEN, "ideas", idempotencyHash, requestHash),
+        service.reserve(
+          visitorWithCookie(),
+          "ideas",
+          idempotencyHash,
+          requestHash,
+        ),
       ).rejects.toMatchObject({
         status: 409,
         response: { code: "INVALID_IDEMPOTENCY_KEY" },
@@ -174,8 +232,31 @@ describe("AnonymousUsageService", () => {
     },
   );
 
+  it("maps exhausted lifetime quota to a stable 429 code and scope", async () => {
+    const repository = createRepository();
+    repository.reserve.mockRejectedValueOnce(
+      new Error("ANONYMOUS_QUOTA_EXHAUSTED"),
+    );
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+
+    await expect(
+      service.reserve(
+        visitorWithCookie(),
+        "ideas",
+        IDEMPOTENCY_HASH,
+        REQUEST_HASH,
+      ),
+    ).rejects.toMatchObject({
+      status: 429,
+      response: {
+        code: "ANONYMOUS_QUOTA_EXHAUSTED",
+        scope: "ideas",
+        remaining: 0,
+      },
+    });
+  });
+
   it.each([
-    ["ANONYMOUS_QUOTA_EXHAUSTED", 429],
     ["IDEMPOTENCY_CONFLICT", 409],
     ["REQUEST_IN_PROGRESS", 409],
   ])(
@@ -186,7 +267,12 @@ describe("AnonymousUsageService", () => {
       const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
       await expect(
-        service.reserve(COOKIE_TOKEN, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH),
+        service.reserve(
+          visitorWithCookie(),
+          "ideas",
+          IDEMPOTENCY_HASH,
+          REQUEST_HASH,
+        ),
       ).rejects.toMatchObject({ status });
     },
   );
@@ -198,17 +284,22 @@ describe("AnonymousUsageService", () => {
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
     await expect(
-      service.reserve(COOKIE_TOKEN, "ideas", IDEMPOTENCY_HASH, REQUEST_HASH),
+      service.reserve(
+        visitorWithCookie(),
+        "ideas",
+        IDEMPOTENCY_HASH,
+        REQUEST_HASH,
+      ),
     ).rejects.toBe(databaseError);
   });
 
-  it("commits a successful response to the existing reservation", async () => {
+  it("commits a successful response with the cookie token when no profile was issued", async () => {
     const repository = createRepository();
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
     await expect(
       service.commit(
-        COOKIE_TOKEN,
+        visitorWithCookie(),
         "ideas",
         IDEMPOTENCY_HASH,
         REQUEST_HASH,
@@ -217,11 +308,43 @@ describe("AnonymousUsageService", () => {
     ).resolves.toEqual(UNUSED_STATE);
 
     expect(repository.commit).toHaveBeenCalledWith(
-      expect.stringMatching(/^[a-f0-9]{64}$/u),
+      createHash("sha256").update(COOKIE_TOKEN).digest("hex"),
       "ideas",
       IDEMPOTENCY_HASH,
       REQUEST_HASH,
       RESPONSE_BODY,
+    );
+  });
+
+  it("uses the issued token for commit and release after a lazy issuance", async () => {
+    const repository = createRepository();
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = createAnonymousVisitor(undefined, CLIENT_IP);
+    await service.reserve(visitor, "roasts", IDEMPOTENCY_HASH, REQUEST_HASH);
+    const issuedHash = createHash("sha256")
+      .update(visitor.issuedToken!)
+      .digest("hex");
+
+    await service.commit(
+      visitor,
+      "roasts",
+      IDEMPOTENCY_HASH,
+      REQUEST_HASH,
+      RESPONSE_BODY,
+    );
+    await service.release(visitor, "roasts", IDEMPOTENCY_HASH);
+
+    expect(repository.commit).toHaveBeenCalledWith(
+      issuedHash,
+      "roasts",
+      IDEMPOTENCY_HASH,
+      REQUEST_HASH,
+      RESPONSE_BODY,
+    );
+    expect(repository.release).toHaveBeenCalledWith(
+      issuedHash,
+      "roasts",
+      IDEMPOTENCY_HASH,
     );
   });
 
@@ -230,23 +353,30 @@ describe("AnonymousUsageService", () => {
     const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
 
     await expect(
-      service.release(COOKIE_TOKEN, "ideas", IDEMPOTENCY_HASH),
+      service.release(visitorWithCookie(), "ideas", IDEMPOTENCY_HASH),
     ).resolves.toBeUndefined();
 
     expect(repository.release).toHaveBeenCalledWith(
-      expect.stringMatching(/^[a-f0-9]{64}$/u),
+      expect.stringMatching(HASH_PATTERN),
       "ideas",
       IDEMPOTENCY_HASH,
     );
   });
 
-  it("fails closed when the IP HMAC secret is missing", async () => {
+  it("refuses to commit or release without any visitor token", async () => {
     const repository = createRepository();
-    const service = new AnonymousUsageService(repository, " ");
+    const service = new AnonymousUsageService(repository, IP_HMAC_SECRET);
+    const visitor = createAnonymousVisitor(undefined, CLIENT_IP);
 
-    await expect(service.initialize(undefined, CLIENT_IP)).rejects.toThrow(
-      "ANONYMOUS_IP_HMAC_SECRET",
-    );
-    expect(repository.initialize).not.toHaveBeenCalled();
+    await expect(
+      service.commit(
+        visitor,
+        "ideas",
+        IDEMPOTENCY_HASH,
+        REQUEST_HASH,
+        RESPONSE_BODY,
+      ),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
+    expect(repository.commit).not.toHaveBeenCalled();
   });
 });

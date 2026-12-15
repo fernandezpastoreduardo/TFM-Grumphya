@@ -36,7 +36,12 @@ const SESSION_TTL_MS = 24 * 60 * 60 * 1000;
 const REMEMBERED_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const VERIFIED_SESSION_TTL_MS = 15 * 60 * 1000;
 const VERIFICATION_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
-const RESEND_RESPONSE_FLOOR_MS = 350;
+const RESPONSE_FLOOR_MS = 350;
+const RESEND_RESPONSE_FLOOR_MS = RESPONSE_FLOOR_MS;
+const REGISTRATION_RESPONSE_FLOOR_MS = RESPONSE_FLOOR_MS;
+const REFRESH_TOKEN_REUSED_CODE = "REFRESH_TOKEN_REUSED";
+const VERIFICATION_COOLDOWN_RELEASE_FAILED_CODE =
+  "VERIFICATION_COOLDOWN_RELEASE_FAILED";
 const GENERIC_LOGIN_ERROR = {
   status: 401,
   code: "LOGIN_UNAVAILABLE",
@@ -135,6 +140,23 @@ export class RegistrationService {
     token: string | undefined,
     value: unknown,
   ): Promise<RegistrationCreatedResult> {
+    const requestStartedAt = Date.now();
+    try {
+      return await this.createRegistration(token, value);
+    } finally {
+      // Same response floor as resend: a duplicate email and a new email must
+      // take a similar time, so the timing does not reveal existing accounts.
+      await waitForMinimumDuration(
+        requestStartedAt,
+        REGISTRATION_RESPONSE_FLOOR_MS,
+      );
+    }
+  }
+
+  private async createRegistration(
+    token: string | undefined,
+    value: unknown,
+  ): Promise<RegistrationCreatedResult> {
     const intentPlan = await this.currentIntent(token);
     if (!token || !intentPlan)
       throw new RegistrationError(
@@ -148,7 +170,7 @@ export class RegistrationService {
     const verificationExpiresAt = new Date(
       Date.now() + VERIFICATION_TOKEN_TTL_MS,
     );
-    let pendingRegistration: PendingRegistration | undefined;
+    let pendingRegistration: PendingRegistration;
     try {
       pendingRegistration = await this.repository.consumeIntentAndRegister(
         hashToken(token),
@@ -157,35 +179,51 @@ export class RegistrationService {
         hashToken(verificationToken),
         verificationExpiresAt,
       );
-      await this.deliverVerification(
-        pendingRegistration.email,
-        verificationToken,
-      );
-      return {
-        status: "verification_pending",
-        pendingRegistrationId: pendingRegistration.id,
-      };
     } catch (error) {
       if (error instanceof RegistrationError) throw error;
       if (isUniqueViolation(error)) return { status: "verification_pending" };
-      if (error instanceof VerificationDeliveryError) {
-        if (pendingRegistration)
-          await this.repository.releaseVerificationResendCooldown(
-            pendingRegistration.id,
-          );
-        this.logger.error("Registration verification delivery failed", {
-          errorCode: "MAIL_DELIVERY_FAILED",
-        });
-        return {
-          status: "verification_pending",
-          pendingRegistrationId: pendingRegistration?.id,
-        };
-      }
       throw new RegistrationError(
         503,
         "REGISTRATION_UNAVAILABLE",
         "No se ha podido completar el alta ahora.",
       );
+    }
+    this.scheduleVerificationDelivery(pendingRegistration, verificationToken);
+    return {
+      status: "verification_pending",
+      pendingRegistrationId: pendingRegistration.id,
+    };
+  }
+
+  /**
+   * Delivery runs outside the request so its duration never reaches the
+   * client. Failures are logged without addresses or tokens, and the resend
+   * cooldown is released so the person can ask again.
+   */
+  private scheduleVerificationDelivery(
+    pending: PendingRegistration,
+    verificationToken: string,
+  ): void {
+    void this.deliverVerificationInBackground(pending, verificationToken);
+  }
+
+  private async deliverVerificationInBackground(
+    pending: PendingRegistration,
+    verificationToken: string,
+  ): Promise<void> {
+    try {
+      await this.deliverVerification(pending.email, verificationToken);
+    } catch {
+      await this.repository
+        .releaseVerificationResendCooldown(pending.id)
+        .catch(() => {
+          this.logger.error("Verification cooldown release failed", {
+            errorCode: VERIFICATION_COOLDOWN_RELEASE_FAILED_CODE,
+          });
+        });
+      this.logger.error("Registration verification delivery failed", {
+        errorCode: classifyDeliveryError(),
+      });
     }
   }
 
@@ -332,12 +370,14 @@ export class RegistrationService {
     const previousIdentity = await this.repository.getSessionIdentity(
       hashToken(token),
     );
-    if (!previousIdentity)
+    if (!previousIdentity) {
+      await this.revokeReusedRefreshToken(hashToken(token));
       throw new RegistrationError(
         401,
         "SESSION_REQUIRED",
         "Tu sesión ha caducado. Inicia sesión para continuar.",
       );
+    }
     const accessToken = issueAccessToken(previousIdentity.userId).token;
     const refreshToken = newToken();
     try {
@@ -541,6 +581,21 @@ export class RegistrationService {
         );
       }
       throw error;
+    }
+  }
+
+  /**
+   * A rotated refresh token is only presented again by someone holding a copy
+   * of it. The whole session is revoked so the attacker's copy of the newest
+   * token stops working too. Token values are never logged.
+   */
+  private async revokeReusedRefreshToken(tokenHash: string): Promise<void> {
+    const revoked =
+      await this.repository.revokeSessionOnRefreshReuse(tokenHash);
+    if (revoked) {
+      this.logger.warn("Refresh token reuse detected; session revoked.", {
+        errorCode: REFRESH_TOKEN_REUSED_CODE,
+      });
     }
   }
 

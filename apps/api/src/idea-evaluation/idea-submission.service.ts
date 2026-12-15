@@ -19,7 +19,10 @@ import { isSafeGeneratedHeadline } from "../infrastructure/validation/public-hea
 import type { RegistrationRepository } from "../register-with-plan/registration.repository";
 import type { PlanUsageService } from "../register-with-plan/plan-usage.service";
 import type { PlanUsageReservation } from "../register-with-plan/plan-usage.models";
-import type { ReservationResult } from "../manage-user-unknow/anonymous-usage.models";
+import type {
+  AnonymousVisitor,
+  ReservationResult,
+} from "../manage-user-unknow/anonymous-usage.models";
 import {
   InvalidEvaluationInputError,
   MAX_IDEA_LENGTH,
@@ -83,7 +86,7 @@ type SubmissionFlow = {
   request: EvaluationRequest;
   idempotencyHash: string;
   requestHash: string;
-  anonymousVisitorToken: unknown;
+  anonymousVisitor: AnonymousVisitor | undefined;
   authenticatedUserId: string | undefined;
 };
 type SimilarMatch = Extract<SimilarIdeaSearchResult, { kind: "match" }>;
@@ -163,7 +166,7 @@ export class IdeaSubmissionService {
   async submit(
     input: unknown,
     idempotencyKeyInput: unknown,
-    anonymousVisitorToken?: unknown,
+    anonymousVisitor?: AnonymousVisitor,
     authenticatedUserId?: unknown,
   ): Promise<IdeaSubmissionResponse> {
     const request = parseRequest(input);
@@ -197,7 +200,7 @@ export class IdeaSubmissionService {
         request,
         idempotencyHash,
         requestHash,
-        anonymousVisitorToken,
+        anonymousVisitor,
         userId,
       );
     }
@@ -206,7 +209,7 @@ export class IdeaSubmissionService {
       request,
       idempotencyHash,
       requestHash,
-      anonymousVisitorToken,
+      anonymousVisitor,
       userId,
     );
   }
@@ -215,7 +218,7 @@ export class IdeaSubmissionService {
     request: EvaluationRequest,
     idempotencyHash: string,
     requestHash: string,
-    anonymousVisitorToken: unknown,
+    anonymousVisitor: AnonymousVisitor | undefined,
     authenticatedUserId: string | undefined,
   ): Promise<IdeaSubmissionResponse> {
     let previousMatch;
@@ -233,7 +236,7 @@ export class IdeaSubmissionService {
     }
 
     const reservation = await this.reserveUsage(
-      anonymousVisitorToken,
+      anonymousVisitor,
       idempotencyHash,
       requestHash,
       authenticatedUserId,
@@ -248,20 +251,12 @@ export class IdeaSubmissionService {
         requestHash,
       );
     } catch {
-      await this.releaseUsage(
-        anonymousVisitorToken,
-        idempotencyHash,
-        reservation,
-      );
+      await this.releaseUsage(anonymousVisitor, idempotencyHash, reservation);
       this.logger.error("IDEA_CONTINUATION_CLAIM_FAILED");
       throw new ServiceUnavailableException(SIMILARITY_UNAVAILABLE_RESPONSE);
     }
     if (!continuationClaimed) {
-      await this.releaseUsage(
-        anonymousVisitorToken,
-        idempotencyHash,
-        reservation,
-      );
+      await this.releaseUsage(anonymousVisitor, idempotencyHash, reservation);
       throw new ConflictException(INVALID_CONTINUATION_RESPONSE);
     }
 
@@ -279,7 +274,7 @@ export class IdeaSubmissionService {
       );
       const response: IdeaSubmissionResponse = { status: "evaluated", result };
       await this.commitUsage(
-        anonymousVisitorToken,
+        anonymousVisitor,
         idempotencyHash,
         requestHash,
         response,
@@ -288,11 +283,7 @@ export class IdeaSubmissionService {
       return response;
     } catch (error) {
       try {
-        await this.releaseUsage(
-          anonymousVisitorToken,
-          idempotencyHash,
-          reservation,
-        );
+        await this.releaseUsage(anonymousVisitor, idempotencyHash, reservation);
       } finally {
         await this.releaseContinuationClaim(idempotencyHash, requestHash);
       }
@@ -318,14 +309,14 @@ export class IdeaSubmissionService {
     request: EvaluationRequest,
     idempotencyHash: string,
     requestHash: string,
-    anonymousVisitorToken: unknown,
+    anonymousVisitor: AnonymousVisitor | undefined,
     authenticatedUserId: string | undefined,
   ): Promise<IdeaSubmissionResponse> {
     const flow: SubmissionFlow = {
       request,
       idempotencyHash,
       requestHash,
-      anonymousVisitorToken,
+      anonymousVisitor,
       authenticatedUserId,
     };
     const specialCase = detectSpecialIdeaCase(request.ideaText);
@@ -335,7 +326,7 @@ export class IdeaSubmissionService {
     if (previousMatch) return previousMatch;
 
     const reservation = await this.reserveUsage(
-      anonymousVisitorToken,
+      anonymousVisitor,
       idempotencyHash,
       requestHash,
       authenticatedUserId,
@@ -354,13 +345,13 @@ export class IdeaSubmissionService {
     specialCase: SpecialIdeaCase,
   ): Promise<IdeaSubmissionResponse> {
     const {
-      anonymousVisitorToken: token,
+      anonymousVisitor: visitor,
       idempotencyHash: keyHash,
       requestHash,
       authenticatedUserId: userId,
     } = flow;
     const reservation = await this.reserveUsage(
-      token,
+      visitor,
       keyHash,
       requestHash,
       userId,
@@ -369,7 +360,7 @@ export class IdeaSubmissionService {
       return readCachedSubmission(reservation.result.response);
     try {
       await this.commitUsage(
-        token,
+        visitor,
         keyHash,
         requestHash,
         specialCase,
@@ -377,7 +368,7 @@ export class IdeaSubmissionService {
       );
       return specialCase;
     } catch {
-      await this.releaseUsage(token, keyHash, reservation);
+      await this.releaseUsage(visitor, keyHash, reservation);
       this.logger.error("IDEA_SPECIAL_CASE_COMMIT_FAILED");
       throw new ServiceUnavailableException(SIMILARITY_UNAVAILABLE_RESPONSE);
     }
@@ -424,12 +415,12 @@ export class IdeaSubmissionService {
     reservation: UsageReservation | undefined,
   ): Promise<DetailedSimilarIdeaSearchResult> {
     const {
-      anonymousVisitorToken: token,
+      anonymousVisitor: visitor,
       idempotencyHash: keyHash,
       request,
     } = flow;
     if (!this.search) {
-      await this.releaseUsage(token, keyHash, reservation);
+      await this.releaseUsage(visitor, keyHash, reservation);
       throw new ServiceUnavailableException(SIMILARITY_UNAVAILABLE_RESPONSE);
     }
     try {
@@ -439,7 +430,7 @@ export class IdeaSubmissionService {
         request.tone,
       );
     } catch {
-      await this.releaseUsage(token, keyHash, reservation);
+      await this.releaseUsage(visitor, keyHash, reservation);
       this.logger.error("IDEA_SIMILARITY_CHECK_FAILED");
       throw new ServiceUnavailableException(SIMILARITY_UNAVAILABLE_RESPONSE);
     }
@@ -451,12 +442,12 @@ export class IdeaSubmissionService {
     match: SimilarMatch,
   ): Promise<IdeaSubmissionResponse> {
     const {
-      anonymousVisitorToken: token,
+      anonymousVisitor: visitor,
       idempotencyHash: keyHash,
       requestHash,
       authenticatedUserId: userId,
     } = flow;
-    await this.releaseUsage(token, keyHash, reservation);
+    await this.releaseUsage(visitor, keyHash, reservation);
     try {
       const submissionCount = userId
         ? await this.repository.updateWorstIdea(
@@ -491,7 +482,7 @@ export class IdeaSubmissionService {
   ): Promise<IdeaSubmissionResponse> {
     const {
       request,
-      anonymousVisitorToken: token,
+      anonymousVisitor: visitor,
       idempotencyHash: keyHash,
       requestHash,
       authenticatedUserId: userId,
@@ -513,7 +504,7 @@ export class IdeaSubmissionService {
       );
       const response: IdeaSubmissionResponse = { status: "evaluated", result };
       await this.commitUsage(
-        token,
+        visitor,
         keyHash,
         requestHash,
         response,
@@ -521,7 +512,7 @@ export class IdeaSubmissionService {
       );
       return response;
     } catch (error) {
-      await this.releaseUsage(token, keyHash, reservation);
+      await this.releaseUsage(visitor, keyHash, reservation);
       throw error;
     }
   }
@@ -562,7 +553,7 @@ export class IdeaSubmissionService {
   }
 
   private async reserveUsage(
-    token: unknown,
+    visitor: AnonymousVisitor | undefined,
     keyHash: string,
     requestHash: string,
     userId: string | undefined,
@@ -579,8 +570,10 @@ export class IdeaSubmissionService {
       if (accountReservation)
         return { source: "account", userId, result: accountReservation };
     }
+    if (!visitor)
+      throw new UnauthorizedException({ code: "ANONYMOUS_PROFILE_REQUIRED" });
     const anonymousReservation = await this.anonymousUsage?.reserve(
-      token,
+      visitor,
       "ideas",
       keyHash,
       requestHash,
@@ -589,7 +582,7 @@ export class IdeaSubmissionService {
   }
 
   private commitUsage(
-    token: unknown,
+    visitor: AnonymousVisitor | undefined,
     keyHash: string,
     requestHash: string,
     response: IdeaSubmissionResponse,
@@ -605,7 +598,7 @@ export class IdeaSubmissionService {
       );
     if (reservation?.source === "anonymous")
       return this.anonymousUsage?.commit(
-        token,
+        visitor!,
         "ideas",
         keyHash,
         requestHash,
@@ -614,14 +607,14 @@ export class IdeaSubmissionService {
   }
 
   private releaseUsage(
-    token: unknown,
+    visitor: AnonymousVisitor | undefined,
     keyHash: string,
     reservation: UsageReservation | undefined,
   ) {
     if (reservation?.source === "account")
       return this.planUsage!.release(reservation.userId, "ideas", keyHash);
     if (reservation?.source === "anonymous")
-      return this.anonymousUsage?.release(token, "ideas", keyHash);
+      return this.anonymousUsage?.release(visitor!, "ideas", keyHash);
   }
 
   private async persistApprovedIdeaIfNeeded(

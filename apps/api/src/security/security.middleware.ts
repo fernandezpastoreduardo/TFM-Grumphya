@@ -4,8 +4,8 @@ import {
   AbuseProtection,
   type AbuseChallengeScope,
 } from "./abuse-protection.service";
+import { RateLimitBuckets } from "./rate-limit-buckets";
 
-const RATE_LIMIT_WINDOW_MS = 60_000;
 const API_REQUEST_LIMIT = 120;
 const CSP_REPORT_REQUEST_LIMIT = 20;
 const EVALUATION_REQUEST_LIMIT = 10;
@@ -24,11 +24,8 @@ const WORST_IDEAS_USER_READ_REQUEST_LIMIT = 30;
 const ROAST_RANKING_READ_REQUEST_LIMIT = 30;
 const BEST_USERS_READ_REQUEST_LIMIT = 30;
 const ADMIN_READ_REQUEST_LIMIT = 30;
-const MAX_RATE_LIMIT_BUCKETS = 10_000;
-const CLEANUP_INTERVAL_REQUESTS = 64;
 const RATE_LIMIT_MESSAGE = "Demasiadas solicitudes. Inténtalo más tarde.";
 
-type RateLimitBucket = { count: number; resetAt: number };
 type SecurityMiddlewareOptions = {
   apiRequestLimit?: number;
   sessionRefreshRequestLimit?: number;
@@ -286,35 +283,21 @@ function requestLimits(
 
 function consumeRateLimits(
   limits: ScopedLimit[],
-  buckets: Map<string, RateLimitBucket>,
+  buckets: RateLimitBuckets,
   clientAddress: string,
   now: number,
   response: SecurityResponse,
 ): boolean {
   for (const [scope, limit] of limits) {
-    const key = `${clientAddress}:${scope}`;
-    const current = buckets.get(key);
-    const bucket =
-      !current || current.resetAt <= now
-        ? { count: 0, resetAt: now + RATE_LIMIT_WINDOW_MS }
-        : current;
-    if (bucket.count >= limit) {
-      response.setHeader(
-        "Retry-After",
-        String(Math.max(1, Math.ceil((bucket.resetAt - now) / 1000))),
-      );
+    const decision = buckets.consume(`${clientAddress}:${scope}`, limit, now);
+    if (!decision.allowed) {
+      response.setHeader("Retry-After", String(decision.retryAfterSeconds));
       response.status(429).json({
         statusCode: 429,
         message: RATE_LIMIT_MESSAGE,
       });
       return true;
     }
-    bucket.count += 1;
-    if (!buckets.has(key) && buckets.size >= MAX_RATE_LIMIT_BUCKETS) {
-      const oldestKey = buckets.keys().next().value;
-      if (oldestKey) buckets.delete(oldestKey);
-    }
-    buckets.set(key, bucket);
   }
   return false;
 }
@@ -383,9 +366,8 @@ export function createSecurityMiddleware(
     Number(options.sessionRefreshRequestLimit) > 0
       ? Number(options.sessionRefreshRequestLimit)
       : REGISTRATION_VERIFY_REQUEST_LIMIT;
-  const buckets = new Map<string, RateLimitBucket>();
+  const buckets = new RateLimitBuckets();
   const abuseProtection = options.abuseProtection ?? new AbuseProtection();
-  let requestCount = 0;
 
   return (request, response, next) => {
     setSecurityHeaders(response);
@@ -399,12 +381,6 @@ export function createSecurityMiddleware(
     if (rejectInvalidMutation(request, response)) return;
 
     const now = Date.now();
-    requestCount += 1;
-    if (requestCount % CLEANUP_INTERVAL_REQUESTS === 0) {
-      for (const [key, bucket] of buckets) {
-        if (bucket.resetAt <= now) buckets.delete(key);
-      }
-    }
 
     const clientAddress =
       request.ip ?? request.socket.remoteAddress ?? "unknown";

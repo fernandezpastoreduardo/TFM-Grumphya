@@ -44,6 +44,10 @@ export interface RegistrationRepository {
     rememberMe: boolean,
   ): Promise<void>;
   revokeSession(refreshTokenHash: string): Promise<void>;
+  /** Revokes the session whose previously rotated refresh token was presented again. */
+  revokeSessionOnRefreshReuse(
+    previousRefreshTokenHash: string,
+  ): Promise<boolean>;
   getSessionIdentity(refreshTokenHash: string): Promise<SessionIdentity | null>;
   verify(
     verificationHash: string,

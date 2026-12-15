@@ -11,6 +11,7 @@ import type {
   AnonymousUsageRepository,
   AnonymousUsageScope,
   AnonymousUsageState,
+  AnonymousVisitor,
   ReservationResult,
 } from "./anonymous-usage.models";
 import { ANONYMOUS_USAGE_REPOSITORY } from "./anonymous-usage.models";
@@ -24,6 +25,8 @@ const VISITOR_TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/u;
 const IDEMPOTENCY_HASH_PATTERN = /^[a-f0-9]{64}$/u;
 const IP_TEMPORARY_LIMIT_MESSAGE =
   "Se han creado demasiados perfiles desde esta red. Inténtalo más tarde.";
+const VISITOR_NOT_FOUND = "ANONYMOUS_VISITOR_NOT_FOUND";
+const EMPTY_QUOTA_LIMIT = 3;
 
 export class AnonymousQuotaExhaustedError extends HttpException {
   constructor(scope: AnonymousUsageScope) {
@@ -54,6 +57,10 @@ export class AnonymousProfileRateLimitException extends HttpException {
   }
 }
 
+/**
+ * Anonymous profiles are created lazily: only the first action that consumes
+ * a quota (idea evaluation or roast) issues one. Reads never create profiles.
+ */
 @Injectable()
 export class AnonymousUsageService {
   private readonly ipHmacSecret: string;
@@ -67,51 +74,15 @@ export class AnonymousUsageService {
       ipHmacSecret ?? process.env.ANONYMOUS_IP_HMAC_SECRET ?? "";
   }
 
-  async initialize(
-    cookieToken: unknown,
-    ip: string,
-  ): Promise<{ token: string; usage: AnonymousUsageState }> {
-    const token = this.isVisitorToken(cookieToken)
-      ? cookieToken
-      : randomBytes(VISITOR_TOKEN_BYTES).toString("base64url");
-    try {
-      await this.repository.initialize(
-        this.hashToken(token),
-        hashAnonymousIp(ip, this.ipHmacSecret),
-      );
-    } catch (error) {
-      if (error instanceof AnonymousIpLimitError) {
-        throw new AnonymousProfileRateLimitException(error.retryAfterSeconds);
-      }
-      throw error;
-    }
-    const usage = await this.repository.getUsage(this.hashToken(token));
-    if (!usage)
-      throw new UnauthorizedException({
-        code: "ANONYMOUS_PROFILE_UNAVAILABLE",
-      });
-    return { token, usage };
-  }
-
-  async getUsage(cookieToken: unknown): Promise<AnonymousUsageState> {
-    const tokenHash = this.requireTokenHash(cookieToken);
-    const usage = await this.repository.getUsage(tokenHash);
-    if (!usage)
-      throw new UnauthorizedException({ code: "ANONYMOUS_PROFILE_REQUIRED" });
-    return usage;
-  }
-
-  async assertAvailable(
-    cookieToken: unknown,
-    scope: AnonymousUsageScope,
-  ): Promise<void> {
-    const usage = await this.getUsage(cookieToken);
-    if (usage[scope].remaining < 1)
-      throw new AnonymousQuotaExhaustedError(scope);
+  /** Read-only: never inserts rows, never issues a profile. */
+  async readUsage(cookieToken: unknown): Promise<AnonymousUsageState> {
+    if (!this.isVisitorToken(cookieToken)) return emptyUsage();
+    const usage = await this.repository.getUsage(this.hashToken(cookieToken));
+    return usage ?? emptyUsage();
   }
 
   async reserve(
-    cookieToken: unknown,
+    visitor: AnonymousVisitor,
     scope: AnonymousUsageScope,
     idempotencyHash: string,
     requestHash: string,
@@ -122,40 +93,40 @@ export class AnonymousUsageService {
     ) {
       throw new ConflictException({ code: "INVALID_IDEMPOTENCY_KEY" });
     }
-    try {
-      return await this.repository.reserve(
-        this.requireTokenHash(cookieToken),
-        scope,
-        idempotencyHash,
-        requestHash,
-      );
-    } catch (error) {
-      if (
-        error instanceof Error &&
-        error.message === "ANONYMOUS_QUOTA_EXHAUSTED"
-      ) {
-        throw new AnonymousQuotaExhaustedError(scope);
+    const existingToken = this.isVisitorToken(visitor.cookieToken)
+      ? visitor.cookieToken
+      : undefined;
+    if (existingToken) {
+      try {
+        return await this.reserveWithToken(
+          existingToken,
+          scope,
+          idempotencyHash,
+          requestHash,
+        );
+      } catch (error) {
+        if (!isNamedError(error, VISITOR_NOT_FOUND)) throw error;
       }
-      if (
-        error instanceof Error &&
-        (error.message === "IDEMPOTENCY_CONFLICT" ||
-          error.message === "REQUEST_IN_PROGRESS")
-      ) {
-        throw new ConflictException({ code: error.message });
-      }
-      throw error;
     }
+    const issuedToken = await this.issueProfile(visitor.clientIp);
+    visitor.issuedToken = issuedToken;
+    return this.reserveWithToken(
+      issuedToken,
+      scope,
+      idempotencyHash,
+      requestHash,
+    );
   }
 
   async commit(
-    cookieToken: unknown,
+    visitor: AnonymousVisitor,
     scope: AnonymousUsageScope,
     idempotencyHash: string,
     requestHash: string,
     response: unknown,
   ): Promise<AnonymousUsageState> {
     return this.repository.commit(
-      this.requireTokenHash(cookieToken),
+      this.requireTokenHash(currentToken(visitor)),
       scope,
       idempotencyHash,
       requestHash,
@@ -164,15 +135,58 @@ export class AnonymousUsageService {
   }
 
   async release(
-    cookieToken: unknown,
+    visitor: AnonymousVisitor,
     scope: AnonymousUsageScope,
     idempotencyHash: string,
   ): Promise<void> {
     await this.repository.release(
-      this.requireTokenHash(cookieToken),
+      this.requireTokenHash(currentToken(visitor)),
       scope,
       idempotencyHash,
     );
+  }
+
+  private async reserveWithToken(
+    token: string,
+    scope: AnonymousUsageScope,
+    idempotencyHash: string,
+    requestHash: string,
+  ): Promise<ReservationResult> {
+    try {
+      return await this.repository.reserve(
+        this.hashToken(token),
+        scope,
+        idempotencyHash,
+        requestHash,
+      );
+    } catch (error) {
+      if (isNamedError(error, "ANONYMOUS_QUOTA_EXHAUSTED")) {
+        throw new AnonymousQuotaExhaustedError(scope);
+      }
+      if (
+        isNamedError(error, "IDEMPOTENCY_CONFLICT") ||
+        isNamedError(error, "REQUEST_IN_PROGRESS")
+      ) {
+        throw new ConflictException({ code: (error as Error).message });
+      }
+      throw error;
+    }
+  }
+
+  private async issueProfile(clientIp: string): Promise<string> {
+    const token = randomBytes(VISITOR_TOKEN_BYTES).toString("base64url");
+    try {
+      await this.repository.initialize(
+        this.hashToken(token),
+        hashAnonymousIp(clientIp, this.ipHmacSecret),
+      );
+    } catch (error) {
+      if (error instanceof AnonymousIpLimitError) {
+        throw new AnonymousProfileRateLimitException(error.retryAfterSeconds);
+      }
+      throw error;
+    }
+    return token;
   }
 
   private requireTokenHash(token: unknown): string {
@@ -188,4 +202,28 @@ export class AnonymousUsageService {
   private hashToken(token: string): string {
     return createHash("sha256").update(token).digest("hex");
   }
+}
+
+export function createAnonymousVisitor(
+  cookieToken: unknown,
+  clientIp: string,
+): AnonymousVisitor {
+  return { cookieToken, clientIp };
+}
+
+function currentToken(visitor: AnonymousVisitor): unknown {
+  return visitor.issuedToken ?? visitor.cookieToken;
+}
+
+function emptyUsage(): AnonymousUsageState {
+  const quota = {
+    limit: EMPTY_QUOTA_LIMIT,
+    used: 0,
+    remaining: EMPTY_QUOTA_LIMIT,
+  } as const;
+  return { ideas: { ...quota }, roasts: { ...quota } };
+}
+
+function isNamedError(error: unknown, message: string): boolean {
+  return error instanceof Error && error.message === message;
 }

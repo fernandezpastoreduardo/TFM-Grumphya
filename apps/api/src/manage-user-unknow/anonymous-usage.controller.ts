@@ -2,6 +2,7 @@ import {
   BadRequestException,
   Body,
   Controller,
+  Get,
   Headers,
   Inject,
   Optional,
@@ -12,12 +13,13 @@ import {
 } from "@nestjs/common";
 import type { Request, Response } from "express";
 import { createHash, createHmac } from "node:crypto";
+import { AnonymousUsageService } from "./anonymous-usage.service";
 import {
-  AnonymousProfileRateLimitException,
-  AnonymousUsageService,
-} from "./anonymous-usage.service";
+  readAnonymousVisitor,
+  runWithAnonymousVisitor,
+  VISITOR_COOKIE,
+} from "./anonymous-visitor";
 import { readCookie } from "../infrastructure/http/read-cookie";
-import { privateCookieOptions } from "../infrastructure/http/private-cookie-options";
 import { OptionalAccessTokenGuard } from "../infrastructure/auth/optional-access-token.guard";
 import { PendingEmailVerificationGuard } from "../infrastructure/auth/pending-email-verification";
 import { PlanUsageService } from "../register-with-plan/plan-usage.service";
@@ -27,8 +29,6 @@ import {
   type RoastReplyPort,
 } from "../roast/roast-reply.port";
 
-const VISITOR_COOKIE = "grumphya_anon";
-const COOKIE_MAX_AGE = 400 * 24 * 60 * 60 * 1000;
 const ROAST_MAX_LENGTH = 400;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
@@ -62,36 +62,22 @@ export class AnonymousUsageController {
     private readonly roastReply?: RoastReplyPort,
   ) {}
 
+  /** Read-only quota view: creates no profile and sets no cookie. */
+  @Get("anonymous-usage")
+  async readUsage(@Req() request: Request) {
+    return this.usage.readUsage(readCookie(request, VISITOR_COOKIE));
+  }
+
+  /** Same read-only view, kept on POST for existing clients. */
   @Post("anonymous-usage")
-  async initialize(
-    @Req() request: Request,
-    @Body() input: unknown,
-    @Res({ passthrough: true }) response: Response,
-  ) {
+  async readUsageFromPost(@Req() request: Request, @Body() input: unknown) {
     if (!isEmptyRecord(input)) {
       throw new BadRequestException({
         code: "INVALID_ANONYMOUS_USAGE_REQUEST",
         message: "No se ha podido cargar el uso anónimo.",
       });
     }
-    let result: Awaited<ReturnType<AnonymousUsageService["initialize"]>>;
-    try {
-      result = await this.usage.initialize(
-        readCookie(request, VISITOR_COOKIE),
-        clientIp(request),
-      );
-    } catch (error) {
-      if (error instanceof AnonymousProfileRateLimitException) {
-        response.setHeader("Retry-After", String(error.retryAfterSeconds));
-      }
-      throw error;
-    }
-    response.cookie(
-      VISITOR_COOKIE,
-      result.token,
-      privateCookieOptions(COOKIE_MAX_AGE),
-    );
-    return result.usage;
+    return this.usage.readUsage(readCookie(request, VISITOR_COOKIE));
   }
 
   @Post("roast")
@@ -100,6 +86,7 @@ export class AnonymousUsageController {
     @Req() request: OptionalAuthenticatedRequest,
     @Body() input: unknown,
     @Headers("idempotency-key") idempotencyKey: unknown,
+    @Res({ passthrough: true }) response: Response,
   ) {
     const message = parseRoastMessage(input);
     if (
@@ -118,61 +105,71 @@ export class AnonymousUsageController {
     const userId = request.user?.userId;
     if (!this.roastReply)
       throw new ServiceUnavailableException(ROAST_REPLY_UNAVAILABLE);
-    if (userId) {
-      if (!this.planUsage)
-        throw new ServiceUnavailableException(PLAN_USAGE_UNAVAILABLE);
-      const planReservation = await this.planUsage.reserveIfPlanActive(
-        userId,
-        "roasts",
-        keyHash,
-        requestHash,
-      );
-      if (planReservation) {
-        if (planReservation.state === "cached") return planReservation.response;
-        try {
-          const result = {
-            reply: await this.roastReply.reply(message, userId),
-          };
-          await this.planUsage.commit(
+    const visitor = readAnonymousVisitor(request);
+    return runWithAnonymousVisitor(visitor, response, async () => {
+      if (userId) {
+        if (!this.planUsage)
+          throw new ServiceUnavailableException(PLAN_USAGE_UNAVAILABLE);
+        const planReservation = await this.planUsage.reserveIfPlanActive(
+          userId,
+          "roasts",
+          keyHash,
+          requestHash,
+        );
+        if (planReservation) {
+          if (planReservation.state === "cached")
+            return planReservation.response;
+          return await this.generateAccountRoast(
+            message,
             userId,
-            "roasts",
             keyHash,
             requestHash,
-            result,
           );
-          return result;
-        } catch (error) {
-          await this.planUsage.release(userId, "roasts", keyHash);
-          if (isRoastProviderError(error))
-            throw new ServiceUnavailableException(ROAST_REPLY_UNAVAILABLE);
-          throw error;
         }
       }
-    }
-    const visitorToken = readCookie(request, VISITOR_COOKIE);
-    const reservation = await this.usage.reserve(
-      visitorToken,
-      "roasts",
-      keyHash,
-      requestHash,
-    );
-    if (reservation.state === "cached") {
-      await this.recordHistoricalRoastIfEligible(userId, keyHash);
-      return reservation.response;
-    }
-    try {
-      const result = { reply: await this.roastReply.reply(message, userId) };
-      await this.usage.commit(
-        visitorToken,
+      const reservation = await this.usage.reserve(
+        visitor,
         "roasts",
         keyHash,
         requestHash,
-        result,
       );
-      await this.recordHistoricalRoastIfEligible(userId, keyHash);
+      if (reservation.state === "cached") {
+        await this.recordHistoricalRoastIfEligible(userId, keyHash);
+        return reservation.response;
+      }
+      try {
+        const result = { reply: await this.roastReply!.reply(message, userId) };
+        await this.usage.commit(
+          visitor,
+          "roasts",
+          keyHash,
+          requestHash,
+          result,
+        );
+        await this.recordHistoricalRoastIfEligible(userId, keyHash);
+        return result;
+      } catch (error) {
+        await this.usage.release(visitor, "roasts", keyHash);
+        if (isRoastProviderError(error))
+          throw new ServiceUnavailableException(ROAST_REPLY_UNAVAILABLE);
+        throw error;
+      }
+    });
+  }
+
+  private async generateAccountRoast(
+    message: string,
+    userId: string,
+    keyHash: string,
+    requestHash: string,
+  ) {
+    const planUsage = this.planUsage!;
+    try {
+      const result = { reply: await this.roastReply!.reply(message, userId) };
+      await planUsage.commit(userId, "roasts", keyHash, requestHash, result);
       return result;
     } catch (error) {
-      await this.usage.release(visitorToken, "roasts", keyHash);
+      await planUsage.release(userId, "roasts", keyHash);
       if (isRoastProviderError(error))
         throw new ServiceUnavailableException(ROAST_REPLY_UNAVAILABLE);
       throw error;
@@ -241,8 +238,4 @@ function isEmptyRecord(input: unknown): boolean {
     !Array.isArray(input) &&
     Object.keys(input).length === 0
   );
-}
-
-function clientIp(request: Request): string {
-  return request.ip ?? request.socket.remoteAddress ?? "unknown";
 }

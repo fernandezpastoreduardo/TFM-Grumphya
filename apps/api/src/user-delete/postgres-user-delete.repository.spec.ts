@@ -42,6 +42,22 @@ function createPool(userExists: boolean, failCommit = false) {
 afterEach(() => vi.restoreAllMocks());
 
 describe("PostgresUserDeleteRepository", () => {
+  it("reads the stored password hash of the account owner for confirmation", async () => {
+    const { pool } = createPool(true);
+    const repository = new PostgresUserDeleteRepository(pool as never);
+    pool.query.mockResolvedValueOnce({
+      rows: [{ password_hash: "stored-hash" }],
+    });
+
+    await expect(repository.findPasswordHash(USER_ID)).resolves.toBe(
+      "stored-hash",
+    );
+    expect(pool.query).toHaveBeenCalledWith(
+      "SELECT password_hash FROM users WHERE id=$1",
+      [USER_ID],
+    );
+  });
+
   it("removes purchases, subscriptions and user in one transaction", async () => {
     const { pool, client, statements } = createPool(true);
     const repository = new PostgresUserDeleteRepository(pool as never);

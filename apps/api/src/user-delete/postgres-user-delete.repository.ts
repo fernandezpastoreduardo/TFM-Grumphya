@@ -16,6 +16,15 @@ export class PostgresUserDeleteRepository implements UserDeleteRepository {
     this.pool = pool ?? createPostgresPool();
   }
 
+  async findPasswordHash(userId: string): Promise<string | null> {
+    await this.ensureSchema();
+    const result = await this.pool.query<{ password_hash: string }>(
+      "SELECT password_hash FROM users WHERE id=$1",
+      [userId],
+    );
+    return result.rows[0]?.password_hash ?? null;
+  }
+
   async deleteUser(userId: string): Promise<boolean> {
     await this.ensureSchema();
     const rollbackState: { avatarBackup?: { key: string; image: Buffer } } = {};

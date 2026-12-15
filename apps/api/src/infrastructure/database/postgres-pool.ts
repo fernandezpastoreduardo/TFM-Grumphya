@@ -2,6 +2,7 @@ import { Pool, type PoolConfig } from "pg";
 import { readFileSync } from "node:fs";
 
 const POSTGRES_CONNECTION_TIMEOUT_MS = 2_000;
+const POSTGRES_POOL_MAX_CONNECTIONS = 10;
 const DEFAULT_POSTGRES_APPLICATION_NAME = "grumphya-api";
 const POSTGRES_APPLICATION_NAME_PATTERN = /^grumphya-[a-z0-9-]{1,48}$/u;
 
@@ -26,8 +27,19 @@ export function resolvePostgresSslConfig(
   }
 }
 
+let sharedPool: Pool | undefined;
+
+/**
+ * Returns the single PostgreSQL pool of this process, creating it on first use.
+ * Every repository and service shares it, so connections are capped at
+ * POSTGRES_POOL_MAX_CONNECTIONS per process instead of one pool per repository.
+ */
 export function createPostgresPool(): Pool {
-  return new Pool(resolvePostgresPoolConfig(process.env));
+  sharedPool ??= new Pool({
+    ...resolvePostgresPoolConfig(process.env),
+    max: POSTGRES_POOL_MAX_CONNECTIONS,
+  });
+  return sharedPool;
 }
 
 export function resolvePostgresPoolConfig(

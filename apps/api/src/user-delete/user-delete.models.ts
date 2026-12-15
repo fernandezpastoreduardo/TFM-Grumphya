@@ -1,6 +1,7 @@
 export const USER_DELETE_REPOSITORY = Symbol("USER_DELETE_REPOSITORY");
 
 export interface UserDeleteRepository {
+  findPasswordHash(userId: string): Promise<string | null>;
   deleteUser(userId: string): Promise<boolean>;
 }
 
