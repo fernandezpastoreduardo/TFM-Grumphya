@@ -80,7 +80,9 @@ export function EvaluationDialog({
         </button>
         {isEvaluating ? (
           <section className={styles.loading}>
-            <span className={styles.mascot} aria-hidden="true" />
+            <span className={styles.mascot} aria-hidden="true">
+              <span className={styles.mascotCharacter} />
+            </span>
             <div>
               <h2>Buscando dónde puede romperse…</h2>
               <p>Evaluando tu idea. La espera no mejora el resultado.</p>

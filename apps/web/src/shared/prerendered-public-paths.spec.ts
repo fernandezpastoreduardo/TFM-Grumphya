@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import routes from "./prerendered-public-routes.json";
-import { isPrerenderedPublicPath } from "./prerendered-public-routes";
+import {
+  PRERENDERED_PUBLIC_PATHS,
+  isPrerenderedPublicPath,
+} from "./prerendered-public-paths";
 
 const NON_PRERENDERED_PATHS = [
   "/perfil",
@@ -15,6 +18,12 @@ describe("isPrerenderedPublicPath", () => {
     for (const { path } of routes) {
       expect(isPrerenderedPublicPath(path)).toBe(true);
     }
+  });
+
+  it("keeps the entry path list in sync with the prerender metadata", () => {
+    expect([...PRERENDERED_PUBLIC_PATHS]).toEqual(
+      routes.map(({ path }) => path),
+    );
   });
 
   it.each(NON_PRERENDERED_PATHS)(

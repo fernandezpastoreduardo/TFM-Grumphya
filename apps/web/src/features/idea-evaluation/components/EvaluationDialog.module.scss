@@ -141,11 +141,57 @@
 }
 
 .mascot {
+  position: relative;
   display: block;
   width: 104px;
   aspect-ratio: 1;
-  background: url("../../../../../../agentic-guidelines/ideas-and-designs/revision-vectorial/revisados/spinner-evaluation.gif")
-    center / contain no-repeat;
+}
+
+.mascot::before {
+  content: "";
+  position: absolute;
+  inset: 0 6% 16%;
+  clip-path: polygon(40% 0, 60% 0, 100% 100%, 0 100%);
+  background: linear-gradient(
+    180deg,
+    rgb(255 250 210 / 0.98),
+    rgb(255 236 160 / 0.7)
+  );
+}
+
+.mascot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 22%;
+  border-radius: 50%;
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    #e0a060 0 40%,
+    #b26d32 75%,
+    #8f5322 100%
+  );
+}
+
+.mascotCharacter {
+  position: absolute;
+  z-index: 1;
+  inset: 2% 10% 16%;
+  background: url("/assets/grumphya/mascot-crossed-arms.webp") center bottom /
+    contain no-repeat;
+  transform-origin: 50% 100%;
+  animation: evaluation-mascot-bob 1.4s ease-in-out infinite;
+}
+
+@keyframes evaluation-mascot-bob {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+
+  50% {
+    transform: translateY(-4%) scaleY(0.98);
+  }
 }
 
 :global(.theme-dark) .dialog {
@@ -205,8 +251,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .progressBar,
+  .mascotCharacter {
+    animation: none;
+  }
+
   .progressBar {
     inset-inline-start: 32%;
-    animation: none;
   }
 }

@@ -224,8 +224,9 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   escenario móvil de Home, el marco común de héroes, el lateral de cuenta y los
   avisos de cuota y pago. El archivo conserva transparencia, mide 700 × 856 px
   y pesa 49.630 B. Frente al SVG neutral anterior de 748 × 1024 px y 120.540 B,
-  reduce el archivo en 70.910 B (58,8 %); el SVG se conserva en assets, aunque ya
-  no tiene referencias activas en la aplicación.
+  reduce el archivo en 70.910 B (58,8 %); el SVG se conserva en
+  `agentic-guidelines/ideas-and-designs/grumphya1-transparent.svg`, fuera de los
+  assets publicados, y ya no tiene referencias activas en la aplicación.
   La mascota del hero de Home se encuadra con `contain`, posición inferior y
   reflejo horizontal para que mire hacia el formulario y no quede cortada.
   Sobre ese cuerpo, el componente `HomeMascot` de `home.tsx` superpone seis capas
@@ -429,8 +430,8 @@ regla específica. Para completar la revisión visual, medir Home, Humanos
 notables, Contacto, Descárgate, alta y `/panel-control` con Lighthouse en
 escritorio y móvil, ambos temas y caché fría y caliente; revisar waterfall,
 bytes transferidos y cambios de layout. Las siete ilustraciones transparentes
-de Perspectiva, Humanos notables, Contacto y Mi cuenta se ajustaron a
-Los assets SVG sustituyen las ilustraciones PNG de la app, excepto el telón y el
+de Perspectiva, Humanos notables, Contacto y Mi cuenta se ajustaron a los SVG
+optimizados descritos a continuación. Los assets SVG sustituyen las ilustraciones PNG de la app, excepto el telón y el
 público, que se conservan como WebP. Las versiones activas son SVGOMG en
 `apps/web/public/assets/grumphya/`; las vectorizaciones adjuntas sin optimizar
 se archivan en
@@ -463,20 +464,23 @@ tercera comprueba que el enlace principal al plan Faltón mantiene al menos 4,5:
 de contraste en ambos temas y en reposo y hover. Son verificaciones de layout y
 contraste, no una medición CLS de Lighthouse.
 `cookie-kick.webp`, usado por el aviso de privacidad, mide 570 × 380 px y pesa
-97.170 B. El aviso selecciona ahora con `srcset` variantes WebP de 188 px
+24.308 B. El aviso selecciona ahora con `srcset` variantes WebP de 188 px
 (7.068 B) y 376 px (16.784 B), y conserva el original de 570 px para pantallas
-de mayor densidad. A 188 px, la variante pesa un 92,7 % menos que el original;
-a 376 px, un 82,7 % menos. Los archivos originales siguen disponibles. Esta
+de mayor densidad. A 188 px, la variante pesa un 70,9 % menos que el original;
+a 376 px, un 30,9 % menos. Los archivos originales siguen disponibles. Esta
 reducción de bytes no confirma por sí sola una mejora de puntuación: hace falta
 una nueva medición Lighthouse tras desplegar el cambio. La conversión de
 `audience-rounded.png`, `home-grumpy-judge.png` y `cookie-kick.png` a WebP
 conserva transparencia y reduce el peso conjunto de 645.212 B a 460.094 B
 (185.118 B, aproximadamente un 28,7 %); no se ha medido un cambio de puntuación
 Lighthouse para esa conversión.
-Las versiones SVGOMG activas de la ilustración de Descárgate y las dos tarjetas
-de tono pesan 205.536 B en conjunto: `descargate-boxing-bag.svg`, 67.914 B;
+Las versiones SVGOMG de la ilustración de Descárgate y de las dos tarjetas de
+tono pesan 205.536 B en conjunto: `descargate-boxing-bag.svg`, 67.914 B;
 `idea-tone-soft-bandage-v2.svg`, 72.991 B; y `idea-tone-hard-boxing-v2.svg`,
-64.631 B. Las tres conservan transparencia.
+64.631 B. Las tres conservan transparencia. La ilustración de Descárgate se usa
+en el marco de sección; las tarjetas de tono usan hoy los PNG
+`idea-tone-soft-bandage-v3.png` e `idea-tone-hard-boxing-v3.png` (sección
+«Controles y temas»), por lo que los SVG v2 no tienen referencias activas.
 
 Las ilustraciones de contenido que aparecen más
 abajo o dentro de un diálogo llevan `loading="lazy"` y `decoding="async"`;

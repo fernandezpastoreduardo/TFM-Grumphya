@@ -8,13 +8,6 @@ import { useSessionStatus } from "../infrastructure/auth/use-session-status";
 import { AccreditationSeal } from "../shared/components/accreditation-seal";
 import { SiteHeader } from "../shared/components/site-header";
 import { IdeaEvaluation } from "../features/idea-evaluation/idea-evaluation";
-
-type HeroRayPlacement =
-  | "hero-rays-copy-start"
-  | "hero-rays-copy-end"
-  | "hero-rays-stage-start"
-  | "hero-rays-stage-end";
-const HERO_RAY_MARKS = ["short", "middle", "long"] as const;
 const BLINK_MIN_DELAY = 2200;
 const BLINK_MAX_DELAY = 5800;
 const BLINK_DURATION = 130;
@@ -197,15 +190,8 @@ function HomeMascot() {
   );
 }
 
-function HeroRayCluster({ placement }: { placement: HeroRayPlacement }) {
-  return (
-    <span className={`hero-ray-cluster ${placement}`} aria-hidden="true">
-      {HERO_RAY_MARKS.map((mark) => (
-        <span className={`hero-ray hero-ray-${mark}`} key={mark} />
-      ))}
-    </span>
-  );
-}
+import { HeroRayCluster } from "./home-hero-ray-cluster";
+import { HomeMobileMascotStage } from "./home-mobile-mascot-stage";
 
 export function Home() {
   const { theme, toggleTheme } = usePersistentTheme();
@@ -300,26 +286,7 @@ export function Home() {
           </nav>
         </section>
 
-        <div
-          className="home-hero-stage home-hero-stage-mobile"
-          aria-hidden="true"
-        >
-          <span className="home-stage-light" />
-          <span className="home-creature">
-            <img
-              className="home-creature-image"
-              src="/assets/grumphya/home-grumpy-judge.webp"
-              width="400"
-              height="400"
-              alt=""
-              loading="lazy"
-              fetchPriority="low"
-              decoding="async"
-            />
-          </span>
-          <HeroRayCluster placement="hero-rays-stage-start" />
-          <HeroRayCluster placement="hero-rays-stage-end" />
-        </div>
+        <HomeMobileMascotStage />
 
         <footer className="home-footer">
           <span className="home-footer-note">Será por malas ideas.</span>

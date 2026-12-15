@@ -57,8 +57,8 @@ margin.
 - **La identidad de Grumphya es fija.** Antes de crear una pose, usar como
   referencia visual principal los SVG aprobados en
   `ideas-and-designs/revision-vectorial/revisados/` y como referencia de
-  ilustración completa las escenas existentes `error-scene-404.png`,
-  `error-scene-429.png` y `error-scene-500.png` en
+  ilustración completa las escenas existentes `error-scene-404.svg`,
+  `error-scene-429.svg` y `error-scene-500.svg` en
   `apps/web/public/assets/grumphya/`. Mantener especie, silueta y proporciones,
   cabeza grande y redondeada, dos orejas puntiagudas, cuerpo compacto, patas y
   brazos cortos, ojos entornados, nariz triangular rosa, boca ceñuda, mejillas
