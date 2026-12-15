@@ -12,5 +12,6 @@ node apps/web/scripts/test-summarize-lighthouse.mjs
 node scripts/ci/test-deploy-workflow.mjs
 node scripts/ci/test-sonarqube-config.mjs
 node scripts/ci/test-pre-push-hook.mjs
+node scripts/ci/test-ci-local.mjs
 bash -n docker/vps-deploy.sh scripts/release/test-vps-deploy.sh
 bash scripts/release/test-vps-deploy.sh

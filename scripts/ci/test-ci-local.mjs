@@ -82,6 +82,15 @@ assert.ok(
   ),
   "quality checks must run the egress observer's security tests",
 );
+assert.ok(
+  packageManifest.scripts["quality:check"].includes("pnpm ci:static"),
+  "quality checks must run the CI policy checks locally",
+);
+assert.match(
+  packageManifest.scripts["ci:static"],
+  /run-static-policy-checks\.sh/,
+  "CI policy checks must be a single shared script",
+);
 
 function runBashScript(scriptPath, arguments_, environment = process.env) {
   return spawnSync("/bin/bash", [scriptPath, ...arguments_], {
@@ -125,6 +134,9 @@ try {
   );
   const auditEnvironment = {
     ...process.env,
+    // The pre-commit hook exports NODE_OPTIONS; it must not leak into the
+    // recorded command lines, which are compared exactly below.
+    NODE_OPTIONS: "",
     CI_LOCAL_TEST_LOG: mockLogPath,
     CI_LOCAL_TEST_REAL_NODE: process.execPath,
     PATH: `${mockBinDirectory}:${process.env.PATH}`,
@@ -163,16 +175,6 @@ try {
   assert.deepEqual(qualityCommands.trim().split("\n"), [
     "pnpm --filter @grumphya/api exec tsx scripts/prepare-test-database.ts",
     "pnpm NODE_OPTIONS=--no-experimental-webstorage quality:check",
-    "node scripts/security/test-audit-contract.mjs",
-    "node scripts/release/test-release-manifest.mjs",
-    "node scripts/ci/test-deploy-policy.mjs",
-    "node scripts/security/test-security-evidence-integrity.mjs",
-    "node apps/web/scripts/test-summarize-lighthouse.mjs",
-    "node scripts/ci/test-deploy-workflow.mjs",
-    "node scripts/ci/test-sonarqube-config.mjs",
-    "node scripts/ci/test-pre-push-hook.mjs",
-    "bash -n docker/vps-deploy.sh scripts/release/test-vps-deploy.sh",
-    "bash scripts/release/test-vps-deploy.sh",
   ]);
 
   await rm(mockLogPath, { force: true });
