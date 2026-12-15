@@ -1,0 +1,151 @@
+// Home entrance: the stage opens once when Home mounts.
+//
+// Every layer moves with the individual `translate`/`scale` properties so the
+// `transform` each layer already uses for its placement stays untouched.
+// Nothing starts transparent: the hero text (LCP on mobile) paints on the first
+// frame, and the motion never changes layout, so CLS is unaffected.
+
+$home-entrance-spring: cubic-bezier(0.22, 1.25, 0.36, 1);
+$home-entrance-ease-out: cubic-bezier(0.2, 0.75, 0.25, 1);
+
+// The curtain falls with gravity, overshoots and settles.
+@keyframes home-curtain-drop {
+  0% {
+    translate: 0 -100%;
+    animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.35);
+  }
+
+  65% {
+    translate: 0 5%;
+    animation-timing-function: ease-out;
+  }
+
+  82% {
+    translate: 0 -2%;
+    animation-timing-function: ease-in-out;
+  }
+
+  100% {
+    translate: 0 0;
+  }
+}
+
+@keyframes home-audience-rise {
+  from {
+    translate: 0 100%;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes home-spotlight-on {
+  0% {
+    opacity: 0;
+  }
+
+  30% {
+    opacity: 0.7;
+  }
+
+  45% {
+    opacity: 0.1;
+  }
+
+  60%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes home-mascot-enter {
+  from {
+    translate: 0 64px;
+    scale: 0.92;
+  }
+
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes home-hero-line-enter {
+  from {
+    translate: -36px 0;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+// Full-width hero lines on narrow screens would be clipped by a sideways entry.
+@keyframes home-hero-line-rise {
+  from {
+    translate: 0 14px;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+@keyframes home-workspace-enter {
+  from {
+    translate: 0 24px;
+  }
+
+  to {
+    translate: 0 0;
+  }
+}
+
+.home-page::before {
+  animation: home-curtain-drop 1000ms linear both;
+}
+
+.home-page::after {
+  animation: home-audience-rise 700ms $home-entrance-ease-out 150ms both;
+}
+
+.home-hero-stage:not(.home-hero-stage-mobile) .home-stage-light {
+  animation: home-spotlight-on 800ms steps(1, end) 550ms both;
+}
+
+.home-hero-stage .home-mascot-art {
+  transform-origin: 50% 100%;
+  animation: home-mascot-enter 700ms $home-entrance-spring 750ms both;
+}
+
+.home-heading-copy .hero-line-yellow {
+  animation: home-hero-line-enter 500ms $home-entrance-spring 120ms both;
+}
+
+.home-heading-copy .hero-line-pink {
+  animation: home-hero-line-enter 500ms $home-entrance-spring 240ms both;
+}
+
+.home-page .home-workspace {
+  animation: home-workspace-enter 550ms $home-entrance-ease-out 300ms both;
+}
+
+@media (max-width: 640px) {
+  .home-heading-copy .hero-line-yellow,
+  .home-heading-copy .hero-line-pink {
+    animation-name: home-hero-line-rise;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-page::before,
+  .home-page::after,
+  .home-hero-stage:not(.home-hero-stage-mobile) .home-stage-light,
+  .home-hero-stage .home-mascot-art,
+  .home-heading-copy .hero-line-yellow,
+  .home-heading-copy .hero-line-pink,
+  .home-page .home-workspace {
+    animation: none;
+  }
+}

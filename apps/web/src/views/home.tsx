@@ -1,4 +1,5 @@
 import "./home.scss";
+import "./home-entrance.scss";
 import { useAnonymousUsage } from "../shared/hooks/use-anonymous-usage";
 import { ErrorPages } from "../features/error-pages/error-pages";
 import { usePersistentTheme } from "../shared/hooks/use-persistent-theme";
