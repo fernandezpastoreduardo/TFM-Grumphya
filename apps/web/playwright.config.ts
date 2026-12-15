@@ -39,6 +39,8 @@ export default defineConfig({
         WEB_ORIGIN: `http://127.0.0.1:${WEB_TEST_PORT}`,
         ACCESS_TOKEN_SECRET:
           "playwright-isolated-test-secret-with-at-least-32-bytes",
+        LOGIN_CHALLENGE_SECRET:
+          "playwright-isolated-login-challenge-secret-32-bytes",
       },
     },
     {

@@ -37,6 +37,7 @@ if (existsSync(envFile)) {
     ["POSTGRES_ADMIN_PASSWORD", randomBytes(32).toString("base64url")],
     ["ANONYMOUS_IP_HMAC_SECRET", randomBytes(32).toString("base64url")],
     ["ACCESS_TOKEN_SECRET", randomBytes(48).toString("base64url")],
+    ["LOGIN_CHALLENGE_SECRET", randomBytes(48).toString("base64url")],
     ["PGHOST", "127.0.0.1"],
     ["PGPORT", "5433"],
     ["PGDATABASE", "grumphya_dev"],
@@ -65,12 +66,14 @@ const runtimePassword = randomBytes(32).toString("base64url");
 const adminPassword = randomBytes(32).toString("base64url");
 const ipHmacSecret = randomBytes(32).toString("base64url");
 const accessTokenSecret = randomBytes(48).toString("base64url");
+const loginChallengeSecret = randomBytes(48).toString("base64url");
 const contents = [
   `GRUMPHYA_DB_PASSWORD=${runtimePassword}`,
   `PGPASSWORD=${runtimePassword}`,
   `POSTGRES_ADMIN_PASSWORD=${adminPassword}`,
   `ANONYMOUS_IP_HMAC_SECRET=${ipHmacSecret}`,
   `ACCESS_TOKEN_SECRET=${accessTokenSecret}`,
+  `LOGIN_CHALLENGE_SECRET=${loginChallengeSecret}`,
   "PGHOST=127.0.0.1",
   "PGPORT=5433",
   "PGDATABASE=grumphya_dev",

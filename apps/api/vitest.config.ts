@@ -3,6 +3,9 @@ import { defineConfig } from "vitest/config";
 export default defineConfig({
   test: {
     environment: "node",
+    env: {
+      LOGIN_CHALLENGE_SECRET: "test-login-challenge-secret-0123456789",
+    },
     maxWorkers: 2,
     include: ["src/**/*.spec.ts"],
     coverage: {

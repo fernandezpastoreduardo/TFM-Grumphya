@@ -105,6 +105,7 @@ for variable in \
   export "$variable=$TEST_DATABASE_URL"
 done
 export ACCESS_TOKEN_SECRET=ci-only-secret-with-more-than-32-bytes
+export LOGIN_CHALLENGE_SECRET=ci-only-login-challenge-secret-with-more-than-32-bytes
 export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--no-experimental-webstorage"
 
 pnpm --filter @grumphya/api exec tsx scripts/prepare-test-database.ts

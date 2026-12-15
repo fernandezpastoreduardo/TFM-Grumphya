@@ -34,6 +34,7 @@ if [[ "$MODE" == all || "$MODE" == quality ]]; then
     export "$variable=$TEST_DATABASE_URL"
   done
   export ACCESS_TOKEN_SECRET=ci-only-secret-with-more-than-32-bytes
+  export LOGIN_CHALLENGE_SECRET=ci-only-login-challenge-secret-with-more-than-32-bytes
   pnpm ci:verify quality
 fi
 

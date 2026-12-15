@@ -89,6 +89,7 @@ fi
 
 cat > "$TEMP_ROOT/.secrets/grumphya_env" <<'EOF'
 ACCESS_TOKEN_SECRET=ci-fake-access-token-secret-never-use-in-production-0000000000000000
+LOGIN_CHALLENGE_SECRET=ci-fake-login-challenge-secret-never-use-in-production-000000000000
 ANONYMOUS_IP_HMAC_SECRET=ci-fake-anonymous-ip-secret-never-use-in-production-0000000000000000
 AUDIT_ENABLED=false
 EOF
@@ -1242,9 +1243,27 @@ const build = JSON.parse(readFileSync(process.argv[3], "utf8"));
 assert.equal(build.revision, expectedRevision);
 NODE
 
+# Public health (through Caddy) exposes liveness and readiness only.
 curl --insecure --fail --silent --show-error \
   "https://localhost:$HTTPS_PORT/api/health" -o "$TEMP_ROOT/health.json"
-node - "$DEPLOY_SHA" "$TEMP_ROOT/health.json" <<'NODE'
+node - "$TEMP_ROOT/health.json" <<'NODE'
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const health = JSON.parse(readFileSync(process.argv[2], "utf8"));
+assert.equal(health.status, "ok");
+assert.equal(health.database, "ok");
+NODE
+# Diagnostic fields (revision, pgvector) are returned only to loopback callers,
+# so they are read from inside the API container.
+"${compose[@]}" exec --no-TTY api node -e '
+  fetch("https://127.0.0.1:3000/api/health")
+    .then(async (response) => {
+      if (!response.ok) throw new Error("health");
+      process.stdout.write(JSON.stringify(await response.json()));
+    })
+    .catch(() => { process.exitCode = 1; });
+' > "$TEMP_ROOT/api-health.json"
+node - "$DEPLOY_SHA" "$TEMP_ROOT/api-health.json" <<'NODE'
 const assert = require("node:assert/strict");
 const { readFileSync } = require("node:fs");
 const expectedRevision = process.argv[2];
