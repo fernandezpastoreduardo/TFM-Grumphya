@@ -72,6 +72,11 @@ margin.
   representar a Grumphya sentada como jueza con toga, peluca judicial y mazo,
   porque estos elementos expresan la idea de evaluar. Esta excepción se limita
   a esa escena y no relaja la regla de vestuario para otros assets.
+  Las capas `apps/web/public/assets/grumphya/eyes/home-judge-eye-{left,right}-{base,lid,pupil}.png`
+  solo animan los ojos de ese mismo hero (párpado y pupila); no crean una pose
+  nueva. Son recortes de cada ojo (72 × 55 px el izquierdo, 82 × 47 px el derecho)
+  posicionados sobre el marco de 400 × 400 px de `home-grumpy-judge.webp`: si cambia
+  ese webp, hay que revisar las capas y las posiciones `.home-mascot-eye-*` de `home.scss`.
 - Al generar una ilustración, incluir una referencia visual aprobada en el
   proceso y revisar el PNG final a tamaño real sobre fondos claros y oscuros.
   Rechazar y regenerar cualquier resultado que cambie la cara, el contorno, la

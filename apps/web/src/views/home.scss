@@ -2175,6 +2175,100 @@
   object-fit: contain;
 }
 
+.home-creature-interactive .home-mascot-art {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  aspect-ratio: 1;
+  container-type: inline-size;
+  --gaze-x: 0;
+  --gaze-y: 0;
+}
+
+.home-mascot-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.home-mascot-eye {
+  position: absolute;
+}
+
+/* Eye boxes in the 400 x 400 frame of home-grumpy-judge.webp */
+.home-mascot-eye-left {
+  left: 34.25%;
+  top: 25.25%;
+  width: 18%;
+  height: 13.75%;
+}
+
+.home-mascot-eye-right {
+  left: 57%;
+  top: 34.5%;
+  width: 20.5%;
+  height: 11.75%;
+}
+
+/* Eyelid: hidden while open, drops from the top over the eye while blinking. */
+.home-mascot-lid {
+  transform: scaleY(0);
+  transform-origin: 50% 0;
+  transition: transform 90ms ease-out;
+}
+
+.home-mascot-art.is-blinking .home-mascot-lid {
+  transform: scaleY(1);
+  transition: transform 70ms ease-in;
+}
+
+/* The white eye shape stays visible under the lid while blinking. */
+.home-mascot-art.is-blinking .home-mascot-pupil-clip {
+  opacity: 0;
+}
+
+/* The pupil is clipped by the open-eye shape of the original illustration. */
+.home-mascot-pupil-clip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transition: opacity 40ms linear;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+.home-mascot-pupil-clip-left {
+  -webkit-mask-image: url("/assets/grumphya/eyes/home-judge-eye-left-base.png");
+  mask-image: url("/assets/grumphya/eyes/home-judge-eye-left-base.png");
+}
+
+.home-mascot-pupil-clip-right {
+  -webkit-mask-image: url("/assets/grumphya/eyes/home-judge-eye-right-base.png");
+  mask-image: url("/assets/grumphya/eyes/home-judge-eye-right-base.png");
+}
+
+/* 1cqw = 4 frame px: gaze values are expressed in frame pixels. */
+.home-mascot-pupil {
+  transform: translate(
+    calc(var(--gaze-x) * 0.25cqw),
+    calc(var(--gaze-y) * 0.25cqw)
+  );
+  transition: transform 110ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-mascot-pupil,
+  .home-mascot-lid {
+    transition: none;
+  }
+}
+
 .home-hero-stage .home-creature-image {
   object-position: center bottom;
 }
