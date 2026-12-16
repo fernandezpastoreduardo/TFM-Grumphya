@@ -14,6 +14,7 @@ module.exports = {
         `http://127.0.0.1:${WEB_PORT}/`,
         `http://127.0.0.1:${WEB_PORT}/precios`,
         `http://127.0.0.1:${WEB_PORT}/lo-peor-de-lo-peor`,
+        `http://127.0.0.1:${WEB_PORT}/descargate`,
       ],
       numberOfRuns: 3,
       chromePath: chromium.executablePath(),

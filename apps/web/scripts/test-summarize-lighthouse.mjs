@@ -6,7 +6,7 @@ import { join } from "node:path";
 
 const SCRIPT_PATH = "apps/web/scripts/summarize-lighthouse.mjs";
 const COMMIT_SHA = "a".repeat(40);
-const PAGES = ["/", "/precios", "/lo-peor-de-lo-peor"];
+const PAGES = ["/", "/precios", "/lo-peor-de-lo-peor", "/descargate"];
 const DEVICES = ["mobile", "desktop"];
 const REPORT_NAME = "home-0.report.json";
 const tempRoot = await mkdtemp(join(tmpdir(), "grumphya-lighthouse-summary-"));
@@ -66,7 +66,7 @@ try {
   const success = runSummary();
   assert.equal(success.status, 0, success.stderr);
   const summary = JSON.parse(await readFile(outputPath, "utf8"));
-  assert.equal(summary.runs.length, 6);
+  assert.equal(summary.runs.length, 8);
   const homeMobile = summary.runs.find(
     (run) => run.page === "home" && run.device === "mobile",
   );
@@ -98,6 +98,20 @@ try {
         delete report.audits["largest-contentful-paint"].numericValue;
       },
       error: /Faltan métricas Lighthouse/,
+    },
+    {
+      name: "unknown page path",
+      change: (report) => {
+        report.finalDisplayedUrl = `${report.finalDisplayedUrl.replace(/\/$/u, "")}/no-existe`;
+      },
+      error: /Informe Lighthouse inesperado/,
+    },
+    {
+      name: "missing category score",
+      change: (report) => {
+        delete report.categories.seo;
+      },
+      error: /Faltan puntuaciones Lighthouse/,
     },
     {
       name: "unexpected report origin",

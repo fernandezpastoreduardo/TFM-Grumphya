@@ -3,6 +3,7 @@ import {
   type AccreditationRecord,
 } from "./accreditation-verification";
 import type { AnonymousUsage } from "./hooks/use-anonymous-usage";
+import type { RoastRankingItem } from "../features/roast/services/get-roast-ranking";
 
 export const LIGHTHOUSE_ANONYMOUS_USAGE_RESPONSE: AnonymousUsage = {
   ideas: { limit: 3, used: 0, remaining: 3 },
@@ -25,3 +26,12 @@ export const LIGHTHOUSE_ACCREDITATION_RESPONSE: AccreditationRecord = {
   assurances: [],
   disclaimer: "Demostración académica sin certificación externa.",
 };
+
+// Synthetic ranking rows that satisfy the public roast ranking contract.
+export const LIGHTHOUSE_ROAST_RANKING_RESPONSE: RoastRankingItem[] = [
+  { username: "sintetico-lhci-01", roastMessagesSent: 42, avatarUrl: null },
+  { username: "sintetico-lhci-02", roastMessagesSent: 37, avatarUrl: null },
+  { username: "sintetico-lhci-03", roastMessagesSent: 25, avatarUrl: null },
+  { username: "sintetico-lhci-04", roastMessagesSent: 14, avatarUrl: null },
+  { username: "sintetico-lhci-05", roastMessagesSent: 6, avatarUrl: null },
+];

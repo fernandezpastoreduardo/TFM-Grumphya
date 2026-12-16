@@ -97,6 +97,12 @@ if (previousFormFactor === undefined) {
 }
 assert.equal(desktopLighthouseConfig.ci.collect.settings.preset, "desktop");
 assert.equal(mobileLighthouseConfig.ci.collect.settings.preset, undefined);
+assert.ok(
+  desktopLighthouseConfig.ci.collect.url.some((url) =>
+    url.endsWith("/descargate"),
+  ),
+  "Lighthouse CI must audit /descargate",
+);
 assert.equal(desktopLighthouseConfig.ci.collect.settings.throttling, undefined);
 assert.match(
   desktopLighthouseConfig.ci.collect.startServerCommand,

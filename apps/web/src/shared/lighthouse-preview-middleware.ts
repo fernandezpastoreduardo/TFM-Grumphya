@@ -3,7 +3,10 @@ import { LIGHTHOUSE_WORST_IDEAS_RESPONSES } from "../features/worst-ideas/lighth
 import {
   LIGHTHOUSE_ACCREDITATION_RESPONSE,
   LIGHTHOUSE_ANONYMOUS_USAGE_RESPONSE,
+  LIGHTHOUSE_ROAST_RANKING_RESPONSE,
 } from "./lighthouse-preview-fixtures";
+
+const ROAST_RANKING_PATH = "/api/roast-ranking";
 
 function getFixture(
   method: string | undefined,
@@ -15,6 +18,7 @@ function getFixture(
   ) {
     return LIGHTHOUSE_ACCREDITATION_RESPONSE;
   }
+  if (pathname === ROAST_RANKING_PATH) return LIGHTHOUSE_ROAST_RANKING_RESPONSE;
   return LIGHTHOUSE_WORST_IDEAS_RESPONSES.get(pathname);
 }
 

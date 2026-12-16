@@ -8,6 +8,7 @@ const PAGE_BY_PATH = new Map([
   ["/", "home"],
   ["/precios", "precios"],
   ["/lo-peor-de-lo-peor", "lo-peor-de-lo-peor"],
+  ["/descargate", "descargate"],
 ]);
 const SCORE_KEYS = ["performance", "accessibility", "best-practices", "seo"];
 const AUDIT_KEYS = {
@@ -16,7 +17,8 @@ const AUDIT_KEYS = {
   tbtMs: "total-blocking-time",
   speedIndexMs: "speed-index",
 };
-const EXPECTED_COMBINATIONS = 6;
+const DEVICE_COUNT = 2;
+const EXPECTED_COMBINATIONS = PAGE_BY_PATH.size * DEVICE_COUNT;
 const EXPECTED_SAMPLES = 3;
 
 async function findReports(directory) {

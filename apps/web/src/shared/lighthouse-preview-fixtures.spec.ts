@@ -1,9 +1,15 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+import { getRoastRanking } from "../features/roast/services/get-roast-ranking";
 import {
   LIGHTHOUSE_ACCREDITATION_RESPONSE,
   LIGHTHOUSE_ANONYMOUS_USAGE_RESPONSE,
+  LIGHTHOUSE_ROAST_RANKING_RESPONSE,
 } from "./lighthouse-preview-fixtures";
 import { createLighthousePreviewMiddleware } from "./lighthouse-preview-middleware";
+
+const ROAST_RANKING_PATH = "/api/roast-ranking";
+const ROAST_RANKING_ENTRY_KEYS = ["avatarUrl", "roastMessagesSent", "username"];
+const ROAST_RANKING_SIZE = 5;
 
 type PreviewRequest = { method: string; url: string };
 type PreviewResponse = {
@@ -60,6 +66,49 @@ describe("Lighthouse preview fixtures", () => {
     expect(JSON.parse(accreditation.body ?? "").id).toBe(
       LIGHTHOUSE_ACCREDITATION_RESPONSE.id,
     );
+  });
+
+  it("serves a synthetic roast ranking that passes the public contract", () => {
+    const handler = createLighthousePreviewMiddleware(true) as PreviewHandler;
+    expect(handler).toBeDefined();
+    if (!handler) return;
+
+    const ranking = requestFixture(handler, "GET", ROAST_RANKING_PATH);
+    expect(ranking.status).toBe(200);
+    expect(ranking.headers.get("Cache-Control")).toBe("no-store");
+    const entries: unknown = JSON.parse(ranking.body ?? "");
+    expect(entries).toEqual(LIGHTHOUSE_ROAST_RANKING_RESPONSE);
+    expect(Array.isArray(entries)).toBe(true);
+    if (!Array.isArray(entries)) return;
+    expect(entries).toHaveLength(ROAST_RANKING_SIZE);
+    for (const entry of entries as Record<string, unknown>[]) {
+      expect(Object.keys(entry).sort()).toEqual(ROAST_RANKING_ENTRY_KEYS);
+      expect(typeof entry.username).toBe("string");
+      expect((entry.username as string).trim().length).toBeGreaterThan(0);
+      expect(entry.username as string).toMatch(/sintetico/);
+      expect(Number.isSafeInteger(entry.roastMessagesSent)).toBe(true);
+      expect(entry.roastMessagesSent as number).toBeGreaterThan(0);
+      expect(entry.avatarUrl).toBeNull();
+    }
+  });
+
+  it("passes the roast ranking fixture through the real client validation", async () => {
+    const handler = createLighthousePreviewMiddleware(true) as PreviewHandler;
+    expect(handler).toBeDefined();
+    if (!handler) return;
+    const ranking = requestFixture(handler, "GET", ROAST_RANKING_PATH);
+    const fetchSpy = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(ranking.body, { status: 200 }));
+
+    await expect(getRoastRanking()).resolves.toEqual(
+      LIGHTHOUSE_ROAST_RANKING_RESPONSE,
+    );
+    expect(fetchSpy).toHaveBeenCalledWith(
+      ROAST_RANKING_PATH,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    fetchSpy.mockRestore();
   });
 
   it("keeps unlisted API routes unavailable and passes non-API paths onward", () => {
