@@ -1,6 +1,7 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { RoastRanking } from "./RoastRanking";
+import { ROAST_RANKING_SKELETON_ROW_COUNT } from "./roast-ranking.constants";
 
 const RANKING = [
   { username: "GrumpyWinner", roastMessagesSent: 30 },
@@ -77,6 +78,16 @@ describe("RoastRanking", () => {
       screen.getByText(/Todavía no hay usuarios en el ranking/i),
     ).toBeInTheDocument();
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  });
+
+  it("reserves the loaded ranking rows from the first paint while loading", () => {
+    const { container } = render(
+      <RoastRanking state={{ status: "loading" }} onRetry={vi.fn()} />,
+    );
+
+    expect(
+      container.querySelectorAll(".roast-ranking-skeleton-row"),
+    ).toHaveLength(ROAST_RANKING_SKELETON_ROW_COUNT);
   });
 
   it("shows loading and retryable error states accessibly", async () => {

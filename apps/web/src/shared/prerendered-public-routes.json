@@ -46,7 +46,11 @@
       "description": "Prueba el roast de Grumphya y recibe una respuesta irónica a tu idea, con límites de uso claros."
     },
     "manifestEntry": "src/features/roast/roast.tsx",
-    "developmentStyles": ["/src/features/roast/roast.scss"],
+    "sharedManifestEntries": ["src/views/section-page.tsx"],
+    "developmentStyles": [
+      "/src/features/roast/components/roast-hero.scss",
+      "/src/features/roast/roast.scss"
+    ],
     "requiredCopy": ["Descárgate a gusto"],
     "preloadImages": [
       {

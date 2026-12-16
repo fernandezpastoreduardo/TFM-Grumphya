@@ -1,5 +1,7 @@
 import { lazy, Suspense, type ComponentProps, type RefObject } from "react";
 import { RoastInput } from "./RoastInput";
+import { RoastPlanCallout } from "./RoastPlanCallout";
+import { RoastQuota } from "./RoastQuota";
 import { RoastRanking, type RoastRankingState } from "./RoastRanking";
 import { RoastThread } from "./RoastThread";
 import type { SentRoastMessage } from "../roast.models";
@@ -29,9 +31,12 @@ type RoastWorkspaceProps = {
   isAdmin: boolean;
   showDemoExchanges: boolean;
   sentMessages: SentRoastMessage[];
+  pendingMessage: string | null;
   rankingState: RoastRankingState;
   shouldShowRoastPlanCallout: boolean;
   onRankingRetry: () => void;
+  onSubmitStart: (message: string) => void;
+  onSubmitSettled: () => void;
   onSubmitted: (message: string, reply: string) => void;
   onUsageRefresh: () => Promise<void>;
   onAccountUsageRefresh?: RoastInputProps["onAccountUsageRefresh"];
@@ -57,9 +62,12 @@ export function RoastWorkspace({
   isAdmin,
   showDemoExchanges,
   sentMessages,
+  pendingMessage,
   rankingState,
   shouldShowRoastPlanCallout,
   onRankingRetry,
+  onSubmitStart,
+  onSubmitSettled,
   onSubmitted,
   onUsageRefresh,
   onAccountUsageRefresh,
@@ -80,14 +88,16 @@ export function RoastWorkspace({
         aria-labelledby="roast-demo-title"
       >
         <div className="content-card-heading">
-          <div>
+          <div className="roast-demo-heading">
             <span className="eyebrow">Últimos intercambios</span>
             <h2 id="roast-demo-title">La conversación va regular</h2>
           </div>
-          <span className="demo-counter" aria-label={quotaAriaLabel}>
-            {isAdmin ? "∞" : (remainingAttempts ?? "…")}{" "}
-            {!isAdmin ? <small>/ {quotaLimit}</small> : null}
-          </span>
+          <RoastQuota
+            isAdmin={isAdmin}
+            remaining={remainingAttempts}
+            limit={quotaLimit}
+            ariaLabel={quotaAriaLabel}
+          />
         </div>
         {showDemoExchanges ? (
           <p className="prototype-stamp">
@@ -99,6 +109,7 @@ export function RoastWorkspace({
           remainingAttempts={remainingAttempts}
           showDemoExchanges={showDemoExchanges}
           sentMessages={sentMessages}
+          pendingMessage={pendingMessage}
         />
         <RoastInput
           remainingAttempts={remainingAttempts}
@@ -110,6 +121,8 @@ export function RoastWorkspace({
           onDailyQuotaExhausted={onDailyQuotaExhausted}
           onReplyUnavailable={onReplyUnavailable}
           onEmailVerificationRequired={onEmailVerificationRequired}
+          onSubmitStart={onSubmitStart}
+          onSubmitSettled={onSubmitSettled}
         />
         <p className="prototype-stamp">
           {showDemoExchanges
@@ -119,25 +132,8 @@ export function RoastWorkspace({
       </section>
       <div className="roast-sidebar">
         <RoastRanking state={rankingState} onRetry={onRankingRetry} />
-        {shouldShowRoastPlanCallout ? (
-          <aside className="roast-aside">
-            <div className="aside-creature" aria-hidden="true" />
-            <h2>¿Te has quedado con ganas?</h2>
-            <p>
-              El plan Faltón amplía tus envíos diarios. Once, sí. A alguien le
-              hizo gracia el número.
-            </p>
-            <a className="button-primary" href="/precios">
-              Ver el plan Faltón
-            </a>
-            <p className="privacy-footnote">
-              No uses esto para enviar datos personales. Una cookie recuerda tus
-              tres envíos gratuitos y una señal temporal derivada de la IP ayuda
-              a frenar abusos.
-            </p>
-          </aside>
-        ) : null}
       </div>
+      {shouldShowRoastPlanCallout ? <RoastPlanCallout /> : null}
       {isDailyQuotaDialogOpen ? (
         <Suspense fallback={null}>
           <UsageLimitDialog

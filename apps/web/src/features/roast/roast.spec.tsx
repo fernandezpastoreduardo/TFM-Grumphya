@@ -2,6 +2,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Roast } from "./roast";
+import { RoastPageHero } from "./roast-page-hero";
+import { RoastSwingProvider } from "./roast-swing-context";
 
 const ROAST_INPUT_LABEL = /tu insulto/i;
 const SUBMIT_ROAST_LABEL = /enviar insulto/i;
@@ -11,6 +13,18 @@ const FIRST_SAMPLE_ROAST =
 const SUBMITTED_ROAST = "Una app que cobra por mis ideas";
 const SERVER_ROAST_REPLY = "Respuesta del servidor.";
 const ROAST_REPLY_UNAVAILABLE_CODE = "ROAST_REPLY_UNAVAILABLE";
+const TYPING_STATUS = /grumphya está escribiendo/i;
+const ROAST_HEADING_NAME = "Descárgate a gusto";
+const ISOTYPE_SRC = "/assets/grumphya/mascot-isotype.svg";
+const ROAST_THREAD_SELECTOR = ".roast-thread";
+const ROAST_GLOVE_SELECTOR = ".roast-glove";
+const USED_GLOVE_SELECTOR = ".roast-glove-used";
+const ROAST_HERO_IMAGE_SELECTOR = ".roast-hero-image";
+const SWING_CLASS = "roast-hero-image-swing";
+const FREE_QUOTA_LABEL = "1 de 3 envíos gratuitos restantes";
+const FALTON_QUOTA_LABEL = "8 de 11 envíos disponibles hoy";
+const DEMO_FOOTNOTE = /los intercambios iniciales son ejemplos/i;
+const RANKING_SKELETON_ROW_SELECTOR = ".roast-ranking-skeleton-row";
 
 const mocks = vi.hoisted(() => ({
   session: {
@@ -61,6 +75,16 @@ vi.mock("../../shared/hooks/use-pending-email-verification", () => ({
   }),
 }));
 
+// Mirrors the page: the eager hero and the workspace share one swing state.
+function renderRoast() {
+  return render(
+    <RoastSwingProvider>
+      <RoastPageHero />
+      <Roast />
+    </RoastSwingProvider>,
+  );
+}
+
 describe("Roast", () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -87,7 +111,7 @@ describe("Roast", () => {
       roastsPlanActive: true,
     };
 
-    render(<Roast />);
+    renderRoast();
 
     expect(
       screen.getByLabelText("8 de 11 envíos disponibles hoy"),
@@ -109,17 +133,33 @@ describe("Roast", () => {
       roastsPlanActive: true,
       isAdmin: true,
     };
-    render(<Roast />);
+    renderRoast();
     expect(screen.getByLabelText("Envíos ilimitados")).toBeInTheDocument();
     expect(screen.getByText(/tienes envíos ilimitados/i)).toBeInTheDocument();
     expect(screen.queryByText(/de Infinity/i)).not.toBeInTheDocument();
   });
 
-  it("waits for the signed-in account's plan before showing the callout", () => {
+  it("keeps the callout in place while the signed-in account's plan is still loading", () => {
     mocks.session.isAuthenticated = true;
     mocks.session.accountAttempts = null;
 
-    render(<Roast />);
+    renderRoast();
+
+    expect(
+      screen.getByRole("heading", { name: ROAST_PLAN_CALLOUT_HEADING }),
+    ).toBeInTheDocument();
+  });
+
+  it("hides the callout once the signed-in account confirms an active roast plan", () => {
+    mocks.session.isAuthenticated = true;
+    mocks.session.accountAttempts = {
+      ideas: 0,
+      roasts: 8,
+      ideasPlanActive: false,
+      roastsPlanActive: true,
+    };
+
+    renderRoast();
 
     expect(
       screen.queryByRole("heading", { name: ROAST_PLAN_CALLOUT_HEADING }),
@@ -135,7 +175,7 @@ describe("Roast", () => {
       roastsPlanActive: true,
     };
 
-    render(<Roast />);
+    renderRoast();
 
     expect(
       screen.getByLabelText("0 de 11 envíos disponibles hoy"),
@@ -176,7 +216,7 @@ describe("Roast", () => {
           ),
       ),
     );
-    render(<Roast />);
+    renderRoast();
 
     await user.type(
       screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
@@ -205,7 +245,7 @@ describe("Roast", () => {
       roastsPlanActive: false,
     };
 
-    render(<Roast />);
+    renderRoast();
 
     expect(
       screen.getByLabelText("3 de 3 envíos gratuitos restantes"),
@@ -225,7 +265,7 @@ describe("Roast", () => {
       roasts: { limit: 3, used: 2, remaining: 1 },
     };
 
-    render(<Roast />);
+    renderRoast();
 
     expect(
       screen.getByLabelText("1 de 3 envíos gratuitos restantes"),
@@ -249,7 +289,7 @@ describe("Roast", () => {
       roastMessagesSent: 2,
     };
 
-    render(<Roast />);
+    renderRoast();
 
     expect(screen.queryByText(FIRST_SAMPLE_ROAST)).not.toBeInTheDocument();
     expect(
@@ -258,7 +298,7 @@ describe("Roast", () => {
   });
 
   it("clarifies that only the opening exchanges are examples", () => {
-    render(<Roast />);
+    renderRoast();
 
     expect(screen.getByText(/conversaciones de ejemplo/i)).toBeVisible();
     expect(
@@ -285,12 +325,12 @@ describe("Roast", () => {
       roasts: { limit: 3, used: 1, remaining: 2 },
     };
 
-    render(<Roast />);
+    renderRoast();
 
     expect(screen.queryByText(FIRST_SAMPLE_ROAST)).not.toBeInTheDocument();
   });
 
-  it("replaces the demo with the user's submitted exchange and scrolls it into view", async () => {
+  it("replaces the demo with the user's submitted exchange and reveals it in the page", async () => {
     const user = userEvent.setup();
     const fetchMock = vi.fn(
       async () =>
@@ -300,13 +340,15 @@ describe("Roast", () => {
         }),
     );
     vi.stubGlobal("fetch", fetchMock);
-    const { container } = render(<Roast />);
-    const thread = container.querySelector(".roast-thread");
-    if (!thread) throw new Error("Roast thread was not rendered");
-    Object.defineProperty(thread, "scrollHeight", {
+    const scrollIntoView = vi.fn();
+    Object.defineProperty(Element.prototype, "scrollIntoView", {
       configurable: true,
-      value: 640,
+      value: scrollIntoView,
     });
+    const { container } = renderRoast();
+    const thread = container.querySelector(ROAST_THREAD_SELECTOR);
+    if (!thread) throw new Error("Roast thread was not rendered");
+    expect(scrollIntoView).not.toHaveBeenCalled();
 
     expect(screen.getByText(FIRST_SAMPLE_ROAST)).toBeInTheDocument();
 
@@ -321,8 +363,9 @@ describe("Roast", () => {
     });
     expect(screen.getByText(SUBMITTED_ROAST)).toBeInTheDocument();
     expect(screen.getByText(SERVER_ROAST_REPLY)).toBeInTheDocument();
-    expect(thread.scrollTop).toBe(640);
+    expect(scrollIntoView).toHaveBeenCalledWith({ block: "end" });
     expect(fetchMock).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 
   it("shows the reply failure dialog and keeps the draft for retry", async () => {
@@ -337,7 +380,7 @@ describe("Roast", () => {
       ),
     );
     vi.stubGlobal("fetch", fetchMock);
-    render(<Roast />);
+    renderRoast();
     const input = screen.getByRole("textbox", { name: ROAST_INPUT_LABEL });
     await user.type(input, SUBMITTED_ROAST);
     await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
@@ -366,7 +409,7 @@ describe("Roast", () => {
     const fetchMock = vi.fn();
     vi.stubGlobal("fetch", fetchMock);
     const user = userEvent.setup();
-    render(<Roast />);
+    renderRoast();
 
     await user.type(
       screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
@@ -388,7 +431,7 @@ describe("Roast", () => {
       { username: "TeaSpiller", roastMessagesSent: 21 },
     ]);
 
-    const { container } = render(<Roast />);
+    const { container } = renderRoast();
 
     await waitFor(() => {
       expect(screen.getByText("GrumpyWinner")).toBeInTheDocument();
@@ -398,8 +441,262 @@ describe("Roast", () => {
     expect(sidebar).toContainElement(
       screen.getByRole("region", { name: /faltón máximo/i }),
     );
-    expect(sidebar).toContainElement(
-      screen.getByRole("heading", { name: ROAST_PLAN_CALLOUT_HEADING }),
+    const layout = container.querySelector(".roast-layout");
+    const callout = screen.getByRole("complementary");
+    expect(layout).toContainElement(callout);
+    expect(sidebar).not.toContainElement(callout);
+  });
+
+  it("renders the demo exchanges and their footnote on the first paint", () => {
+    const { container } = renderRoast();
+
+    expect(screen.getByText(FIRST_SAMPLE_ROAST)).toBeInTheDocument();
+    expect(screen.getByText(DEMO_FOOTNOTE)).toBeInTheDocument();
+    expect(
+      container.querySelector(RANKING_SKELETON_ROW_SELECTOR),
+    ).not.toBeNull();
+  });
+
+  it("shows the user's message and a typing bubble while the reply is pending", async () => {
+    const user = userEvent.setup();
+    let resolveReply: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveReply = resolve;
+          }),
+      ),
     );
+    const { container } = renderRoast();
+    const thread = container.querySelector(ROAST_THREAD_SELECTOR);
+    if (!thread) throw new Error("Roast thread was not rendered");
+
+    await user.type(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+      SUBMITTED_ROAST,
+    );
+    await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
+
+    expect(thread).toHaveTextContent(SUBMITTED_ROAST);
+    expect(
+      screen.getByRole("status", { name: TYPING_STATUS }),
+    ).toBeInTheDocument();
+
+    resolveReply(
+      new Response(JSON.stringify({ reply: SERVER_ROAST_REPLY }), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+
+    expect(await screen.findByText(SERVER_ROAST_REPLY)).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: TYPING_STATUS }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(FIRST_SAMPLE_ROAST)).not.toBeInTheDocument();
+    expect(thread.querySelectorAll(".roast-exchange")).toHaveLength(1);
+  });
+
+  it("removes the pending pair when the reply fails", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            code: ROAST_REPLY_UNAVAILABLE_CODE,
+            message: "La respuesta de roast no está disponible.",
+          },
+          { status: 503 },
+        ),
+      ),
+    );
+    renderRoast();
+
+    await user.type(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+      SUBMITTED_ROAST,
+    );
+    await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
+
+    await screen.findByRole("dialog", { name: "Se nos ha derramado el café" });
+    expect(
+      screen.queryByRole("status", { name: TYPING_STATUS }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(SUBMITTED_ROAST)).not.toBeInTheDocument();
+  });
+
+  it("shows one glove per free roast, with the used ones faded", () => {
+    mocks.usage.usage = {
+      ideas: { limit: 3, used: 0, remaining: 3 },
+      roasts: { limit: 3, used: 2, remaining: 1 },
+    };
+    const { container } = renderRoast();
+
+    const quota = screen.getByLabelText(FREE_QUOTA_LABEL);
+    expect(quota.querySelectorAll(ROAST_GLOVE_SELECTOR)).toHaveLength(3);
+    expect(quota.querySelectorAll(USED_GLOVE_SELECTOR)).toHaveLength(2);
+    expect(container.querySelector(".demo-counter")).toBeNull();
+  });
+
+  it("shows a compact count instead of gloves for the Faltón quota", () => {
+    mocks.session.isAuthenticated = true;
+    mocks.session.accountAttempts = {
+      ideas: 0,
+      roasts: 8,
+      ideasPlanActive: false,
+      roastsPlanActive: true,
+    };
+    renderRoast();
+
+    const quota = screen.getByLabelText(FALTON_QUOTA_LABEL);
+    expect(quota).toHaveTextContent("8 / 11");
+    expect(quota.querySelectorAll(ROAST_GLOVE_SELECTOR)).toHaveLength(0);
+  });
+
+  it("renders the Grumphya avatar in replies with the isotype image", async () => {
+    const { container } = renderRoast();
+
+    const avatars = container.querySelectorAll(".creature-avatar");
+    expect(avatars.length).toBeGreaterThan(0);
+    avatars.forEach((avatar) => {
+      expect(avatar).toHaveAttribute("src", ISOTYPE_SRC);
+      expect(avatar).toHaveAttribute("alt", "");
+      expect(avatar).toHaveAttribute("aria-hidden", "true");
+    });
+  });
+
+  it("renders a single page heading with the decorative roast mascot", () => {
+    const { container } = renderRoast();
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: ROAST_HEADING_NAME }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    const mascot = container.querySelector(ROAST_HERO_IMAGE_SELECTOR);
+    expect(mascot).toHaveAttribute("alt", "");
+    expect(mascot).toHaveAttribute("fetchpriority", "high");
+    expect(mascot).not.toHaveAttribute("loading", "lazy");
+    expect(mascot?.getAttribute("srcset")).toContain(
+      "/assets/grumphya/descargate-boxing-bag-480.webp 480w",
+    );
+  });
+
+  it("starts the mascot swing each time the user sends a roast", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response(JSON.stringify({ reply: SERVER_ROAST_REPLY }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+      ),
+    );
+    const { container } = renderRoast();
+    expect(container.querySelector(ROAST_HERO_IMAGE_SELECTOR)).not.toHaveClass(
+      SWING_CLASS,
+    );
+
+    await user.type(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+      SUBMITTED_ROAST,
+    );
+    await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
+
+    await screen.findByText(SERVER_ROAST_REPLY);
+    expect(container.querySelector(ROAST_HERO_IMAGE_SELECTOR)).toHaveClass(
+      SWING_CLASS,
+    );
+  });
+
+  it("removes the pending pair and restores the draft when the anonymous quota rejects the roast", async () => {
+    const user = userEvent.setup();
+    let resolveRejection: (response: Response) => void = () => undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        () =>
+          new Promise<Response>((resolve) => {
+            resolveRejection = resolve;
+          }),
+      ),
+    );
+    renderRoast();
+
+    await user.type(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+      SUBMITTED_ROAST,
+    );
+    await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
+    expect(
+      screen.getByRole("status", { name: TYPING_STATUS }),
+    ).toBeInTheDocument();
+
+    resolveRejection(
+      Response.json(
+        { code: "PLAN_QUOTA_EXHAUSTED", scope: "roasts" },
+        { status: 429 },
+      ),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: /se acabaron los intentos/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: TYPING_STATUS }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(SUBMITTED_ROAST)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+    ).toHaveValue(SUBMITTED_ROAST);
+  });
+
+  it("removes the pending pair and keeps the draft with an error when the network fails", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockRejectedValue(new TypeError("network down")),
+    );
+    renderRoast();
+
+    await user.type(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+      SUBMITTED_ROAST,
+    );
+    await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(
+      screen.queryByRole("status", { name: TYPING_STATUS }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(SUBMITTED_ROAST)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+    ).toHaveValue(SUBMITTED_ROAST);
+  });
+
+  it("closes the email verification dialog opened by a pending account", async () => {
+    const user = userEvent.setup();
+    mocks.checkEmailVerification.mockResolvedValueOnce(true);
+    renderRoast();
+
+    await user.type(
+      screen.getByRole("textbox", { name: ROAST_INPUT_LABEL }),
+      SUBMITTED_ROAST,
+    );
+    await user.click(screen.getByRole("button", { name: SUBMIT_ROAST_LABEL }));
+    await user.click(
+      await screen.findByRole("button", { name: "Cerrar aviso" }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { name: "Cerrar aviso" }),
+      ).not.toBeInTheDocument(),
+    );
+    expect(mocks.checkEmailVerification).toHaveBeenCalledOnce();
   });
 });

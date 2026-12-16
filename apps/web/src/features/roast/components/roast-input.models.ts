@@ -10,6 +10,8 @@ export type RoastInputProps = {
   onDailyQuotaExhausted?: () => void;
   onReplyUnavailable: () => void;
   onEmailVerificationRequired?: () => void;
+  onSubmitStart?: (message: string) => void;
+  onSubmitSettled?: () => void;
 };
 
 export type RoastFailureDetails = {

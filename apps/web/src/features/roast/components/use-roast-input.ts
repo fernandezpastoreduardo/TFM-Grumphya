@@ -10,8 +10,8 @@ import {
   ROAST_REPLY_UNAVAILABLE_CODE,
 } from "./roast-input.constants";
 import {
-  isRoastReply,
   readErrorDetails,
+  readRoastReply,
   requestRoast,
 } from "./roast-input.service";
 import { usePendingEmailVerification } from "../../../shared/hooks/use-pending-email-verification";
@@ -24,6 +24,8 @@ export function useRoastInput({
   onDailyQuotaExhausted,
   onReplyUnavailable,
   onEmailVerificationRequired,
+  onSubmitStart,
+  onSubmitSettled,
 }: Pick<
   RoastInputProps,
   | "remainingAttempts"
@@ -33,6 +35,8 @@ export function useRoastInput({
   | "onDailyQuotaExhausted"
   | "onReplyUnavailable"
   | "onEmailVerificationRequired"
+  | "onSubmitStart"
+  | "onSubmitSettled"
 >) {
   const emailVerification = usePendingEmailVerification();
   const [message, setMessage] = useState("");
@@ -55,6 +59,10 @@ export function useRoastInput({
     isSendingRef.current = true;
     setIsSending(true);
     setError("");
+    // The draft leaves the input at once; it is restored below if nothing was delivered.
+    setMessage("");
+    onSubmitStart?.(value);
+    let isDelivered = false;
     try {
       if (await emailVerification.check()) {
         onEmailVerificationRequired?.();
@@ -65,23 +73,21 @@ export function useRoastInput({
         await handleFailedResponse(response);
         return;
       }
-      await handleSuccessfulReply(response, value);
+      const reply = await readRoastReply(response);
+      isDelivered = true;
+      onSubmitted(value, reply);
+      await refreshAfterDelivery();
     } catch (caught: unknown) {
       setError(caught instanceof Error ? caught.message : ROAST_ERROR_MESSAGE);
     } finally {
+      if (!isDelivered) setMessage(value);
       isSendingRef.current = false;
       setIsSending(false);
+      onSubmitSettled?.();
     }
   }
 
-  async function handleSuccessfulReply(
-    response: Response,
-    value: string,
-  ): Promise<void> {
-    const payload: unknown = await response.json();
-    if (!isRoastReply(payload)) throw new Error(ROAST_ERROR_MESSAGE);
-    onSubmitted(value, payload.reply);
-    setMessage("");
+  async function refreshAfterDelivery(): Promise<void> {
     setDisplayRemaining((current) =>
       current === null ? null : Math.max(0, current - 1),
     );

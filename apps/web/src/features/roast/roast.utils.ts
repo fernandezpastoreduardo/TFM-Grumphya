@@ -26,11 +26,8 @@ export function getRoastPresentation(
   const hasActiveRoastPlan =
     isAuthenticated && session.accountAttempts?.roastsPlanActive === true;
   const isAdmin = session.accountAttempts?.isAdmin === true;
-  const shouldShowRoastPlanCallout =
-    session.isAuthenticated === false ||
-    (isAuthenticated &&
-      session.accountAttempts !== null &&
-      !session.accountAttempts.roastsPlanActive);
+  // Rendered by default so the prerendered HTML already has it; only a confirmed roast plan hides it.
+  const shouldShowRoastPlanCallout = !hasActiveRoastPlan;
   const quotaLimit = getRoastQuotaLimit(isAdmin, hasActiveRoastPlan);
   const hasPreviousRoast =
     sentCount > 0 ||
@@ -45,7 +42,11 @@ export function getRoastPresentation(
     isAdmin,
     shouldShowRoastPlanCallout,
     quotaLimit,
-    showDemoExchanges: remainingAttempts === quotaLimit && !hasPreviousRoast,
+    showDemoExchanges: shouldShowDemoExchanges(
+      remainingAttempts,
+      quotaLimit,
+      hasPreviousRoast,
+    ),
     quotaDescription,
     quotaAriaLabel: isAdmin
       ? "Envíos ilimitados"
@@ -55,6 +56,17 @@ export function getRoastPresentation(
         " " +
         quotaDescription,
   };
+}
+
+// Demos are the default placeholder: they stay until the data proves the visitor has history.
+function shouldShowDemoExchanges(
+  remainingAttempts: number | null,
+  quotaLimit: number,
+  hasPreviousRoast: boolean,
+): boolean {
+  const hasFullOrUnknownQuota =
+    remainingAttempts === null || remainingAttempts === quotaLimit;
+  return hasFullOrUnknownQuota && !hasPreviousRoast;
 }
 
 function getRoastQuotaLimit(isAdmin: boolean, hasActivePlan: boolean): number {

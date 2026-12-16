@@ -1,5 +1,13 @@
 import { SkeletonBlock } from "../../../shared/components/loading-skeleton";
 import type { RoastInputProps } from "./roast-input.models";
+import {
+  CHECKING_QUOTA_LABEL,
+  INPUT_PLACEHOLDER,
+  ROAST_INPUT_COUNT_ID,
+  ROAST_INPUT_HELP_DESCRIBED_BY,
+  ROAST_INPUT_HELP_ID,
+} from "./roast-input.constants";
+import { getRoastHelpText } from "./roast-input.text";
 import { useRoastInput } from "./use-roast-input";
 
 export function RoastInput({
@@ -12,6 +20,8 @@ export function RoastInput({
   onDailyQuotaExhausted,
   onReplyUnavailable,
   onEmailVerificationRequired,
+  onSubmitStart,
+  onSubmitSettled,
 }: RoastInputProps) {
   const state = useRoastInput({
     remainingAttempts,
@@ -21,11 +31,19 @@ export function RoastInput({
     onDailyQuotaExhausted,
     onReplyUnavailable,
     onEmailVerificationRequired,
+    onSubmitStart,
+    onSubmitSettled,
   });
   const isUnavailable = remainingAttempts === null || remainingAttempts === 0;
+  const helpText = getRoastHelpText(
+    state.isSending,
+    state.displayRemaining,
+    quotaLimit,
+    quotaDescription,
+  );
 
   return (
-    <>
+    <div className="roast-dock">
       <form
         className="roast-composer"
         onSubmit={(event) => void state.submitRoast(event)}
@@ -37,18 +55,17 @@ export function RoastInput({
           id="roast-message"
           value={state.message}
           onChange={(event) => state.setMessage(event.target.value)}
-          placeholder="Venga, a ver si me haces sudar…"
+          placeholder={INPUT_PLACEHOLDER}
           maxLength={state.messageMaxLength}
           aria-describedby={
-            "roast-input-help roast-input-count" +
+            ROAST_INPUT_HELP_DESCRIBED_BY +
             (state.error ? " roast-input-error" : "")
           }
           aria-invalid={state.error.length > 0}
-          disabled={isUnavailable || state.isSending}
+          // readOnly, not disabled: a disabled field drops keyboard focus at send time.
+          readOnly={state.isSending}
+          disabled={isUnavailable}
         />
-        <span id="roast-input-count" className="roast-input-count">
-          {state.message.length}/{state.messageMaxLength}
-        </span>
         <button
           type="submit"
           aria-label={state.isSending ? "Enviando" : "Enviar insulto"}
@@ -57,38 +74,29 @@ export function RoastInput({
           {state.isSending ? "…" : "↑"}
         </button>
       </form>
-      <p
-        id="roast-input-help"
-        className="roast-attempt-feedback"
-        role="status"
-        aria-live="polite"
-        aria-label={
-          state.displayRemaining === null && !state.isSending
-            ? "Comprobando tus envíos restantes"
-            : undefined
-        }
-      >
-        {state.isSending ? (
-          "Enviando tu mensaje…"
-        ) : state.displayRemaining === null ? (
-          <SkeletonBlock className="skeleton-roast-quota" />
-        ) : Number.isFinite(quotaLimit) ? (
-          "Te quedan " +
-          state.displayRemaining +
-          " de " +
-          quotaLimit +
-          " " +
-          quotaDescription +
-          "."
-        ) : (
-          "Tienes envíos ilimitados. Aprovecha, que no todo lo bueno dura para siempre."
-        )}
-      </p>
+      <div className="roast-input-footer">
+        <p
+          id={ROAST_INPUT_HELP_ID}
+          className="roast-attempt-feedback"
+          role="status"
+          aria-live="polite"
+          aria-label={
+            state.displayRemaining === null && !state.isSending
+              ? CHECKING_QUOTA_LABEL
+              : undefined
+          }
+        >
+          {helpText ?? <SkeletonBlock className="skeleton-roast-quota" />}
+        </p>
+        <span id={ROAST_INPUT_COUNT_ID} className="roast-input-count">
+          {state.message.length}/{state.messageMaxLength}
+        </span>
+      </div>
       {state.error ? (
         <p id="roast-input-error" className="roast-input-error" role="alert">
           {state.error}
         </p>
       ) : null}
-    </>
+    </div>
   );
 }

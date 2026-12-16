@@ -1,32 +1,17 @@
-import type { RefObject } from "react";
+import { useLayoutEffect, type RefObject } from "react";
+import type { SentRoastMessage } from "../roast.models";
+import { RoastExchange, RoastPendingExchange } from "./RoastExchange";
 import {
-  LoadingSkeleton,
-  SkeletonBlock,
-} from "../../../shared/components/loading-skeleton";
+  NO_PREVIOUS_ROASTS_TEXT,
+  SAMPLE_EXCHANGES,
+} from "./roast-thread.constants";
 
-// Only the opening exchanges are fixtures; submitted messages use the roast endpoint.
-const SAMPLE_EXCHANGES = [
-  {
-    user: "Quiero una app que haga mi trabajo mientras duermo.",
-    grumphya:
-      "La idea ya existe: se llama contratar a alguien. Lo de pagarle suele ser la parte que sorprende.",
-  },
-  {
-    user: "¿Y si juntamos todas las redes sociales en una?",
-    grumphya:
-      "Por fin: una forma de recibir todas las notificaciones que ya estabas ignorando.",
-  },
-  {
-    user: "Mi idea vale mil millones.",
-    grumphya:
-      "Qué bien. Cuando encuentres a alguien dispuesto a pagar uno, me avisas.",
-  },
-] as const;
 type RoastThreadProps = {
   threadRef: RefObject<HTMLDivElement | null>;
   remainingAttempts: number | null;
   showDemoExchanges: boolean;
-  sentMessages: Array<{ id: string; message: string; reply: string }>;
+  sentMessages: SentRoastMessage[];
+  pendingMessage: string | null;
 };
 
 export function RoastThread({
@@ -34,67 +19,53 @@ export function RoastThread({
   remainingAttempts,
   showDemoExchanges,
   sentMessages,
+  pendingMessage,
 }: RoastThreadProps) {
+  const hasSubmittedActivity =
+    sentMessages.length > 0 || pendingMessage !== null;
+
+  useLayoutEffect(() => {
+    if (!hasSubmittedActivity) return;
+    revealLatestExchange(threadRef.current);
+  }, [threadRef, hasSubmittedActivity, sentMessages.length, pendingMessage]);
+
+  const showNoHistoryFeedback =
+    !showDemoExchanges &&
+    remainingAttempts !== null &&
+    sentMessages.length === 0 &&
+    pendingMessage === null;
+
   return (
     <div className="roast-thread" ref={threadRef}>
-      {remainingAttempts === null && sentMessages.length === 0 ? (
-        <LoadingSkeleton
-          label="Consultando los mensajes de la conversación"
-          className="roast-thread-skeleton"
-          showImmediately
-        >
-          {Array.from({ length: 3 }, (_, index) => (
-            <div className="roast-exchange-skeleton" key={index}>
-              <SkeletonBlock className="skeleton-roast-bubble user" />
-              <SkeletonBlock className="skeleton-roast-bubble reply" />
-            </div>
-          ))}
-        </LoadingSkeleton>
-      ) : null}
-      {!showDemoExchanges &&
-      remainingAttempts !== null &&
-      sentMessages.length === 0 ? (
-        <p className="roast-attempt-feedback">
-          No hay mensajes anteriores guardados.
-        </p>
+      {showNoHistoryFeedback ? (
+        <p className="roast-attempt-feedback">{NO_PREVIOUS_ROASTS_TEXT}</p>
       ) : null}
       {showDemoExchanges
         ? SAMPLE_EXCHANGES.map((item) => (
-            <article className="roast-exchange" key={item.user}>
-              <p className="roast-user">
-                <span className="bubble-avatar" aria-hidden="true">
-                  TÚ
-                </span>
-                {item.user}
-              </p>
-              <p className="roast-reply">
-                <span
-                  className="bubble-avatar creature-avatar"
-                  aria-hidden="true"
-                >
-                  G
-                </span>
-                {item.grumphya}
-              </p>
-            </article>
+            <RoastExchange
+              key={item.user}
+              message={item.user}
+              reply={item.grumphya}
+            />
           ))
         : null}
       {sentMessages.map((item) => (
-        <article className="roast-exchange" key={item.id}>
-          <p className="roast-user">
-            <span className="bubble-avatar" aria-hidden="true">
-              TÚ
-            </span>
-            {item.message}
-          </p>
-          <p className="roast-reply">
-            <span className="bubble-avatar creature-avatar" aria-hidden="true">
-              G
-            </span>
-            {item.reply}
-          </p>
-        </article>
+        <RoastExchange
+          key={item.id}
+          message={item.message}
+          reply={item.reply}
+        />
       ))}
+      {pendingMessage === null ? null : (
+        <RoastPendingExchange message={pendingMessage} />
+      )}
     </div>
   );
+}
+
+// The thread grows with the page, so the newest exchange is revealed in the page scroll.
+function revealLatestExchange(thread: HTMLDivElement | null) {
+  const latestExchange = thread?.lastElementChild;
+  if (!latestExchange) return;
+  latestExchange.scrollIntoView?.({ block: "end" });
 }

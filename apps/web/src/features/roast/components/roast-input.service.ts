@@ -3,7 +3,7 @@ import {
   getAccessToken,
 } from "../../../infrastructure/auth/session";
 import type { RoastFailureDetails } from "./roast-input.models";
-import { ROAST_ENDPOINT } from "./roast-input.constants";
+import { ROAST_ENDPOINT, ROAST_ERROR_MESSAGE } from "./roast-input.constants";
 
 export async function requestRoast(value: string): Promise<Response> {
   const accessToken = await getAccessToken();
@@ -28,6 +28,12 @@ export function isRoastReply(value: unknown): value is { reply: string } {
     "reply" in value &&
     typeof value.reply === "string"
   );
+}
+
+export async function readRoastReply(response: Response): Promise<string> {
+  const payload: unknown = await response.json();
+  if (!isRoastReply(payload)) throw new Error(ROAST_ERROR_MESSAGE);
+  return payload.reply;
 }
 
 export async function readErrorDetails(

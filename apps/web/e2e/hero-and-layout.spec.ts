@@ -12,6 +12,7 @@ const HOME_DESCRIPTION = (
 
 const DESKTOP_VIEWPORT = { width: 1200, height: 1000 };
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const ROAST_HERO_ROUTE = "/descargate";
 const SECTION_HERO_ROUTES = [
   "/acreditaciones/DS-GRUMPHYA-2026-001",
   "/lo-peor-de-lo-peor",
@@ -57,11 +58,6 @@ const HERO_ASSETS = [
     path: "/precios",
     mascotClass: "mascot-plans",
     asset: "/assets/grumphya/plans-coffee.svg",
-  },
-  {
-    path: "/descargate",
-    mascotClass: "mascot-roast",
-    asset: "/assets/grumphya/descargate-boxing-bag.svg",
   },
   {
     path: "/panel-control",
@@ -369,6 +365,12 @@ test("sizes every section hero to its copy on desktop", async ({ page }) => {
     });
 
     expect(geometry, `${route} should render hero copy`).not.toBeNull();
+    if (route === ROAST_HERO_ROUTE) {
+      // The roast bag takes its own row above the chat cards, so the hero is taller than its copy.
+      expect(geometry!.mascotPosition).toBe("relative");
+      expect(geometry!.height).toBeGreaterThanOrEqual(geometry!.mascotHeight!);
+      return;
+    }
     expect(geometry!.height - geometry!.copyHeight).toBeGreaterThanOrEqual(
       geometry!.verticalPadding - 2,
     );

@@ -5,3 +5,5 @@ export const ROAST_RANKING_EMPTY_MESSAGE =
 export const ROAST_RANKING_WINNER_LABEL = "Ganador del ranking de roast";
 export const ROAST_RANKING_TABLE_LABEL =
   "Puestos del 2 al 10 del ranking de roast";
+// Rows reserved while loading: the winner plus these rows match the loaded table for a fixture-sized list.
+export const ROAST_RANKING_SKELETON_ROW_COUNT = 4;

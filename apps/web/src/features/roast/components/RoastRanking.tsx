@@ -6,6 +6,7 @@ import {
 import {
   ROAST_RANKING_EMPTY_MESSAGE,
   ROAST_RANKING_ERROR_MESSAGE,
+  ROAST_RANKING_SKELETON_ROW_COUNT,
   ROAST_RANKING_TABLE_LABEL,
   ROAST_RANKING_WINNER_LABEL,
 } from "./roast-ranking.constants";
@@ -31,14 +32,19 @@ export function RoastRanking({ state, onRetry }: RoastRankingProps) {
         <LoadingSkeleton
           label="Cargando el ranking de roast"
           className="roast-ranking-skeleton"
+          showImmediately
         >
           <SkeletonBlock className="skeleton-roast-winner" />
-          {Array.from({ length: 5 }, (_, index) => (
-            <div className="roast-ranking-skeleton-row" key={index}>
-              <SkeletonBlock className="skeleton-roast-name" />
-              <SkeletonBlock className="skeleton-roast-count" />
-            </div>
-          ))}
+          <div className="roast-ranking-skeleton-head" />
+          {Array.from(
+            { length: ROAST_RANKING_SKELETON_ROW_COUNT },
+            (_, index) => (
+              <div className="roast-ranking-skeleton-row" key={index}>
+                <SkeletonBlock className="skeleton-roast-name" />
+                <SkeletonBlock className="skeleton-roast-count" />
+              </div>
+            ),
+          )}
         </LoadingSkeleton>
       ) : null}
       {state.status === "error" ? (

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAnonymousUsage } from "../../shared/hooks/use-anonymous-usage";
 import { ErrorPages } from "../error-pages/error-pages";
 import { useSessionStatus } from "../../infrastructure/auth/use-session-status";
@@ -6,12 +6,15 @@ import { RoastWorkspace } from "./components/RoastWorkspace";
 import { useRoastRanking } from "./use-roast-ranking";
 import { getRoastAttemptsRemaining, getRoastPresentation } from "./roast.utils";
 import type { SentRoastMessage } from "./roast.models";
+import { useRoastSwing } from "./roast-swing-context";
 import "../../shared/components/shared-components.scss";
 import "./roast.scss";
 
 export function Roast() {
   const roastThreadRef = useRef<HTMLDivElement>(null);
   const [sentMessages, setSentMessages] = useState<SentRoastMessage[]>([]);
+  const [pendingMessage, setPendingMessage] = useState<string | null>(null);
+  const { triggerSwing } = useRoastSwing();
   const usageState = useAnonymousUsage();
   const session = useSessionStatus();
   const ranking = useRoastRanking();
@@ -30,13 +33,6 @@ export function Roast() {
   useEffect(() => {
     setAttemptsOverride(null);
   }, [availableAttempts]);
-
-  useLayoutEffect(() => {
-    if (sentMessages.length === 0) return;
-    const roastThread = roastThreadRef.current;
-    if (!roastThread) return;
-    roastThread.scrollTop = roastThread.scrollHeight;
-  }, [sentMessages.length]);
 
   const remainingAttempts = attemptsOverride ?? availableAttempts;
   const presentation = getRoastPresentation(
@@ -60,11 +56,18 @@ export function Roast() {
       isAdmin={presentation.isAdmin}
       showDemoExchanges={presentation.showDemoExchanges}
       sentMessages={sentMessages}
+      pendingMessage={pendingMessage}
       rankingState={ranking.state}
       shouldShowRoastPlanCallout={presentation.shouldShowRoastPlanCallout}
       onRankingRetry={ranking.retry}
+      onSubmitStart={(message) => {
+        setPendingMessage(message);
+        triggerSwing();
+      }}
+      onSubmitSettled={() => setPendingMessage(null)}
       onSubmitted={(message, reply) => {
         setIsReplyFailureDialogOpen(false);
+        setPendingMessage(null);
         setSentMessages((previous) => [
           ...previous,
           { id: crypto.randomUUID(), message, reply },

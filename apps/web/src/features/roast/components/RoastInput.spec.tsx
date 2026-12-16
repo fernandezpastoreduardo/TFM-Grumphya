@@ -10,6 +10,8 @@ const mocks = vi.hoisted(() => ({
   onSubmitted: vi.fn(),
   onUsageRefresh: vi.fn(async () => undefined),
   onReplyUnavailable: vi.fn(),
+  onSubmitStart: vi.fn(),
+  onSubmitSettled: vi.fn(),
   checkEmailVerification: vi.fn(async () => false),
 }));
 
@@ -160,11 +162,91 @@ describe("RoastInput", () => {
     await user.click(screen.getByRole("button", { name: "Enviando" }));
 
     expect(mocks.fetch).toHaveBeenCalledOnce();
-    expect(input).toBeDisabled();
+    expect(input).toHaveAttribute("readonly");
     resolveResponse(
       new Response(JSON.stringify({ reply: "Vaya." }), { status: 200 }),
     );
     await waitFor(() => expect(mocks.onSubmitted).toHaveBeenCalledOnce());
+  });
+
+  it("keeps keyboard focus in the composer while sending and after the reply arrives", async () => {
+    let resolveResponse: (response: Response) => void = () => undefined;
+    mocks.fetch.mockReturnValue(
+      new Promise<Response>((resolve) => {
+        resolveResponse = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={2}
+        quotaLimit={3}
+        quotaDescription="envíos gratuitos restantes"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: /tu insulto/i });
+    await user.type(input, "Hola");
+    await user.keyboard("{Enter}");
+
+    expect(input).toHaveFocus();
+    expect(screen.getByRole("status")).toHaveTextContent(/enviando/i);
+    resolveResponse(
+      new Response(JSON.stringify({ reply: "Vaya." }), { status: 200 }),
+    );
+    await waitFor(() => expect(mocks.onSubmitted).toHaveBeenCalledOnce());
+    expect(input).toHaveFocus();
+    expect(input).not.toHaveAttribute("readonly");
+  });
+
+  it("clears the draft as soon as it is sent, before the reply arrives", async () => {
+    mocks.fetch.mockReturnValue(new Promise<Response>(() => undefined));
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={2}
+        quotaLimit={3}
+        quotaDescription="envíos gratuitos restantes"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+        onSubmitStart={mocks.onSubmitStart}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: /tu insulto/i });
+    await user.type(input, "Prueba");
+    await user.keyboard("{Enter}");
+
+    await waitFor(() => expect(input).toHaveValue(""));
+    expect(mocks.onSubmitStart).toHaveBeenCalledWith("Prueba");
+    expect(screen.getByRole("button", { name: "Enviando" })).toBeDisabled();
+    expect(mocks.onSubmitted).not.toHaveBeenCalled();
+  });
+
+  it("restores the draft and settles the pending pair when the request cannot reach the server", async () => {
+    mocks.fetch.mockRejectedValue(new TypeError("network down"));
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={2}
+        quotaLimit={3}
+        quotaDescription="envíos gratuitos restantes"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+        onSubmitSettled={mocks.onSubmitSettled}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: /tu insulto/i });
+    await user.type(input, "Mi borrador");
+    await user.click(screen.getByRole("button", { name: "Enviar insulto" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(input).toHaveValue("Mi borrador");
+    expect(mocks.onSubmitSettled).toHaveBeenCalledOnce();
+    expect(mocks.onSubmitted).not.toHaveBeenCalled();
   });
 
   it("shows a readable error and preserves the draft after a failed request", async () => {
@@ -263,5 +345,134 @@ describe("RoastInput", () => {
     );
     expect(textbox).toBeDisabled();
     expect(screen.getByText(/te quedan 0 de 3/i)).toBeInTheDocument();
+  });
+
+  it("restores the draft and opens the daily quota flow when the Faltón quota is exhausted", async () => {
+    mocks.fetch.mockResolvedValue(
+      new Response(
+        JSON.stringify({ code: "PLAN_QUOTA_EXHAUSTED", scope: "roasts" }),
+        { status: 429 },
+      ),
+    );
+    const onDailyQuotaExhausted = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={1}
+        quotaLimit={11}
+        quotaDescription="envíos de hoy en Faltón"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+        onDailyQuotaExhausted={onDailyQuotaExhausted}
+        onSubmitSettled={mocks.onSubmitSettled}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: /tu insulto/i });
+    await user.type(input, "Mi borrador");
+    await user.click(screen.getByRole("button", { name: "Enviar insulto" }));
+
+    await waitFor(() => expect(onDailyQuotaExhausted).toHaveBeenCalledOnce());
+    expect(input).toHaveValue("Mi borrador");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mocks.onUsageRefresh).toHaveBeenCalledOnce();
+    expect(mocks.onSubmitSettled).toHaveBeenCalledOnce();
+    expect(mocks.onSubmitted).not.toHaveBeenCalled();
+  });
+
+  it("restores the draft and asks for email verification when the server requires it", async () => {
+    mocks.fetch.mockResolvedValue(
+      new Response(JSON.stringify({ code: "EMAIL_VERIFICATION_REQUIRED" }), {
+        status: 403,
+      }),
+    );
+    const onEmailVerificationRequired = vi.fn();
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={2}
+        quotaLimit={3}
+        quotaDescription="envíos gratuitos restantes"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+        onEmailVerificationRequired={onEmailVerificationRequired}
+        onSubmitSettled={mocks.onSubmitSettled}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: /tu insulto/i });
+    await user.type(input, "Mi borrador");
+    await user.click(screen.getByRole("button", { name: "Enviar insulto" }));
+
+    await waitFor(() =>
+      expect(onEmailVerificationRequired).toHaveBeenCalledOnce(),
+    );
+    expect(input).toHaveValue("Mi borrador");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(mocks.onSubmitSettled).toHaveBeenCalledOnce();
+    expect(mocks.onSubmitted).not.toHaveBeenCalled();
+  });
+
+  it("treats a reply without text as a failed delivery and keeps the draft", async () => {
+    mocks.fetch.mockResolvedValue(
+      new Response(JSON.stringify({}), {
+        status: 201,
+        headers: { "Content-Type": "application/json" },
+      }),
+    );
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={2}
+        quotaLimit={3}
+        quotaDescription="envíos gratuitos restantes"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+        onSubmitSettled={mocks.onSubmitSettled}
+      />,
+    );
+    const input = screen.getByRole("textbox", { name: /tu insulto/i });
+    await user.type(input, "Mi borrador");
+    await user.click(screen.getByRole("button", { name: "Enviar insulto" }));
+
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(input).toHaveValue("Mi borrador");
+    expect(mocks.onSubmitted).not.toHaveBeenCalled();
+    expect(mocks.onSubmitSettled).toHaveBeenCalledOnce();
+  });
+
+  it("opens the daily quota flow right after a delivery that uses the last Faltón roast", async () => {
+    const onDailyQuotaExhausted = vi.fn();
+    const onAccountUsageRefresh = vi.fn(async () => ({
+      ideas: 0,
+      roasts: 0,
+      ideasPlanActive: false,
+      roastsPlanActive: true,
+      roastMessagesSent: 11,
+      isAdmin: false,
+    }));
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={1}
+        quotaLimit={11}
+        quotaDescription="envíos de hoy en Faltón"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onAccountUsageRefresh={onAccountUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+        onDailyQuotaExhausted={onDailyQuotaExhausted}
+      />,
+    );
+    await user.type(
+      screen.getByRole("textbox", { name: /tu insulto/i }),
+      "Mi idea",
+    );
+    await user.click(screen.getByRole("button", { name: "Enviar insulto" }));
+
+    await waitFor(() => expect(onDailyQuotaExhausted).toHaveBeenCalledOnce());
+    expect(mocks.onSubmitted).toHaveBeenCalledWith("Mi idea", "Buen intento.");
+    expect(onAccountUsageRefresh).toHaveBeenCalledOnce();
   });
 });
