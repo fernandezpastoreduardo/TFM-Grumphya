@@ -32,10 +32,10 @@ const TYPESCRIPT_7_IGNORE = 'versions: [">=7.0.0"]';
 const POLICY_TEST_COMMAND =
   "node scripts/security/test-container-security-policy.mjs";
 const CADDY_SOURCE_COMMIT = "72dd0fb067f6d7826c7f79907670ba4a713bfe37";
-const CADDY_X_NET_VERSION = "golang.org/x/net@v0.62.0";
+const CADDY_X_NET_VERSION = "golang.org/x/net@v0.65.0";
 const CADDY_GO_JOSE_VERSION = "github.com/go-jose/go-jose/v4@v4.1.6";
 const CADDY_COMPRESS_VERSION = "github.com/klauspost/compress@v1.20.2";
-const PATCHED_GO_VERSION = "1.27.4";
+const PATCHED_GO_VERSION = "1.27.5";
 const DEVELOPMENT_SECURITY_ORIGIN = "https://desarrolloseguro.org";
 const CSP_HEADER_PATTERN =
   /^\s*Content-Security-Policy(?:-Report-Only)?\s+"([^"]+)"/gm;
