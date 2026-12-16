@@ -250,8 +250,13 @@ assert.match(
 );
 assert.match(
   webPrerender,
-  /addCspNonceToExecutableScripts[\s\S]*?CSP_NONCE_PLACEHOLDER/,
-  "the production prerender must restore the nonce on Vite-generated executable scripts",
+  /addCspNonceToScripts\(\s*neutralizeTemplateDelimiters\(renderedRoot\),?\s*\)/,
+  "the production prerender must add the nonce placeholder to every rendered script, after neutralising Caddy template openers in the rendered markup",
+);
+assert.match(
+  webPrerender,
+  /countScriptsWithoutNonce\(html\)/,
+  "the production prerender must fail the build when a script would be blocked by the CSP",
 );
 assert.match(caddyfile, /^import \/etc\/caddy\/sites-enabled\/\*\.caddy$/m);
 assert.match(developmentSecuritySite, /^desarrolloseguro\.org \{$/m);

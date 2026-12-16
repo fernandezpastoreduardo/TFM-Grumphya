@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
+import { JSDOM } from "jsdom";
 
 const publicRoutes = JSON.parse(
   readFileSync(
@@ -9,6 +10,7 @@ const publicRoutes = JSON.parse(
 ) as Array<{ path: string; seo: { title: string; description: string } }>;
 
 const PRICING_ROUTE = "/precios";
+const ROAST_HERO_MASCOT_HEIGHT = "220px";
 const PRICING_HERO = "Once usos. Sí, once.";
 const PUBLIC_PRERENDERED_PAGES = [
   { path: "/", heading: "Antes de construirla," },
@@ -37,6 +39,22 @@ test("serves all public section content in its initial HTML", async ({
       await response.text(),
       `${path} should include its page heading`,
     ).toContain(heading);
+  }
+});
+
+test("includes the open first-visit cookie notice in every public route's initial HTML", async ({
+  request,
+}) => {
+  for (const { path } of PUBLIC_PRERENDERED_PAGES) {
+    const html = await (await request.get(path)).text();
+    const noticeTag = html.match(
+      /<dialog\b[^>]*\bclass="cookie-notice"[^>]*>/,
+    )?.[0];
+    expect(noticeTag, `${path} should include the cookie notice`).toBeDefined();
+    expect(noticeTag, `${path} should render the notice open`).toMatch(
+      /\sopen(?:=""|[\s>])/,
+    );
+    expect(html.match(/id="cookie-notice-copy"/g), path).toHaveLength(1);
   }
 });
 
@@ -78,15 +96,52 @@ test("publishes route-specific canonical and social metadata", async ({
   expect(queriedHtml).not.toContain("utm_source=synthetic-test");
 });
 
-test("prerenders the roast conversation skeleton before client hydration", async ({
+test("prerenders the roast demo conversation and its own hero before client hydration", async ({
   request,
 }) => {
   const response = await request.get("/descargate");
   const html = await response.text();
 
-  expect(html).toContain('class="loading-skeleton-content"');
-  expect(html).toContain("skeleton-roast-bubble user");
-  expect(html).toContain("skeleton-roast-bubble reply");
+  expect(html).toContain("Quiero una app que haga mi trabajo mientras duermo.");
+  expect(html).toContain("Los intercambios iniciales son ejemplos");
+  expect(html).toContain("descargate-boxing-bag-480.webp 480w");
+  expect(html).toContain('fetchpriority="high"');
+  // The ranking reserves its loaded rows in the static HTML so the card does not grow after hydration.
+  expect(html.match(/roast-ranking-skeleton-row/g)).toHaveLength(4);
+  expect(html.match(/<h1[\s>]/g)).toHaveLength(1);
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("styles the roast hero from the prerendered stylesheet before any script runs", async ({
+    page,
+  }) => {
+    await page.goto("/descargate");
+
+    const mascot = page.locator(".roast-hero .section-hero-mascot");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    expect(
+      await mascot.evaluate((element) => getComputedStyle(element).height),
+    ).toBe(ROAST_HERO_MASCOT_HEIGHT);
+  });
+});
+
+test("keeps each prerendered h1 out of any hidden Suspense boundary", async ({
+  request,
+}) => {
+  for (const { path } of PUBLIC_PRERENDERED_PAGES) {
+    const html = await (await request.get(path)).text();
+    const headings = [
+      ...new JSDOM(html).window.document.querySelectorAll("h1"),
+    ];
+
+    expect(headings, `${path} should have exactly one h1`).toHaveLength(1);
+    expect(
+      headings[0].closest("[hidden]"),
+      `${path} should not hide its h1 until a reveal script runs`,
+    ).toBeNull();
+  }
 });
 
 test("keeps the mobile contact mascot lazy-loaded in the prerendered document", async ({

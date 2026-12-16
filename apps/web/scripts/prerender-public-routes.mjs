@@ -4,6 +4,11 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 import React from "react";
 import { prerenderToNodeStream } from "react-dom/static";
+import {
+  addCspNonceToScripts,
+  countScriptsWithoutNonce,
+  neutralizeTemplateDelimiters,
+} from "../src/shared/prerender-csp.mjs";
 import { addPublicSeoMetadata } from "../src/shared/public-seo.mjs";
 
 const DIST_DIRECTORY = path.resolve("dist");
@@ -12,16 +17,6 @@ const ROUTES_CONFIG_PATH = path.resolve(
   "src/shared/prerendered-public-routes.json",
 );
 const ROOT_ELEMENT = '<div id="root"></div>';
-const CSP_NONCE_PLACEHOLDER =
-  "{{placeholder `http.request.header.X-Grumphya-CSP-Nonce`}}";
-
-function addCspNonceToExecutableScripts(html) {
-  return html.replace(
-    /<script(?![^>]*\bnonce=)(?=[^>]*(?:\bsrc=|\btype=["']module["']))/gi,
-    `<script nonce="${CSP_NONCE_PLACEHOLDER}"`,
-  );
-}
-
 try {
   const routes = JSON.parse(await readFile(ROUTES_CONFIG_PATH, "utf8"));
   const { App } = await import(
@@ -30,13 +25,25 @@ try {
   const manifest = JSON.parse(
     await readFile(path.join(DIST_DIRECTORY, ".vite", "manifest.json"), "utf8"),
   );
-  const indexHtml = addCspNonceToExecutableScripts(
+  const indexHtml = addCspNonceToScripts(
     await readFile(path.join(DIST_DIRECTORY, "index.html"), "utf8"),
   );
   assert.ok(
     indexHtml.includes(ROOT_ELEMENT),
     "App root is missing from index.html",
   );
+  // The base stylesheet carries the cookie notice rules; it must be render-blocking in every prerendered head.
+  const baseStylesheets = manifest["index.html"]?.css ?? [];
+  assert.ok(
+    baseStylesheets.length > 0,
+    "Base stylesheet is missing from the build",
+  );
+  for (const href of baseStylesheets) {
+    assert.ok(
+      indexHtml.includes(`href="/${href}"`),
+      `Base stylesheet ${href} is not linked in the document head`,
+    );
+  }
   await writeFile(
     path.join(DIST_DIRECTORY, "app.html"),
     indexHtml.replace(
@@ -51,6 +58,10 @@ try {
     );
     let renderedRoot = "";
     for await (const chunk of render.prelude) renderedRoot += chunk;
+    // Neutralise Caddy template openers in rendered markup first, so the nonce placeholder added next stays a live template.
+    renderedRoot = addCspNonceToScripts(
+      neutralizeTemplateDelimiters(renderedRoot),
+    );
 
     for (const copy of route.requiredCopy) {
       assert.ok(
@@ -59,7 +70,20 @@ try {
       );
     }
 
-    const pageStyles = manifest[route.manifestEntry]?.css ?? [];
+    // Shared entries come first so the route's own stylesheet can override them.
+    const styleEntries = [
+      ...(route.sharedManifestEntries ?? []),
+      route.manifestEntry,
+    ];
+    for (const entry of styleEntries) {
+      assert.ok(
+        manifest[entry],
+        `Manifest entry ${entry} is missing for ${route.path}`,
+      );
+    }
+    const pageStyles = styleEntries.flatMap(
+      (entry) => manifest[entry].css ?? [],
+    );
     if (route.path !== "/") {
       assert.ok(
         pageStyles.length > 0,
@@ -90,6 +114,11 @@ try {
     const html = addPublicSeoMetadata(indexHtml, route)
       .replace("</head>", `${imagePreloads}${stylesheets}</head>`)
       .replace(ROOT_ELEMENT, `<div id="root">${renderedRoot}</div>`);
+    assert.equal(
+      countScriptsWithoutNonce(html),
+      0,
+      `Prerendered ${route.path} has scripts that the CSP would block`,
+    );
     const outputPath =
       route.path === "/"
         ? path.join(DIST_DIRECTORY, "index.html")
