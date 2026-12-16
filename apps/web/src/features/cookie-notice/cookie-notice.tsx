@@ -1,60 +1,60 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import {
   COOKIE_NOTICE_COPY,
+  COOKIE_NOTICE_IMAGE_ALT,
+  COOKIE_NOTICE_IMAGE_HEIGHT_PX,
+  COOKIE_NOTICE_IMAGE_SIZES,
+  COOKIE_NOTICE_IMAGE_SRC,
+  COOKIE_NOTICE_IMAGE_SRCSET,
+  COOKIE_NOTICE_IMAGE_WIDTH_PX,
   COOKIE_NOTICE_TITLE,
-  SUPPORTS_NATIVE_MODAL,
 } from "./cookie-notice.constants";
-import { closeCookieDialog } from "./cookie-notice.dialog";
+import {
+  closeCookieDialog,
+  markNoticeAcknowledgedInDocument,
+  upgradeCookieDialogToModal,
+} from "./cookie-notice.dialog";
 import {
   hasAcknowledgedNotice,
   recordNoticeAcknowledgement,
 } from "./cookie-notice.storage";
 import "./cookie-notice.scss";
 
-export function CookieNotice({
-  deferInitialStorage = false,
-}: {
-  deferInitialStorage?: boolean;
-}) {
-  const [isOpen, setIsOpen] = useState(() =>
-    deferInitialStorage ? false : !hasAcknowledgedNotice(),
-  );
+export function CookieNotice() {
+  // Always starts visible so the server markup and the first client render match; the effect below decides.
+  const [isVisible, setIsVisible] = useState(true);
   const dialogRef = useRef<HTMLDialogElement>(null);
   const firstButtonRef = useRef<HTMLButtonElement>(null);
   const lastLinkRef = useRef<HTMLAnchorElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    if (deferInitialStorage && !hasAcknowledgedNotice()) setIsOpen(true);
-  }, [deferInitialStorage]);
+    if (hasAcknowledgedNotice()) {
+      markNoticeAcknowledgedInDocument();
+      setIsVisible(false);
+      return;
+    }
 
-  useEffect(() => {
-    if (!isOpen) return;
-    previousFocusRef.current =
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    previousFocusRef.current ??=
       document.activeElement instanceof HTMLElement
         ? document.activeElement
         : null;
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (SUPPORTS_NATIVE_MODAL) {
-      dialog.showModal();
-    } else {
-      dialog.setAttribute("open", "");
-      dialog.setAttribute("aria-modal", "true");
-    }
+    upgradeCookieDialogToModal(dialog);
     firstButtonRef.current?.focus();
 
     return () => {
       if (dialog.open) closeCookieDialog(dialog);
     };
-  }, [isOpen]);
+  }, []);
 
   function closeNotice() {
     recordNoticeAcknowledgement();
+    markNoticeAcknowledgedInDocument();
     const dialog = dialogRef.current;
     if (dialog?.open) closeCookieDialog(dialog);
-    setIsOpen(false);
+    setIsVisible(false);
     previousFocusRef.current?.focus();
   }
 
@@ -79,15 +79,15 @@ export function CookieNotice({
     }
   }
 
-  if (!isOpen) return null;
+  if (!isVisible) return null;
 
-  const noticeDialog = (
+  return (
     <dialog
       ref={dialogRef}
       aria-describedby="cookie-notice-copy"
       aria-labelledby="cookie-notice-title"
-      aria-modal="true"
       className="cookie-notice"
+      open
       onKeyDown={handleDialogKeyDown}
       onCancel={(event) => {
         event.preventDefault();
@@ -95,13 +95,13 @@ export function CookieNotice({
       }}
     >
       <img
-        alt="Grumphya le da una patada a una galleta"
+        alt={COOKIE_NOTICE_IMAGE_ALT}
         className="cookie-notice-mascot"
-        height="190"
-        sizes="(max-width: 480px) 188px, 225px"
-        src="/assets/grumphya/cookie-kick-188.webp"
-        srcSet="/assets/grumphya/cookie-kick-188.webp 188w, /assets/grumphya/cookie-kick-376.webp 376w, /assets/grumphya/cookie-kick.webp 570w"
-        width="285"
+        height={COOKIE_NOTICE_IMAGE_HEIGHT_PX}
+        sizes={COOKIE_NOTICE_IMAGE_SIZES}
+        src={COOKIE_NOTICE_IMAGE_SRC}
+        srcSet={COOKIE_NOTICE_IMAGE_SRCSET}
+        width={COOKIE_NOTICE_IMAGE_WIDTH_PX}
       />
       <h2 id="cookie-notice-title">{COOKIE_NOTICE_TITLE}</h2>
       <p id="cookie-notice-copy">{COOKIE_NOTICE_COPY}</p>
@@ -124,11 +124,5 @@ export function CookieNotice({
         </button>
       </div>
     </dialog>
-  );
-
-  return SUPPORTS_NATIVE_MODAL ? (
-    noticeDialog
-  ) : (
-    <div className="cookie-notice-backdrop">{noticeDialog}</div>
   );
 }

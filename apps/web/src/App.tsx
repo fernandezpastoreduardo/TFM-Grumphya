@@ -14,7 +14,6 @@ import {
   SkeletonBlock,
 } from "./shared/components/loading-skeleton";
 import { CookieNotice } from "./features/cookie-notice/cookie-notice";
-import { isPrerenderedPublicPath } from "./shared/prerendered-public-paths";
 import { recordAnonymousPageView } from "./shared/utils/anonymous-analytics";
 
 const SectionPage = lazy(() =>
@@ -71,7 +70,7 @@ export function App({ initialPath }: { initialPath?: string } = {}) {
         >
           <AppRoute path={path} />
         </Suspense>
-        <CookieNotice deferInitialStorage={isPrerenderedPublicPath(path)} />
+        <CookieNotice />
       </>
     </ErrorPagesBoundary>
   );

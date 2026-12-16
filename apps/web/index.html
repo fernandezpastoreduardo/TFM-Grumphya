@@ -29,6 +29,26 @@
       crossorigin
     />
     <title>Grumphya — ideas de apps con los pies en la tierra</title>
+    <style>
+      /* Applied before the bundled stylesheet loads, so returning visitors never see the notice. */
+      .cookie-notice-acknowledged .cookie-notice {
+        display: none;
+      }
+    </style>
+    <script nonce="{{placeholder `http.request.header.X-Grumphya-CSP-Nonce`}}">
+      try {
+        // Keep in sync with NOTICE_ACKNOWLEDGED_KEY in cookie-notice.constants.ts (checked by cookie-notice-head-flag.spec.ts).
+        if (
+          window.localStorage.getItem(
+            "grumphya.privacy-notice.acknowledged.v1",
+          ) === "true"
+        ) {
+          document.documentElement.classList.add("cookie-notice-acknowledged");
+        }
+      } catch {
+        // Without readable storage the notice is shown, as it is for first-time visitors.
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
