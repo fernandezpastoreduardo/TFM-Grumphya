@@ -31,9 +31,6 @@ jobs:
     services:
       postgres:
         image: pgvector/pgvector:0.8.7-pg19-trixie
-        credentials:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
         env:
           POSTGRES_DB: grumphya_test
           POSTGRES_USER: grumphya_test
@@ -46,7 +43,6 @@ jobs:
           --health-timeout 3s
           --health-retries 20
     env:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
       TEST_DATABASE_URL: postgresql://grumphya_test:grumphya_test@127.0.0.1:5432/grumphya_test
       ANONYMOUS_USAGE_TEST_DATABASE_URL: postgresql://grumphya_test:grumphya_test@127.0.0.1:5432/grumphya_test
       REGISTRATION_TEST_DATABASE_URL: postgresql://grumphya_test:grumphya_test@127.0.0.1:5432/grumphya_test
@@ -66,14 +62,6 @@ jobs:
           persist-credentials: false
       - name: Run production source preflight guards
         run: bash scripts/ci/ci-preflight.sh
-      - name: Log in to Docker Hub when credentials are configured
-        if: env.DOCKERHUB_USERNAME != ''
-        shell: bash
-        env:
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin
       - name: Build the PostgreSQL 19 production candidate
         run: >-
           docker build --pull --file Dockerfile --target database-production
@@ -83,10 +71,6 @@ jobs:
         env:
           TARGET_IMAGE: grumphya-database:postgres-19-candidate
         run: bash scripts/release/test-postgres-major-upgrade.sh
-      - name: Log out of Docker Hub
-        if: always()
-        shell: bash
-        run: docker logout docker.io >/dev/null 2>&1 || true
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           version: 12.5.1
@@ -254,8 +238,6 @@ jobs:
     needs: [quality-and-e2e, e2e, performance-lab, dependency-audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
-    env:
-      DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -268,14 +250,6 @@ jobs:
           node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Log in to Docker Hub when credentials are configured
-        if: env.DOCKERHUB_USERNAME != ''
-        shell: bash
-        env:
-          DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
-        run: |
-          set -euo pipefail
-          printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin
       - name: Set up Buildx
         id: buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -336,10 +310,6 @@ jobs:
             echo 'ACTIONS_RUNTIME_URL='
             echo 'ACTIONS_CACHE_URL='
           } >> "$GITHUB_ENV"
-      - name: Log out of Docker Hub
-        if: always()
-        shell: bash
-        run: docker logout docker.io >/dev/null 2>&1 || true
       - name: Test production image contract
         run: node scripts/release/test-production-image.mjs grumphya-api:${{ github.sha }}
       - name: Scan production images sequentially
