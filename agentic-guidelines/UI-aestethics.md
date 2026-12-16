@@ -48,6 +48,10 @@ margin.
   Los estados activos de navegación usan el rosa de «Dame tu mejor golpe» con
   texto oscuro. La jerarquía y el tamaño de los controles de cuenta del nav
   deben ser coherentes.
+- Descárgate usa como hero la bolsa de boxeo de Grumphya en WebP transparente.
+  Se balancea al enviar un mensaje; el movimiento se desactiva con
+  `prefers-reduced-motion`. El cupo se muestra con guantes (o `N/11` con Faltón),
+  con texto alternativo.
 - Las ilustraciones de sección pueden ser PNG transparentes originales de
   Grumphya cuando se crean expresamente para una escena; no son una
   reinterpretación de los SVG aprobados de `ideas-and-designs`. Deben ser

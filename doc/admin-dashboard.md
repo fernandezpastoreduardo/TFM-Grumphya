@@ -234,9 +234,13 @@ desde el navegador.
 
 El apartado Lighthouse de **Analítica** presenta a Jappy los resultados
 sintéticos de `GET /api/admin/web-quality`, protegido por access token y
-`AdminRoleGuard`. Muestra hasta seis resúmenes: la medición más reciente para
-cada combinación de tres páginas (Inicio, Precios y Peores ideas) y dos
-dispositivos (móvil y escritorio). Cada resultado corresponde a tres
+`AdminRoleGuard`. Muestra hasta ocho resúmenes: la medición más reciente para
+cada combinación de cuatro páginas (Inicio, Planes de `/precios`, Peores ideas y Descárgate)
+y dos dispositivos (móvil y escritorio). La API exige exactamente esas ocho
+combinaciones al ingerir un resumen (`EXPECTED_RUN_COUNT` = 8). La restricción
+de `page_code` admite `home`, `precios`, `lo-peor-de-lo-peor` y `descargate`
+desde la migración `047_admin_lighthouse_quality_descargate.sql`, que sustituye
+la de la migración 038 (solo tres páginas); es compatible con el rollback. Cada resultado corresponde a tres
 ejecuciones y contiene commit, fecha, puntuaciones de categoría y métricas LCP,
 CLS, TBT y Speed Index. Cada valor es una mediana independiente de tres
 ejecuciones; no corresponde necesariamente a un único informe. La vista

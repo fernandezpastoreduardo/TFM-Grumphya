@@ -90,8 +90,9 @@ Listado de hasta diez de las peores ideas del usuario logueado ordenado por vece
 ### Roast
 
 - El contenedor `Roast` presenta la conversación siguiendo el formato de mensajería del prototipo y conecta el envío con la feature `submitRoast`.
-- Los intercambios de muestra solo aparecen si no consta ningún envío previo. La UI detecta actividad comparando el cupo disponible con su valor inicial y, en cuentas, consultando además el contador acumulado de roast, que persiste aunque se reinicie la cuota diaria. Los mensajes enviados se muestran durante la sesión actual, el hilo se desplaza para mantener visible el intercambio más reciente, y no existe historial de texto para reconstruirlos al volver.
-- El panel lateral «¿Te has quedado con ganas?» solo aparece a visitantes sin sesión o cuentas sin Faltón activo; las cuentas con Faltón activo no lo ven, aunque hayan agotado su cuota diaria.
+- Los intercambios de muestra (prerenderizados) se muestran solo mientras el cupo está completo o sin cargar y no consta ningún envío previo (`shouldShowDemoExchanges` en `roast.utils.ts`). Los mensajes enviados se muestran durante la sesión actual, en el flujo de la página (sin desplazamiento interno), y no existe historial de texto para reconstruirlos al volver.
+- `RoastPageHero` es el hero propio de la página (`SectionPageDefinition.hero`), eager y fuera del límite lazy; comparte el balanceo con el contenido mediante `RoastSwingProvider`. `RoastQuota` muestra guantes, un contador `N/11` con Faltón o ∞ para administración. `RoastPlanCallout` es el banner de plan con imagen WebP diferida.
+- El banner «¿Te has quedado con ganas?» (a ancho completo) solo aparece a visitantes sin sesión o cuentas sin Faltón activo; las cuentas con Faltón activo no lo ven, aunque hayan agotado su cuota diaria.
 - `RoastInput` permite escribir y enviar el mensaje, muestra el estado de envío y los errores, evita el doble envío y comunica los intentos restantes devueltos o confirmados por el servidor.
 - `RoastInput` tiene etiqueta accesible, contador de caracteres, feedback anunciado por lectores de pantalla y contraste legible en los modos claro y oscuro.
 

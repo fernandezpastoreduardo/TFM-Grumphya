@@ -65,8 +65,14 @@ if you need more info about any feature of any section refer to ./agentic-guidel
 3. "Vent / Roast to your heart's content" section
 
 - Path: /descargate
-- Muestra tres intercambios de ejemplo como demostración inicial; tras enviar
-  mensajes, presenta las respuestas de la sesión junto con el ranking Roast.
+- Own hero (`RoastPageHero`, eager in the initial HTML): a boxing-bag WebP that
+  swings on each send (disabled under `prefers-reduced-motion`). Demonstration
+  exchanges are prerendered and shown while the quota is full or unknown and
+  there is no previous roast; after sending, the session's replies appear with
+  the Roast ranking. The composer dock stays sticky and the thread has no inner
+  scroll. Quota shows as gloves (3 free), `N/11` with Faltón, and ∞ for admin.
+  The user message appears at once with a typing indicator; on failure the
+  draft is restored.
   Permite 3 envíos gratuitos por perfil de navegador; el servidor purga el perfil tras 400 días sin actividad a visitantes y a cuentas autenticadas sin Faltón vigente. Faltón vigente concede 11 envíos diarios, sin consumir el cupo gratuito de roast. El backend reserva la cuota adecuada transaccionalmente y la confirma solo al entregar una respuesta válida; ante un error libera la reserva. La API genera la respuesta con OpenAI y valida su forma y contenido antes de devolverla. Las peticiones autenticadas son idempotentes por clave/payload durante 24 horas lógicas desde la reserva original; las cachés vencidas se eliminan por lotes al arrancar y cada hora. Una reserva en curso devuelve `409` durante 30 minutos.
 - `getRoastRanking` presenta hasta diez usuarios con consentimiento de ranking activo y roast contabilizado: el primer puesto aparece como ganador y los puestos 2–10 en tabla con alias, avatar opcional y número de mensajes. El endpoint público no expone identificadores, correos ni mensajes enviados.
 

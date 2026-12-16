@@ -76,6 +76,12 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
     recomendaciones generales de estilo.
 - Los heroes de sección presentan titular, introducción y mascota; no llevan
   una etiqueta o kicker independiente sobre el título ni el adorno «¿En serio?».
+- Una página puede sustituir el hero compartido por uno propio con
+  `SectionPageDefinition.hero` (`apps/web/src/views/section-pages/section-page-definition.ts`).
+  Ese hero se renderiza en el HTML inicial, fuera del límite lazy de la página,
+  y su estado se comparte con el contenido diferido mediante `stateProvider`.
+  `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy solo
+  Descárgate usa un hero propio.
 - Cada hero muestra una sola instancia visible de su ilustración de mascota.
   Las variantes de escritorio y móvil no deben aparecer a la vez; en móvil,
   la variante correspondiente aparece después del contenido principal. En
@@ -201,7 +207,8 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `notable-humans-hero.svg`/`notable-humans-callout.svg`,
   `contact-hero-phone.svg`/`contact-message-tube.svg` y
   `contact-form-vanishing.svg` para el popup del formulario de demostración,
-  `descargate-boxing-bag.svg`/`roast-plan-callout.svg`,
+  `descargate-boxing-bag.svg` (origen de los WebP `descargate-boxing-bag-240/480.webp`)
+  y `roast-plan-callout.svg` (origen de `roast-plan-callout-220/440.webp`),
   `worst-ideas-wall.webp` y `login-credentials.svg`/`login-privacy.svg` para
   Descárgate, Peores ideas y Login. El hero de Mi cuenta usa
   `profile-account-shield.svg`. Las dos ilustraciones de cada una de las
@@ -293,8 +300,10 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
 
 ## Aviso de cookies
 
-Al montar la aplicación se muestra el popup «Ni galletitas ni galletitos» con
-una ilustración de Grumphya pateando una galleta. El texto informa de las cookies
+El popup «Ni galletitas ni galletitos», con una ilustración de Grumphya
+pateando una galleta, se prerenderiza como `<dialog open>` en el HTML inicial de
+cada ruta pública; el primer pintado ya lo contiene, sin esperar a la hidratación.
+El texto informa de las cookies
 propias y del almacenamiento local que se usan, y declara que no hay publicidad,
 analítica externa ni cookies de terceros. La app sí cuenta de forma agregada las
 vistas públicas y la selección de planes, según los límites de la política de
@@ -302,7 +311,17 @@ privacidad versión 8. El botón «Entendido» solo confirma la lectura;
 no solicita consentimiento ni altera la configuración. La confirmación se
 recuerda en `localStorage` (`grumphya.privacy-notice.acknowledged.v1`), no en una
 cookie. Un enlace permite abrir la política de privacidad. Si el almacenamiento
-no está disponible o se limpia, el popup vuelve a mostrarse. Escape también lo
+no está disponible o se limpia, el popup vuelve a mostrarse. Las visitas que ya
+confirmaron el aviso no lo ven ni un instante: un script inline del `<head>` de
+`index.html`, con el nonce CSP, lee la misma clave de `localStorage` y añade la
+clase `cookie-notice-acknowledged` a `<html>`; una regla `<style>` del mismo
+`<head>` oculta `.cookie-notice` antes de que cargue la hoja del bundle. Esa
+clave se mantiene sincronizada con `cookie-notice.constants.ts` y lo comprueba
+`cookie-notice-head-flag.spec.ts`. Tras hidratar, `CookieNotice` promueve el
+`<dialog>` a modal (`showModal`, o `aria-modal` si el navegador no lo admite),
+enfoca «Entendido» y se desmonta si la confirmación existe. La imagen usa
+`srcset` de 188, 376 y 570 px; en pantallas de hasta 640 px se muestra a 96 px
+de ancho. Escape también lo
 cierra; el diálogo mantiene el foco dentro y devuelve el foco anterior al
 cerrarse. La prueba E2E específica comprueba la persistencia entre navegación y
 recarga; las demás pruebas Playwright empiezan con el aviso ya confirmado.
@@ -366,6 +385,15 @@ alimenta el servidor de desarrollo. `main.tsx` hidrata el contenido con
 `hydrateRoot`. Las rutas de cuenta y las que dependen de tokens o parámetros de
 la URL mantienen el montaje cliente para respetar sus comprobaciones de sesión
 y estado por solicitud.
+
+Cada `<script>` del HTML prerenderizado, incluidos los de revelado de Suspense,
+lleva el placeholder del nonce CSP (`addCspNonceToScripts` en
+`apps/web/src/shared/prerender-csp.mjs`); `prerender-public-routes.mjs` falla el
+build si una ruta conserva alguno sin nonce. Antes de añadir el nonce, el
+marcado renderizado de cada ruta neutraliza las secuencias `{{`. La hoja base se enlaza en el `<head>`
+de cada ruta y comprueba que existe; `sharedManifestEntries` añade el CSS de
+página compartido que necesite una ruta (hoy, `/descargate`). Véase la regla de
+CSP en [`production.md`](production.md).
 Los informes Lighthouse 13.5.0 de Home y Peores ideas capturados el 29 de
 octubre de 2026 entre las 15:34 y las 15:36 UTC son la línea base anterior a
 los cambios de assets, skeleton y contraste descritos aquí: Home registró
@@ -419,9 +447,11 @@ ejecuciones por ruta, dio estas medianas: Home, 3,618 → 0,906 s; Precios,
 3,232 → 2,781 s; Peores ideas, 3,232 → 2,795 s. Las puntuaciones medianas
 fueron 1,00, 0,96 y 0,88 respectivamente. Es evidencia de laboratorio local,
 no de producción ni de Core Web Vitals de campo. Tras retirar los fondos, el
-aviso de cookies pasa a ser el elemento LCP de Precios y Peores ideas; aparece
-después de hidratar la aplicación y consultar `localStorage`, por lo que su
-tiempo sigue pendiente de investigación.
+aviso de cookies pasó a ser el elemento LCP de Precios y Peores ideas, porque
+aparecía después de hidratar la aplicación. Ahora el aviso está prerenderizado
+(véase «Aviso de cookies»). En una medición local con fixtures, el LCP móvil de
+Peores ideas bajó de 2.864 ms a 903 ms; es laboratorio local, no
+producción ni Core Web Vitals de campo.
 
 El informe del 4 de noviembre también detectó contraste 1,67:1 en el enlace a
 planes del estado anónimo del historial; el enlace ahora fija texto oscuro y
@@ -455,14 +485,11 @@ del skeleton compartido, para evitar dejar el bloque vacío durante la carga; la
 comprobación E2E mide ese caso límite en móvil. No hay una medición Lighthouse
 posterior que permita atribuir una mejora de CLS a este cambio o a la precarga de
 fuente.
-En Descárgate, el hilo ocupa la altura de su contenido hasta un máximo de 420
-px y permite desplazamiento interno si lo supera. No impone altura mínima:
-cuando no hay historial, el compositor queda más cerca del mensaje de estado.
-Una prueba E2E móvil comprueba el límite de altura del hilo y que no impone un
-mínimo; otra confirma que el compositor sube cuando no hay historial. Una
-tercera comprueba que el enlace principal al plan Faltón mantiene al menos 4,5:1
-de contraste en ambos temas y en reposo y hover. Son verificaciones de layout y
-contraste, no una medición CLS de Lighthouse.
+En Descárgate, el hilo no tiene desplazamiento interno: forma parte del flujo
+de la página en todos los breakpoints. El compositor es un bloque pegajoso
+(`.roast-dock`) al pie de la tarjeta del chat. Una prueba E2E comprueba que el
+hilo sigue en el flujo de la página. Son verificaciones de layout y contraste,
+no una medición CLS de Lighthouse.
 `cookie-kick.webp`, usado por el aviso de privacidad, mide 570 × 380 px y pesa
 24.308 B. El aviso selecciona ahora con `srcset` variantes WebP de 188 px
 (7.068 B) y 376 px (16.784 B), y conserva el original de 570 px para pantallas
@@ -477,8 +504,8 @@ Lighthouse para esa conversión.
 Las versiones SVGOMG de la ilustración de Descárgate y de las dos tarjetas de
 tono pesan 205.536 B en conjunto: `descargate-boxing-bag.svg`, 67.914 B;
 `idea-tone-soft-bandage-v2.svg`, 72.991 B; y `idea-tone-hard-boxing-v2.svg`,
-64.631 B. Las tres conservan transparencia. La ilustración de Descárgate se usa
-en el marco de sección; las tarjetas de tono usan hoy los PNG
+64.631 B. Las tres conservan transparencia. La ilustración de Descárgate se sirve
+como WebP derivado en `RoastHero` (el SVG queda como original); las tarjetas de tono usan hoy los PNG
 `idea-tone-soft-bandage-v3.png` e `idea-tone-hard-boxing-v3.png` (sección
 «Controles y temas»), por lo que los SVG v2 no tienen referencias activas.
 
@@ -565,6 +592,58 @@ forma de cada fila, y contempla carga, error recuperable y lista vacía.
 El endpoint tiene un límite dedicado de 30 solicitudes por minuto y dirección IP,
 además del límite general de la API; los contadores son locales al proceso.
 
+## Descárgate: hero, cupo y conversación
+
+- El hero es `RoastPageHero`, renderizado en el HTML inicial. Es una bolsa de
+  boxeo WebP (`descargate-boxing-bag-480.webp`, con variante de 240 px) que se
+  balancea al enviar un mensaje. El contador de balanceos vive en
+  `RoastSwingProvider`, compartido por el hero y el contenido diferido. La
+  animación se desactiva con `prefers-reduced-motion: reduce`.
+- El cupo de visitantes y de cuentas sin Faltón se muestra como guantes
+  (disponible, usado o pendiente mientras carga). Con Faltón, un contador
+  compacto «N/11». Las cuentas de administración ven ∞. Todos tienen etiqueta
+  accesible.
+- Los intercambios de demostración se prerenderizan y se muestran mientras el
+  cupo está completo o sin cargar y no hay envíos previos. Evitan un salto de
+  diseño al hidratar.
+- El envío muestra el mensaje al instante, con un indicador de escritura. Si la
+  petición no llega al servidor o la respuesta falla, el borrador vuelve al
+  compositor y el par pendiente se retira.
+- Caso límite conocido: si el servidor responde 200 con una respuesta que no
+  supera la validación del cliente, el borrador también se restaura. Reenviarlo
+  genera una `Idempotency-Key` nueva (`requestRoast`), por lo que puede
+  contabilizarse otro envío.
+- El compositor es un bloque pegajoso al pie de la tarjeta del chat en todos los
+  breakpoints. El hilo no tiene desplazamiento interno.
+- Durante el envío, el campo sigue enfocable y de solo lectura (`readOnly`, no
+  `disabled`, para no perder el foco). Se deshabilita cuando no quedan intentos
+  o mientras el cupo aún no se conoce.
+- Una prueba E2E comprueba que el enlace al plan Faltón mantiene al menos 4,5:1
+  de contraste en ambos temas, en reposo y en hover.
+- Medición Lighthouse de laboratorio local (build con fixtures, tres ejecuciones,
+  medianas; no es producción ni Core Web Vitals de campo), antes (origin/main)
+  → después:
+  - `/descargate` móvil: CLS 0,046 → 0; LCP 3.017 → 3.003 ms (sin cambio). El
+    elemento LCP de Lighthouse es el párrafo del aviso de cookies
+    (`p#cookie-notice-copy`). Una sonda Playwright con throttling real sitúa el
+    LCP en el h1 hacia 1,6 s. Hipótesis no verificada: el cronograma simulado de
+    Lighthouse atribuye el pintado a después de las fuentes web (Fredoka y Nunito,
+    unos 165 KB). Pendiente de seguimiento.
+  - `/descargate` escritorio: LCP 730 → 627 ms; CLS 0,017 → 0,032 (pie de página,
+    por debajo de 0,1).
+  - `/lo-peor-de-lo-peor` móvil: LCP 2.864 → 903 ms. Su CLS de 0,175 es previo y
+    procede de la tarjeta del ranking.
+  - `/` y `/precios`: sin cambio apreciable (LCP en torno a 905 ms).
+  - Accesibilidad y buenas prácticas: 100 en las cuatro páginas.
+  - `/descargate` móvil: unos 36 KB de imágenes transferidas.
+- El placeholder del campo es «¿A ver si me haces sudar?». Las burbujas de
+  respuesta usan el isotipo de Grumphya como avatar decorativo.
+- El aviso de plan es un banner a ancho completo con la ilustración en WebP
+  diferido (`roast-plan-callout-220/440.webp`). Solo lo ven visitantes sin
+  sesión o cuentas sin Faltón activo.
+- El ranking muestra un skeleton con la altura de sus diez filas para que la
+  tarjeta no cambie de tamaño al cargar.
+
 ## Humanos notables
 
 La sección `/humanos-notables` mantiene la clasificación visual del prototipo:
@@ -608,5 +687,8 @@ en [`error-pages.md`](error-pages.md).
 - Tipografía y estilos base: `apps/web/src/shared/styles/base.scss`.
 - Composición y adaptación de Home: `apps/web/src/views/home.scss`.
 - Estilos del marco de secciones: `apps/web/src/shared/components/section-page-frame.scss`.
+- Descárgate: `apps/web/src/features/roast/roast-page-hero.tsx` (hero eager),
+  `roast-swing-context.tsx` (estado compartido), `components/RoastHero.tsx`,
+  `RoastQuota.tsx`, `RoastExchange.tsx` y `RoastPlanCallout.tsx`.
 - Estilos compartidos del menú móvil y controles de navegación:
   `apps/web/src/shared/components/mobile-navigation.scss`.
