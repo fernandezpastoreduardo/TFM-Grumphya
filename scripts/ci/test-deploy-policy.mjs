@@ -831,4 +831,79 @@ assert.doesNotMatch(
   "the status-only workflow must not perform Docker mutations or open an interactive root shell",
 );
 
+const DOCKERHUB_USERNAME_SECRET = "${{ secrets.DOCKERHUB_USERNAME }}";
+const DOCKERHUB_TOKEN_SECRET = "${{ secrets.DOCKERHUB_TOKEN }}";
+const DOCKERHUB_LOGIN_COMMAND = `printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin`;
+const DOCKERHUB_LOGIN_STEP_NAME =
+  "- name: Log in to Docker Hub when credentials are configured";
+const DOCKERHUB_LOGOUT_STEP_PATTERN =
+  /- name: Log out of Docker Hub\n\s+if: always\(\)\n\s+shell: bash\n\s+run: docker logout docker\.io/g;
+const dockerHubQualityJobStart = workflow.indexOf("  quality-and-e2e:");
+const dockerHubQualityJobEnd = workflow.indexOf(
+  "\n  e2e:",
+  dockerHubQualityJobStart,
+);
+const dockerHubQualityJob = workflow.slice(
+  dockerHubQualityJobStart,
+  dockerHubQualityJobEnd,
+);
+const dockerHubSupplyChainJob = workflow.slice(releaseJobStart);
+
+assert.ok(
+  dockerHubQualityJob.includes(
+    `        credentials:\n          username: ${DOCKERHUB_USERNAME_SECRET}\n          password: ${DOCKERHUB_TOKEN_SECRET}\n`,
+  ),
+  "the pgvector service must authenticate Docker Hub pulls with the repository secrets",
+);
+assert.ok(
+  dockerHubQualityJob.indexOf(DOCKERHUB_LOGIN_STEP_NAME) <
+    dockerHubQualityJob.indexOf("docker build --pull --file Dockerfile"),
+  "the quality job must log in to Docker Hub before its first image pull",
+);
+assert.ok(
+  dockerHubSupplyChainJob.indexOf(DOCKERHUB_LOGIN_STEP_NAME) <
+    dockerHubSupplyChainJob.indexOf("- name: Set up Buildx"),
+  "the supply-chain job must log in to Docker Hub before its image builds",
+);
+assert.equal(
+  workflow.split(DOCKERHUB_LOGIN_COMMAND).length - 1,
+  2,
+  "both jobs must log in with the token read from the environment through --password-stdin",
+);
+assert.equal(
+  [...workflow.matchAll(/if: env\.DOCKERHUB_USERNAME != ''/g)].length,
+  2,
+  "Docker Hub login must run only when the username secret is configured",
+);
+assert.equal(
+  [...workflow.matchAll(DOCKERHUB_LOGOUT_STEP_PATTERN)].length,
+  2,
+  "both jobs must remove Docker Hub credentials at the end, even after failures",
+);
+for (const line of workflow.split("\n")) {
+  if (!line.includes("DOCKERHUB_TOKEN")) continue;
+  assert.ok(
+    line.trim() === `password: ${DOCKERHUB_TOKEN_SECRET}` ||
+      line.trim() === `DOCKERHUB_TOKEN: ${DOCKERHUB_TOKEN_SECRET}` ||
+      line.trim() ===
+        `printf '%s' "$DOCKERHUB_TOKEN" | docker login docker.io --username "$DOCKERHUB_USERNAME" --password-stdin`,
+    `the Docker Hub token must only appear in env, credentials or the stdin login: ${line.trim()}`,
+  );
+}
+assert.doesNotMatch(
+  workflow,
+  /docker login[^\n]*--password(?!-stdin)/,
+  "docker login must never receive the token as a command-line argument",
+);
+assert.doesNotMatch(
+  workflow,
+  /^\s*set -[a-z]*x/m,
+  "workflow shell steps must not enable tracing that could echo the token",
+);
+assert.doesNotMatch(
+  workflow,
+  /echo[^\n]*DOCKERHUB_TOKEN/,
+  "no step may echo the Docker Hub token",
+);
+
 console.log("Deployment policy guards are present.");
