@@ -131,3 +131,37 @@ describe("SectionPageFrame mobile navigation", () => {
     expect(trigger).toHaveFocus();
   });
 });
+
+describe("SectionPageFrame hero slot", () => {
+  const PAGE_HERO_TEXT = "Héroe propio de la página";
+
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("renders the page-owned hero in place of the shared hero", () => {
+    const { container } = render(
+      <SectionPageFrame
+        page={{ title: "Descárgate a gusto", intro: "Intro", theme: "blue" }}
+        hero={<section className="page-owned-hero">{PAGE_HERO_TEXT}</section>}
+      >
+        <p>Contenido de la sección</p>
+      </SectionPageFrame>,
+    );
+
+    expect(screen.getByText(PAGE_HERO_TEXT)).toBeVisible();
+    expect(container.querySelectorAll(".section-hero")).toHaveLength(0);
+  });
+
+  it("keeps the shared hero when the page does not provide one", () => {
+    const { container } = render(
+      <SectionPageFrame
+        page={{ title: "Perspectiva", intro: "Intro", theme: "mint" }}
+      >
+        <p>Contenido de la sección</p>
+      </SectionPageFrame>,
+    );
+
+    expect(container.querySelectorAll(".section-hero")).toHaveLength(1);
+  });
+});

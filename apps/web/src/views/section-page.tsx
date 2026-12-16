@@ -4,11 +4,20 @@ import { SECTION_PAGES } from "./section-pages/section-page-definitions";
 import { SectionPageContent } from "./section-page-content";
 
 export function SectionPage({ path }: { path: string }) {
-  const page = SECTION_PAGES[path]?.meta;
+  const definition = SECTION_PAGES[path];
+  const page = definition?.meta;
   if (!page) return <ErrorPages status="404" />;
-  return (
-    <SectionPageFrame page={page} currentPath={path}>
+  const Hero = definition.hero;
+  const StateProvider = definition.stateProvider;
+  const frame = (
+    <SectionPageFrame
+      page={page}
+      currentPath={path}
+      showHero={definition.showSharedHero ?? true}
+      hero={Hero ? <Hero /> : undefined}
+    >
       <SectionPageContent path={path} />
     </SectionPageFrame>
   );
+  return StateProvider ? <StateProvider>{frame}</StateProvider> : frame;
 }

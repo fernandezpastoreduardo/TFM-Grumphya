@@ -228,4 +228,23 @@ describe("SectionPage", () => {
       screen.getByRole("heading", { level: 1, name: "404" }),
     ).toBeVisible();
   });
+
+  it("renders the roast hero synchronously, before its lazy workspace, as the only h1", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response("{}", { status: 503 })),
+    );
+
+    render(<SectionPage path="/descargate" />);
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Descárgate a gusto" }),
+    ).toBeVisible();
+    expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
+    expect(
+      await screen.findByRole("heading", {
+        name: "La conversación va regular",
+      }),
+    ).toBeVisible();
+  });
 });

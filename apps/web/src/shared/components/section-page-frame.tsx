@@ -15,7 +15,6 @@ export type SectionPageMeta = {
     | "pointing"
     | "plans"
     | "good-practices"
-    | "roast"
     | "worst-ideas"
     | "login"
     | "notable-humans"
@@ -32,7 +31,6 @@ const MOBILE_MASCOT_ASSETS: Record<SectionMascot, string> = {
   pointing: "/assets/grumphya/mascot-pointing.svg",
   plans: "/assets/grumphya/plans-coffee.svg",
   "good-practices": "/assets/grumphya/good-practices-checklist.svg",
-  roast: "/assets/grumphya/descargate-boxing-bag.svg",
   "worst-ideas": "/assets/grumphya/worst-ideas-wall.webp",
   login: "/assets/grumphya/login-credentials.svg",
   "notable-humans": "/assets/grumphya/notable-humans-hero.svg",
@@ -93,11 +91,14 @@ export function SectionPageFrame({
   currentPath = typeof window === "undefined" ? "/" : window.location.pathname,
   children,
   showHero = true,
+  hero,
 }: {
   page: SectionPageMeta;
   currentPath?: string;
   children: ReactNode;
   showHero?: boolean;
+  /** Page-owned hero; replaces the shared hero when provided. */
+  hero?: ReactNode;
 }) {
   const { theme, toggleTheme } = usePersistentTheme();
   const {
@@ -130,7 +131,7 @@ export function SectionPageFrame({
           onSignOut={() => void session.signOut()}
         />
         <main className="section-main">
-          {showHero ? <SectionHero page={page} /> : null}
+          {hero ?? (showHero ? <SectionHero page={page} /> : null)}
           {children}
           {showHero && page.mascot ? (
             <SectionHeroMascot
