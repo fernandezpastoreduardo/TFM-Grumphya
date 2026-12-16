@@ -138,6 +138,10 @@ const MIGRATIONS = [
     "046_auth_refresh_token_history",
     "046_auth_refresh_token_history.sql",
   ),
+  defineMigration(
+    "047_admin_lighthouse_quality_descargate",
+    "047_admin_lighthouse_quality_descargate.sql",
+  ),
 ] as const;
 
 const migrationRunsByPool = new WeakMap<Pool, Promise<void>>();

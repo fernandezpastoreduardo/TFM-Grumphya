@@ -22,7 +22,14 @@ const LIGHTHOUSE_RUN_KEYS = [
   "tbtMs",
   "speedIndexMs",
 ] as const;
-const LIGHTHOUSE_PAGES = ["home", "precios", "lo-peor-de-lo-peor"] as const;
+const LIGHTHOUSE_PAGES = [
+  "home",
+  "precios",
+  "lo-peor-de-lo-peor",
+  "descargate",
+] as const;
+const LIGHTHOUSE_DEVICE_COUNT = 2;
+const LIGHTHOUSE_MAX_RUNS = LIGHTHOUSE_PAGES.length * LIGHTHOUSE_DEVICE_COUNT;
 function isLighthouseRun(value: unknown): value is AdminLighthouseRun {
   return (
     isRecord(value) &&
@@ -53,7 +60,7 @@ export function isLighthouseQuality(
     isRecord(value) &&
     hasExactKeys(value, ["runs"]) &&
     Array.isArray(value.runs) &&
-    value.runs.length <= 6 &&
+    value.runs.length <= LIGHTHOUSE_MAX_RUNS &&
     value.runs.every(isLighthouseRun)
   );
 }

@@ -55,7 +55,8 @@ export type AdminDashboardSnapshot = {
   }>;
 };
 
-export type LighthousePageCode = "home" | "precios" | "lo-peor-de-lo-peor";
+export type LighthousePageCode =
+  "home" | "precios" | "lo-peor-de-lo-peor" | "descargate";
 export type LighthouseDevice = "mobile" | "desktop";
 export type LighthouseQualityRun = {
   commitSha: string;

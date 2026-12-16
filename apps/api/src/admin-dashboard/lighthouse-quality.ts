@@ -10,12 +10,16 @@ import {
 } from "./admin-dashboard.models";
 import { Inject } from "@nestjs/common";
 
-const PAGE_CODES = new Set<LighthousePageCode>([
+const PAGE_CODE_LIST: readonly LighthousePageCode[] = [
   "home",
   "precios",
   "lo-peor-de-lo-peor",
-]);
-const DEVICE_CODES = new Set<LighthouseDevice>(["mobile", "desktop"]);
+  "descargate",
+];
+const DEVICE_CODE_LIST: readonly LighthouseDevice[] = ["mobile", "desktop"];
+const PAGE_CODES = new Set<LighthousePageCode>(PAGE_CODE_LIST);
+const DEVICE_CODES = new Set<LighthouseDevice>(DEVICE_CODE_LIST);
+const EXPECTED_RUN_COUNT = PAGE_CODE_LIST.length * DEVICE_CODE_LIST.length;
 const RUN_KEYS = [
   "commitSha",
   "measuredAt",
@@ -93,7 +97,7 @@ export function parseLighthouseQualityPayload(
     !isRecord(value) ||
     Object.keys(value).length !== 1 ||
     !Array.isArray(value.runs) ||
-    value.runs.length !== 6
+    value.runs.length !== EXPECTED_RUN_COUNT
   ) {
     throw new BadRequestException({
       code: "INVALID_QUALITY_REPORT",
@@ -110,7 +114,7 @@ export function parseLighthouseQualityPayload(
   const combinations = new Set(
     runs.map((run) => `${run?.page}:${run?.device}`),
   );
-  if (combinations.size !== 6) {
+  if (combinations.size !== EXPECTED_RUN_COUNT) {
     throw new BadRequestException({
       code: "INVALID_QUALITY_REPORT",
       message: INVALID_QUALITY_REPORT,

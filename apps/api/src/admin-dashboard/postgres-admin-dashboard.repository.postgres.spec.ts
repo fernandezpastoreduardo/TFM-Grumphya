@@ -290,6 +290,7 @@ describe.skipIf(!DATABASE_URL)("admin dashboard AI cost attribution", () => {
       "home",
       "precios",
       "lo-peor-de-lo-peor",
+      "descargate",
     ];
     const devices: LighthouseDevice[] = ["mobile", "desktop"];
     const measuredAt = new Date().toISOString();
@@ -314,7 +315,7 @@ describe.skipIf(!DATABASE_URL)("admin dashboard AI cost attribution", () => {
     await repository.saveLighthouseQuality(runs);
     const snapshot = await repository.getLighthouseQuality();
 
-    expect(snapshot.runs).toHaveLength(6);
+    expect(snapshot.runs).toHaveLength(8);
     expect(snapshot.runs).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

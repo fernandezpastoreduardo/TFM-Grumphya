@@ -80,6 +80,7 @@ export const LIGHTHOUSE_PAGE_LABELS: Readonly<
   home: "Inicio",
   precios: "Planes",
   "lo-peor-de-lo-peor": "El muro de la vergüenza",
+  descargate: "Descárgate",
 };
 export const LIGHTHOUSE_SCORE = new Intl.NumberFormat("es-ES", {
   style: "percent",

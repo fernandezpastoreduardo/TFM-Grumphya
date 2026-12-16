@@ -27,7 +27,7 @@ export type AdminContactMessage = {
 export type AdminLighthouseRun = {
   commitSha: string;
   measuredAt: string;
-  page: "home" | "precios" | "lo-peor-de-lo-peor";
+  page: "home" | "precios" | "lo-peor-de-lo-peor" | "descargate";
   device: "mobile" | "desktop";
   sampleCount: 3;
   performance: number;
