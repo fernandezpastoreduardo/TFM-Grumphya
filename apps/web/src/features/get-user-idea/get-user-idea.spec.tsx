@@ -374,10 +374,11 @@ describe("GetUserIdea", () => {
     await user.click(screen.getByRole("button", { name: BACK_TO_IDEA_LABEL }));
     const ideaInput = screen.getByRole("textbox", { name: INPUT_LABEL });
     await user.clear(ideaInput);
-    await user.type(ideaInput, "a".repeat(MAX_IDEA_LENGTH + 1));
+    await user.click(ideaInput);
+    await user.paste("a".repeat(MAX_IDEA_LENGTH + 1));
     expect(ideaInput).toHaveValue("a".repeat(MAX_IDEA_LENGTH));
     expect(ideaInput).toHaveAttribute("maxLength", String(MAX_IDEA_LENGTH));
-  }, 15_000);
+  });
 
   it("treats markup as literal user text and never renders it as HTML", async () => {
     const user = userEvent.setup();
