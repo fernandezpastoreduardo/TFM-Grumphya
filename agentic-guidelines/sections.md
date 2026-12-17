@@ -50,17 +50,17 @@ if you need more info about any feature of any section refer to ./agentic-guidel
 2. Worst Ideas
 
 - Path: /lo-peor-de-lo-peor
-- Layout: el ranking histórico y el semanal se apilan en la columna principal; el ranking privado del usuario ocupa la columna secundaria
+- Layout: una tarjeta de ranking con pestañas WAI-ARIA (semanal e histórico) ocupa la columna principal; el historial privado del usuario ocupa la columna secundaria, fija junto al ranking en escritorio (≥980 px)
   - «Desde el inicio»: «Las peores ideas de todos los tiempos»
-  - «Semana actual»: «Ideas que necesitan sentarse»
+  - «Esta semana»: «Ideas que necesitan sentarse». Es la pestaña por defecto; si el semanal llega vacío y la persona no ha elegido pestaña, se abre «Desde el inicio».
   - Worst current logged user's ideas
     - Copy: Tú también haces tus pinitos. Estos son los peores que has plantado... hasta ahora.
 - Features:
-  - getIdeaListWorstAllTime: el componente implementado `WorstIdeasAllTime` consume `GET /api/worst-ideas/all-time` antes del semanal.
-  - getIdeaListWorstAll: el componente implementado `WorstIdeasAll` consume la respuesta semanal.
+  - getIdeaListWorstAllTime: la pestaña «Desde el inicio» de `WorstIdeasRankingCard` consume `GET /api/worst-ideas/all-time`.
+  - getIdeaListWorstAll: la pestaña «Esta semana» de `WorstIdeasRankingCard` consume `GET /api/worst-ideas`.
   - getIdeaListWorstUser: el componente implementado `WorstIdeasUser` consulta `GET /api/account/worst-ideas`; requiere sesión autenticada y muestra solo las ideas rechazadas del propietario, ordenadas por cantidad descendente.
     - Si no hay sesión válida, el historial muestra una invitación a crear cuenta. Si la cuenta no tiene rechazos, muestra un estado vacío; no hay historial anónimo ni uso de `localStorage`.
-- `WorstIdeasAllTime` carga primero el ranking público histórico desde `GET /api/worst-ideas/all-time`; debajo, `WorstIdeasAll` carga el ranking de la semana desde `GET /api/worst-ideas`. Ambos validan el contrato en ejecución y presentan estados de carga, error recuperable, lista vacía y resultados con el mismo formato. Solo muestran título seguro y cantidad de recepciones; nunca usuario, texto original ni identificadores de autor. Los contratos API y su orden están especificados en `Dtos.md`.
+- `WorstIdeasRankingCard` agrupa ambos rankings públicos en pestañas: el semanal desde `GET /api/worst-ideas` y el histórico desde `GET /api/worst-ideas/all-time`. Ambos validan el contrato en ejecución y presentan estados de carga, error recuperable, lista vacía y resultados con el mismo formato. La lista ocupa siempre tres notas fijas y siete filas (diez posiciones), para evitar saltos de maquetación. Cada cantidad se lee «N veces» o «1 vez», con una barra decorativa oculta para lectores de pantalla. Solo muestran título seguro y cantidad de recepciones; nunca usuario, texto original ni identificadores de autor. Los contratos API y su orden están especificados en `Dtos.md`.
 
 3. "Vent / Roast to your heart's content" section
 

@@ -65,9 +65,9 @@ El copy, las acciones y el contraste siguen `copy-style.md` y
 
 Los componentes específicos permanecen dentro de su feature hasta que exista un segundo consumidor real.
 
-### WorstIdeasAllTime / WorstIdeasAll
+### WorstIdeasRankingCard (pestañas Esta semana / Desde el inicio)
 
-`WorstIdeasAllTime` y `WorstIdeasAll` presentan los rankings públicos de ideas rechazadas: el histórico (`GET /api/worst-ideas/all-time`) y el semanal (`GET /api/worst-ideas`). Cada uno muestra como máximo diez títulos seguros con su cantidad de recepciones, en orden descendente de cantidad y con título ascendente para desempatar. El histórico aparece antes del semanal; ambos excluyen autor y texto original. La retrocarga del histórico usa las filas que aún existen en el corpus cuando se aplica la migración y no recupera ideas purgadas previamente.
+`WorstIdeasRankingCard` presenta los rankings públicos de ideas rechazadas en pestañas WAI-ARIA: el semanal (`GET /api/worst-ideas`) y el histórico (`GET /api/worst-ideas/all-time`). `useWorstIdeasRankings` controla la pestaña activa; el semanal es la predeterminada y el histórico se abre solo si el semanal llega vacío y la persona no ha elegido pestaña. Cada lista muestra como máximo diez títulos seguros con su cantidad de recepciones, en orden descendente de cantidad y con título ascendente para desempatar, en un alto fijo de diez posiciones. Las reglas de pestañas, el formato «N veces» y los textos viven en módulos separados (`ranking-tabs.rules.ts`, `ranking-count.format.ts`, `worst-ideas.constants.ts`). Ambos rankings excluyen autor y texto original. La retrocarga del histórico usa las filas que aún existen en el corpus cuando se aplica la migración y no recupera ideas purgadas previamente.
 
 ### WorstIdeasUser
 

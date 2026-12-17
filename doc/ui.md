@@ -392,7 +392,7 @@ lleva el placeholder del nonce CSP (`addCspNonceToScripts` en
 build si una ruta conserva alguno sin nonce. Antes de añadir el nonce, el
 marcado renderizado de cada ruta neutraliza las secuencias `{{`. La hoja base se enlaza en el `<head>`
 de cada ruta y comprueba que existe; `sharedManifestEntries` añade el CSS de
-página compartido que necesite una ruta (hoy, `/descargate`). Véase la regla de
+página compartido que necesite una ruta (hoy, `/descargate` y `/lo-peor-de-lo-peor`). Véase la regla de
 CSP en [`production.md`](production.md).
 Los informes Lighthouse 13.5.0 de Home y Peores ideas capturados el 29 de
 octubre de 2026 entre las 15:34 y las 15:36 UTC son la línea base anterior a
@@ -471,7 +471,7 @@ y las salidas de SVGOMG junto con el detalle de pesos están en
 El isotipo activo mide 144 × 117 px y pesa 19.013 B; `admin-dashboard-audit.svg`
 mide 900 × 900 px y pesa 73.585 B. No se ha medido el efecto de este cambio
 en Lighthouse.
-`worst-ideas-wall.webp`, usado en el hero de Peores ideas, mide 600 × 480 px y
+`worst-ideas-wall.webp`, usado en el hero de Peores ideas (`WorstIdeasPageHero`, propio de la página, con carga eager y `fetchPriority="high"` porque es el LCP), mide 600 × 480 px y
 pesa 44.232 B. El antiguo sello S4 del footer usaba una variante móvil de
 84 × 84 px y 4.788 B para pantallas de hasta 767 px, y una imagen principal de
 128 × 128 px y 7.550 B en tamaños mayores. La integración actual usa el widget
@@ -512,9 +512,10 @@ como WebP derivado en `RoastHero` (el SVG queda como original); las tarjetas de 
 Las ilustraciones de contenido que aparecen más
 abajo o dentro de un diálogo llevan `loading="lazy"` y `decoding="async"`;
 esta decisión no debe extenderse a una ilustración que sea el LCP inicial de
-una ruta. Las filas del ranking de Peores ideas mantienen el puesto mediante
-la numeración nativa de `<ol>`; el número visual no se anuncia por duplicado en
-un `<span>`. El estado vacío del historial tiene un fondo oscuro explícito en
+una ruta. Las diez posiciones del ranking de Peores ideas son un `<ol>` con
+`aria-label`; el número visual va en un `<span>` con `aria-hidden`, para que no
+se anuncie por duplicado, y la altura de las posiciones vacías coincide con la
+de las ocupadas. El estado vacío del historial tiene un fondo oscuro explícito en
 tema oscuro para conservar el contraste de su texto claro.
 
 Las precargas de Nunito Sans y Fredoka ahora sirven subconjuntos WOFF2 con los
@@ -531,12 +532,23 @@ el LCP previsto. La ilustración del hero de escritorio conserva su carga normal
 ## Ranking público de ideas rechazadas
 
 La ruta `/lo-peor-de-lo-peor` presenta «El muro de la vergüenza». Antes de enviar una idea, el formulario avisa: «Si rechazamos tu idea, podemos mostrar un título filtrado y su número de recepciones en «Peores ideas». El filtro no garantiza anonimato. Consulta la política de privacidad.» En móvil, el aviso deja 12 px de separación antes de la acción «Adelante». Primero,
-`WorstIdeasAllTime` obtiene el ranking histórico de `GET /api/worst-ideas/all-time`;
-después, `WorstIdeasAll` obtiene el semanal de `GET /api/worst-ideas`. No incluyen
-filas de ejemplo. Cada fila muestra su puesto, título seguro y número de
-recepciones del periodo correspondiente. El pie aclara que no se muestran autor
-ni texto original. Cada endpoint limita su ranking a diez ideas y los
-componentes validan el contrato de cada fila.
+`WorstIdeasRankingCard` presenta una sola tarjeta con dos pestañas WAI-ARIA
+(«Esta semana» y «Desde el inicio»). La semanal, de `GET /api/worst-ideas`, es la
+predeterminada; la histórica, de `GET /api/worst-ideas/all-time`, se abre sola
+solo si la semanal llega vacía y la persona no ha elegido pestaña. Las flechas,
+Inicio y Fin mueven el foco entre pestañas. La tarjeta se compone de
+`worst-ideas-ranking-tabs.tsx`, `worst-ideas-ranking-panel.tsx` y
+`worst-ideas-ranking-slots.tsx`; el estado llega de `useWorstIdeasRankings`, que
+combina dos `useWorstIdeasRanking`, y las reglas de pestaña viven en
+`ranking-tabs.rules.ts`. No incluyen filas de ejemplo. El alto es fijo para
+diez posiciones: tres notas fijadas y siete filas, también en carga, error y
+lista vacía, de modo que los estados no provoquen CLS. Cada posición muestra un
+número visual oculto para lectores de pantalla, el título seguro y la cantidad
+como «N veces» o «1 vez» (`ranking-count.format.ts`), con una barra decorativa
+`aria-hidden`. El pie aclara que no se muestran autor ni texto original. Cada
+endpoint limita su ranking a diez ideas y los componentes validan el contrato de
+cada fila. En escritorio (≥980 px), la columna «Tu historial» queda fija junto
+a la tarjeta (`position: sticky`).
 
 Mientras esperan las respuestas, anuncian la carga de cada ranking. Si una
 petición falla o el JSON no cumple el contrato, su bloque muestra un mensaje
@@ -549,8 +561,12 @@ Las filas y mensajes mantienen texto oscuro sobre superficies claras también
 en el tema oscuro. En pantallas estrechas las filas reducen sus columnas,
 espaciado y tipografía para conservar la lectura del puesto, título y cantidad.
 El endpoint y el DTO se especifican en `agentic-guidelines/Dtos.md`; la
-implementación automatizada del componente está cubierta en
-`apps/web/src/features/worst-ideas/worst-ideas.spec.tsx`.
+implementación automatizada está cubierta en
+`apps/web/src/features/worst-ideas/worst-ideas.spec.tsx` (tarjeta y pestañas),
+`apps/web/src/features/worst-ideas/ranking-tabs.rules.spec.ts`,
+`apps/web/src/features/worst-ideas/ranking-count.format.spec.ts`,
+`apps/web/src/features/worst-ideas/worst-ideas-page-hero.spec.tsx` y
+`apps/web/src/views/section-pages/worst-ideas.spec.tsx`.
 
 El ranking histórico ordena por cantidad total de recepciones, de mayor a
 menor, y usa el título seguro ascendente para desempatar. El semanal mantiene
