@@ -613,6 +613,24 @@ These standards ensure **first-try success** with lint and tests, maintain code 
   recursos, el coste de JavaScript, la latencia de red y el trabajo de render
   antes de aceptar una conclusión basada solo en una puntuación agregada.
 
+## Monitores y seguimientos en segundo plano
+
+Los monitores consumen cuota de uso mientras siguen activos. Ninguno debe durar
+más de 5 minutos sin cerrarse solo.
+
+- Todo monitor que arranque el agente lleva `timeout_ms` de 300000 o menos. No se
+  rearma al expirar salvo que la tarea en curso lo necesite de verdad, y cada
+  rearme vuelve a tener ese límite.
+- Al crear o actualizar un artifact (láminas, maquetas), la app arma sola un
+  monitor "live updates for artifact" sin límite de tiempo. El agente lo detiene
+  con TaskStop en cuanto entrega el enlace, y siempre antes de 5 minutos. No lo
+  deja activo para esperar comentarios salvo que el usuario lo pida.
+- Para esperar un único resultado (un deploy, una build, un push) se usa una
+  orden en segundo plano que termina sola cuando llega ese resultado, no un
+  monitor.
+- Al cerrar una tarea, el agente revisa que no queden monitores suyos activos y
+  detiene los que sobren.
+
 ## Persistent workflow aliases
 
 ### `dotese`
