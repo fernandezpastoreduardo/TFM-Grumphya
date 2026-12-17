@@ -1,4 +1,4 @@
-import type { PricingPlan } from "./pricing.constants";
+import type { PricingPlan } from "./pricing.models";
 import { fetchWithAbuseChallenge } from "../../infrastructure/api/fetch-with-abuse-challenge";
 
 export async function createRegistrationIntent(

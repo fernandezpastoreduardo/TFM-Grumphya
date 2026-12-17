@@ -45,11 +45,6 @@ const HERO_ASSETS = [
     asset: "/assets/grumphya/contact-hero-phone.svg",
   },
   {
-    path: "/precios",
-    mascotClass: "mascot-plans",
-    asset: "/assets/grumphya/plans-coffee.svg",
-  },
-  {
     path: "/panel-control",
     mascotClass: "mascot-admin",
     asset: "/assets/grumphya/admin-dashboard-audit.svg",
@@ -1453,7 +1448,7 @@ test("serves the profile hero as a transparent SVG", async ({ page }) => {
   expect(await assetHasTransparentPixels(page, profileAsset)).toBe(true);
 });
 
-test("removes the hero scribble and mirrors the plans mascot", async ({
+test("removes the hero scribble and mirrors the pricing hero illustration", async ({
   page,
 }) => {
   await page.setViewportSize(DESKTOP_VIEWPORT);
@@ -1463,7 +1458,7 @@ test("removes the hero scribble and mirrors the plans mascot", async ({
     page.getByRole("heading", { name: "Once usos. Sí, once." }),
   ).toBeVisible();
   await expect(page.getByText(/¿en serio\?/i)).toHaveCount(0);
-  const planMascot = page.locator(".section-hero-mascot.mascot-plans");
+  const planMascot = page.locator(".pricing-page-hero-image");
   await expect(planMascot).toBeVisible();
   await expect
     .poll(() =>
@@ -1643,13 +1638,9 @@ test("runs Home and section animations only when motion is allowed", async ({
     copy: getComputedStyle(
       document.querySelector(".section-hero-copy") as Element,
     ).animationName,
-    mascot: getComputedStyle(
-      document.querySelector(".section-hero-mascot") as Element,
-    ).animationName,
   }));
   expect(sectionAnimations).toEqual({
     copy: "section-copy-enter",
-    mascot: "section-mascot-float",
   });
 
   await page.goto("/contacto");

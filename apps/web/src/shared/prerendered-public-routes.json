@@ -110,7 +110,11 @@
       "description": "Consulta los planes de Grumphya, sus usos y las condiciones de activación disponibles."
     },
     "manifestEntry": "src/features/pricing/pricing.tsx",
-    "developmentStyles": ["/src/features/pricing/pricing.scss"],
+    "sharedManifestEntries": ["src/views/section-page.tsx"],
+    "developmentStyles": [
+      "/src/features/pricing/pricing-page-hero.scss",
+      "/src/features/pricing/pricing.scss"
+    ],
     "requiredCopy": [
       "Once usos. Sí, once.",
       "Iluminado",
@@ -131,7 +135,11 @@
       "description": "Compara los planes disponibles antes de crear tu cuenta de Grumphya."
     },
     "manifestEntry": "src/features/pricing/pricing.tsx",
-    "developmentStyles": ["/src/features/pricing/pricing.scss"],
+    "sharedManifestEntries": ["src/views/section-page.tsx"],
+    "developmentStyles": [
+      "/src/features/pricing/pricing-page-hero.scss",
+      "/src/features/pricing/pricing.scss"
+    ],
     "requiredCopy": [
       "Para crear tu cuenta, primero elige un plan",
       "Iluminado",

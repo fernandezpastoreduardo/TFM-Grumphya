@@ -1,53 +1,96 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSessionStatus } from "../../infrastructure/auth/use-session-status";
 import { recordAnonymousPlanSelection } from "../../shared/utils/anonymous-analytics";
-import { PricingView } from "./components/PricingView";
 import { ABUSE_CHALLENGE_NOTICE } from "../../shared/constants/abuse-challenge.constants";
-import { PLAN_SELECTION_ERROR, type PricingPlan } from "./pricing.constants";
+import { PricingView } from "./components/PricingView";
+import { PLAN_SELECTION_ERROR, PRICING_ROUTES } from "./pricing.constants";
+import type { PlanFeedback, PricingPlan } from "./pricing.models";
 import { createRegistrationIntent } from "./pricing.service";
 import "./pricing.scss";
 
+function errorFeedback(plan: PricingPlan): PlanFeedback {
+  return { plan, kind: "error", message: PLAN_SELECTION_ERROR };
+}
+
+function challengeFeedback(plan: PricingPlan): PlanFeedback {
+  return { plan, kind: "challenge", message: ABUSE_CHALLENGE_NOTICE };
+}
+
 export function Pricing() {
   const session = useSessionStatus();
+  // A click made before the session status resolves waits here until it does.
+  const [pendingPlan, setPendingPlan] = useState<PricingPlan | null>(null);
   const [selectingPlan, setSelectingPlan] = useState<PricingPlan | null>(null);
-  const [selectionError, setSelectionError] = useState("");
-  const [challengeNotice, setChallengeNotice] = useState("");
+  const [feedback, setFeedback] = useState<PlanFeedback | null>(null);
+  // Once the browser is leaving for another page, the plans stay busy.
+  const [navigatingPlan, setNavigatingPlan] = useState<PricingPlan | null>(
+    null,
+  );
+  // A selection that finishes after the user left the page must not move them.
+  const isMountedRef = useRef(false);
 
-  async function selectPlan(plan: PricingPlan) {
-    void recordAnonymousPlanSelection(plan);
-    setSelectionError("");
-    setChallengeNotice("");
-    if (session.isAuthenticated === true) {
-      window.location.assign("/perfil");
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
+
+  function navigateTo(plan: PricingPlan, path: string) {
+    if (!isMountedRef.current) return;
+    setNavigatingPlan(plan);
+    window.location.assign(path);
+  }
+
+  async function continueSelection(
+    plan: PricingPlan,
+    isAuthenticated: boolean,
+  ) {
+    if (isAuthenticated) {
+      navigateTo(plan, PRICING_ROUTES.PROFILE);
       return;
     }
-    if (session.isAuthenticated === null) return;
     setSelectingPlan(plan);
     try {
-      if (
-        !(await createRegistrationIntent(plan, () =>
-          setChallengeNotice(ABUSE_CHALLENGE_NOTICE),
-        ))
-      ) {
-        setSelectionError(PLAN_SELECTION_ERROR);
+      const registered = await createRegistrationIntent(plan, () =>
+        setFeedback(challengeFeedback(plan)),
+      );
+      if (!registered) {
+        setFeedback(errorFeedback(plan));
         return;
       }
-      window.location.assign("/crear-cuenta");
+      navigateTo(plan, PRICING_ROUTES.REGISTRATION);
     } catch {
-      setSelectionError(PLAN_SELECTION_ERROR);
+      setFeedback(errorFeedback(plan));
     } finally {
-      setChallengeNotice("");
+      setFeedback((current) =>
+        current?.kind === "challenge" ? null : current,
+      );
       setSelectingPlan(null);
     }
   }
 
+  useEffect(() => {
+    if (pendingPlan === null || session.isAuthenticated === null) return;
+    setPendingPlan(null);
+    void continueSelection(pendingPlan, session.isAuthenticated);
+  }, [pendingPlan, session.isAuthenticated]);
+
+  function selectPlan(plan: PricingPlan) {
+    void recordAnonymousPlanSelection(plan);
+    setFeedback(null);
+    if (session.isAuthenticated === null) {
+      setPendingPlan(plan);
+      return;
+    }
+    void continueSelection(plan, session.isAuthenticated);
+  }
+
   return (
     <PricingView
-      isAuthenticated={session.isAuthenticated}
-      selectingPlan={selectingPlan}
-      selectionError={selectionError}
-      challengeNotice={challengeNotice}
-      onSelectPlan={(plan) => void selectPlan(plan)}
+      preparingPlan={pendingPlan ?? selectingPlan ?? navigatingPlan}
+      feedback={feedback}
+      onSelectPlan={selectPlan}
     />
   );
 }

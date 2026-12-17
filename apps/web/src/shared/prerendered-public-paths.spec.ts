@@ -33,3 +33,23 @@ describe("isPrerenderedPublicPath", () => {
     },
   );
 });
+
+const PRICING_PAGE_PATHS = ["/precios", "/crear-cuenta/planes"] as const;
+
+describe("pricing prerender metadata", () => {
+  it.each(PRICING_PAGE_PATHS)(
+    "loads the page hero styles and the shared section manifest for %s",
+    (path) => {
+      const route = routes.find((entry) => entry.path === path);
+
+      expect(route).toBeDefined();
+      expect(route).toMatchObject({
+        sharedManifestEntries: ["src/views/section-page.tsx"],
+        developmentStyles: [
+          "/src/features/pricing/pricing-page-hero.scss",
+          "/src/features/pricing/pricing.scss",
+        ],
+      });
+    },
+  );
+});

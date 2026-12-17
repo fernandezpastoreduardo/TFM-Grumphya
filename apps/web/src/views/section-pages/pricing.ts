@@ -1,3 +1,13 @@
+import {
+  PRICING_PAGE_INTRO,
+  PRICING_PAGE_TITLE,
+  REGISTRATION_PLANS_PAGE_INTRO,
+  REGISTRATION_PLANS_PAGE_TITLE,
+} from "../../features/pricing/pricing.constants";
+import {
+  PricingCatalogHero,
+  RegistrationPlansHero,
+} from "../../features/pricing/pricing-page-hero";
 import type { SectionPageDefinition } from "./section-page-definition";
 
 const loadPricingPage = () =>
@@ -8,22 +18,20 @@ const loadPricingPage = () =>
 export const PRICING_PAGES: Record<string, SectionPageDefinition> = {
   "/precios": {
     meta: {
-      title: "Once usos. Sí, once.",
-      intro:
-        "Elige qué quieres poner a prueba. La compra todavía es una simulación: aquí no se mueve dinero.",
+      title: PRICING_PAGE_TITLE,
+      intro: PRICING_PAGE_INTRO,
       theme: "blue",
-      mascot: "plans",
     },
+    hero: PricingCatalogHero,
     load: loadPricingPage,
   },
   "/crear-cuenta/planes": {
     meta: {
-      title: "Para crear tu cuenta, primero elige un plan",
-      intro:
-        "Selecciona Iluminado o Faltón para continuar con el alta. La contratación de esta versión es simulada: aquí no se mueve dinero.",
+      title: REGISTRATION_PLANS_PAGE_TITLE,
+      intro: REGISTRATION_PLANS_PAGE_INTRO,
       theme: "blue",
-      mascot: "plans",
     },
+    hero: RegistrationPlansHero,
     load: loadPricingPage,
   },
 };

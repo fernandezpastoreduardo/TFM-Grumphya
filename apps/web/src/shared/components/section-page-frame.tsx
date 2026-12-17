@@ -13,7 +13,6 @@ export type SectionPageMeta = {
   mascot?:
     | "judge"
     | "pointing"
-    | "plans"
     | "worst-ideas"
     | "login"
     | "contact"
@@ -27,7 +26,6 @@ type SectionMascot = NonNullable<SectionPageMeta["mascot"]>;
 const MOBILE_MASCOT_ASSETS: Record<SectionMascot, string> = {
   judge: "/assets/grumphya/mascot-crossed-arms.webp",
   pointing: "/assets/grumphya/mascot-pointing.svg",
-  plans: "/assets/grumphya/plans-coffee.svg",
   "worst-ideas": "/assets/grumphya/worst-ideas-wall.webp",
   login: "/assets/grumphya/login-credentials.svg",
   contact: "/assets/grumphya/contact-hero-phone.svg",
