@@ -1312,9 +1312,12 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   const sectionContent = page.locator(
     ".contact-anonymous-layout .contact-card",
   );
+  await expect(sectionContent).toBeVisible();
   await expect(page.locator(".section-mobile-mascot")).toHaveCount(0);
   await expect(page.locator(".section-hero-mascot")).toHaveCount(0);
-  const contactAsideBox = await page.locator(".contact-side").boundingBox();
+  const contactAside = page.locator(".contact-anonymous-layout .contact-side");
+  await expect(contactAside).toBeVisible();
+  const contactAsideBox = await contactAside.boundingBox();
   const sectionContentBox = await sectionContent.boundingBox();
   expect(contactAsideBox).not.toBeNull();
   expect(sectionContentBox).not.toBeNull();
