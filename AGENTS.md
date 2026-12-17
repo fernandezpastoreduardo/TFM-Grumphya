@@ -396,6 +396,15 @@ Antes de ejecutar una suite, comprueba en sus tests y configuración si levanta 
 - La elevación solo amplía el acceso al índice Git o al daemon local requerido. No
   autoriza conexiones al VPS, despliegues ni workflows de GitHub Actions por sí sola.
 
+##### Higiene de Docker
+
+- Ejecuta los contenedores de prueba con `--rm`, o desmonta tus propios stacks de prueba con `docker compose down -v`.
+- Elimina contenedores con `docker rm -v` para que también se borren sus volúmenes anónimos.
+- No ejecutes `docker system prune` ni `docker volume prune` globales, ni `docker volume rm` sobre volúmenes con nombre, sin confirmación del usuario: otros proyectos comparten el daemon.
+- Al terminar la tarea, puedes ejecutar `docker builder prune` y `docker image prune` (solo imágenes colgantes, sin `-a`).
+- Comprueba el consumo con `docker system df`.
+- Fuente conocida de volúmenes huérfanos: `scripts/ci/ci-local.sh` arranca el contenedor de PostgreSQL con `docker run --detach` sin `--rm` y lo limpia con `docker rm -f` sin `-v`.
+
 ```bash
 # 1. Tests deben pasar 100%
 pnpm test
