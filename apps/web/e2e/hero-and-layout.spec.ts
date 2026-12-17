@@ -646,7 +646,8 @@ test("keeps the Home navigation opaque and above the idea form in both themes", 
   page,
 }) => {
   await page.goto("/");
-  await page.waitForLoadState("load");
+  // Layout is measured right after this: wait for the network to settle, not just the load event.
+  await page.waitForLoadState("networkidle");
   await expect(
     page.getByRole("heading", { name: /antes de construirla/i }),
   ).toBeVisible();
