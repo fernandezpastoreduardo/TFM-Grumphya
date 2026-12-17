@@ -17,7 +17,6 @@ export type SectionPageMeta = {
     | "good-practices"
     | "worst-ideas"
     | "login"
-    | "notable-humans"
     | "contact"
     | "profile"
     | "admin"
@@ -33,7 +32,6 @@ const MOBILE_MASCOT_ASSETS: Record<SectionMascot, string> = {
   "good-practices": "/assets/grumphya/good-practices-checklist.svg",
   "worst-ideas": "/assets/grumphya/worst-ideas-wall.webp",
   login: "/assets/grumphya/login-credentials.svg",
-  "notable-humans": "/assets/grumphya/notable-humans-hero.svg",
   contact: "/assets/grumphya/contact-hero-phone.svg",
   profile: "/assets/grumphya/mascot-crossed-arms.webp",
   admin: "/assets/grumphya/admin-dashboard-audit.svg",

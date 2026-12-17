@@ -1,4 +1,5 @@
 import type { Connect } from "vite";
+import { LIGHTHOUSE_BEST_USERS_RESPONSE } from "../features/notable-humans/lighthouse-fixtures";
 import { LIGHTHOUSE_WORST_IDEAS_RESPONSES } from "../features/worst-ideas/lighthouse-fixtures";
 import {
   LIGHTHOUSE_ACCREDITATION_RESPONSE,
@@ -7,6 +8,7 @@ import {
 } from "./lighthouse-preview-fixtures";
 
 const ROAST_RANKING_PATH = "/api/roast-ranking";
+const BEST_USERS_PATH = "/api/best-users";
 
 function getFixture(
   method: string | undefined,
@@ -19,6 +21,7 @@ function getFixture(
     return LIGHTHOUSE_ACCREDITATION_RESPONSE;
   }
   if (pathname === ROAST_RANKING_PATH) return LIGHTHOUSE_ROAST_RANKING_RESPONSE;
+  if (pathname === BEST_USERS_PATH) return LIGHTHOUSE_BEST_USERS_RESPONSE;
   return LIGHTHOUSE_WORST_IDEAS_RESPONSES.get(pathname);
 }
 

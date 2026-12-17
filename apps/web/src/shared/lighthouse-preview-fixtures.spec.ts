@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { getRoastRanking } from "../features/roast/services/get-roast-ranking";
+import { LIGHTHOUSE_BEST_USERS_RESPONSE } from "../features/notable-humans/lighthouse-fixtures";
 import {
   LIGHTHOUSE_ACCREDITATION_RESPONSE,
   LIGHTHOUSE_ANONYMOUS_USAGE_RESPONSE,
@@ -8,6 +9,7 @@ import {
 import { createLighthousePreviewMiddleware } from "./lighthouse-preview-middleware";
 
 const ROAST_RANKING_PATH = "/api/roast-ranking";
+const BEST_USERS_PATH = "/api/best-users";
 const ROAST_RANKING_ENTRY_KEYS = ["avatarUrl", "roastMessagesSent", "username"];
 const ROAST_RANKING_SIZE = 5;
 
@@ -56,6 +58,12 @@ describe("Lighthouse preview fixtures", () => {
     expect(ranking.status).toBe(200);
     expect(JSON.parse(ranking.body ?? "")).toHaveLength(2);
     expect(ranking.headers.get("Cache-Control")).toBe("no-store");
+
+    const bestUsers = requestFixture(handler, "GET", BEST_USERS_PATH);
+    expect(bestUsers.status).toBe(200);
+    expect(JSON.parse(bestUsers.body ?? "")).toEqual(
+      LIGHTHOUSE_BEST_USERS_RESPONSE,
+    );
 
     const accreditation = requestFixture(
       handler,

@@ -40,11 +40,6 @@ function getSectionHeroRole(route: string): "guest" | "user" | "admin" {
 
 const HERO_ASSETS = [
   {
-    path: "/humanos-notables",
-    mascotClass: "mascot-notable-humans",
-    asset: "/assets/grumphya/notable-humans-hero.svg",
-  },
-  {
     path: "/buenas-practicas",
     mascotClass: "mascot-good-practices",
     asset: "/assets/grumphya/good-practices-checklist.svg",
@@ -971,27 +966,6 @@ test("places the roast ranking beside the chat on desktop and below it on mobile
   expect(mobileCalloutColumns.trim().split(/\s+/)).toHaveLength(1);
 });
 
-test("stacks the notable humans callout content on mobile", async ({
-  page,
-}) => {
-  await page.setViewportSize(MOBILE_VIEWPORT);
-  await page.route("**/api/best-users", (route) => route.fulfill({ json: [] }));
-  await page.goto("/humanos-notables");
-
-  const callout = page.locator(".human-callout");
-  await expect(callout).toBeVisible();
-  const calloutLayout = await callout.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      columns: style.gridTemplateColumns.trim().split(/\s+/),
-      justifyItems: style.justifyItems,
-    };
-  });
-
-  expect(calloutLayout.columns).toHaveLength(1);
-  expect(calloutLayout.justifyItems).toBe("start");
-});
-
 test("reserves the notable humans ranking height while it loads on mobile", async ({
   page,
 }) => {
@@ -1012,15 +986,17 @@ test("reserves the notable humans ranking height while it loads on mobile", asyn
   });
 
   await page.goto("/humanos-notables");
-  await expect(page.locator(".humans-ranking-skeleton-row")).toHaveCount(10);
+  await expect(
+    page.locator(".humans-ranking-skeleton .humans-ranking > *"),
+  ).toHaveCount(10);
 
-  const callout = page.locator(".human-callout");
-  const calloutTopWhileLoading = (await callout.boundingBox())!.y;
+  const board = page.locator(".humans-ranking-board");
+  const boardHeightWhileLoading = (await board.boundingBox())!.height;
   releaseRanking();
-  await expect(page.locator(".humans-ranking li")).toHaveCount(10);
+  await expect(page.locator(".humans-ranking > li")).toHaveCount(10);
 
-  const calloutTopAfterLoad = (await callout.boundingBox())!.y;
-  expect(calloutTopAfterLoad).toBe(calloutTopWhileLoading);
+  const boardHeightAfterLoad = (await board.boundingBox())!.height;
+  expect(boardHeightAfterLoad).toBe(boardHeightWhileLoading);
 });
 
 test("keeps notable-human ranking positions at WCAG AA contrast in both themes", async ({
@@ -1036,7 +1012,7 @@ test("keeps notable-human ranking positions at WCAG AA contrast in both themes",
   );
   await page.goto("/humanos-notables");
 
-  const rank = page.locator(".humans-ranking li.is-first .human-rank");
+  const rank = page.locator(".humans-place.is-first .human-medal");
   await expect(rank).toBeVisible();
 
   const contrastRatio = () =>
@@ -1060,8 +1036,7 @@ test("keeps notable-human ranking positions at WCAG AA contrast in both themes",
           0.0722 * linearize(normalizedChannels[2])
         );
       };
-      const row = element.closest("li");
-      const background = getComputedStyle(row!).backgroundColor;
+      const background = getComputedStyle(element).backgroundColor;
       const foregroundLuminance = getLuminance(getComputedStyle(element).color);
       const backgroundLuminance = getLuminance(background);
       return (

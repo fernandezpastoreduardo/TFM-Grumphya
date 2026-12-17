@@ -1,14 +1,6 @@
 import { useEffect, useState } from "react";
-import {
-  getBestListBestUsers,
-  type BestUserItem,
-} from "./services/get-best-list-best-users";
-
-export type BestUsersState =
-  | { status: "loading" }
-  | { status: "error" }
-  | { status: "empty" }
-  | { status: "success"; users: BestUserItem[] };
+import { getBestListBestUsers } from "./services/get-best-list-best-users";
+import type { BestUsersState } from "./components/BestUsers.models";
 
 export function useBestUsers() {
   const [state, setState] = useState<BestUsersState>({ status: "loading" });

@@ -1,4 +1,9 @@
 import { BestUsers } from "./components/BestUsers";
+import {
+  NOTABLE_HUMANS_CTA_HREF,
+  NOTABLE_HUMANS_CTA_LABEL,
+  NOTABLE_HUMANS_CTA_TEXT,
+} from "./notable-humans.constants";
 import { useBestUsers } from "./use-best-users";
 import "./notable-humans.scss";
 
@@ -16,38 +21,19 @@ export function NotableHumans() {
             <span className="eyebrow">Clasificación actual</span>
             <h2 id="humans-rank-title">La gente que sí miró antes de saltar</h2>
           </div>
-          <span
-            className="round-illustration star-illustration"
-            aria-hidden="true"
-          >
-            ✦
-          </span>
         </div>
         <BestUsers state={state} onRetry={retry} />
+        <div className="humans-cta">
+          <p>{NOTABLE_HUMANS_CTA_TEXT}</p>
+          <a className="button-primary" href={NOTABLE_HUMANS_CTA_HREF}>
+            {NOTABLE_HUMANS_CTA_LABEL}
+          </a>
+        </div>
         <p className="privacy-footnote">
           Tus ideas aprobadas siguen siendo privadas. En esta clasificación solo
           mostramos alias y número de aprobaciones.
         </p>
       </section>
-      <aside className="human-callout">
-        <img
-          className="human-callout-mascot"
-          src="/assets/grumphya/notable-humans-callout.svg"
-          alt=""
-          aria-hidden="true"
-          loading="lazy"
-          decoding="async"
-        />
-        <span className="eyebrow">Tu turno</span>
-        <h2>La próxima idea brillante podría ser tuya.</h2>
-        <p>
-          No hace falta un pitch con fuegos artificiales. Empieza por explicar a
-          quién ayudas.
-        </p>
-        <a className="button-secondary" href="/">
-          Probar una idea
-        </a>
-      </aside>
     </div>
   );
 }

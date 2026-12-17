@@ -1,7 +1,8 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { SectionPageFrame } from "./section-page-frame";
+import { NOTABLE_HUMANS_PAGES } from "../../views/section-pages/notable-humans";
+import { SectionPageFrame, type SectionPageMeta } from "./section-page-frame";
 
 vi.mock("../hooks/use-navigation-overflow", () => ({
   useNavigationOverflow: () => false,
@@ -163,5 +164,38 @@ describe("SectionPageFrame hero slot", () => {
     );
 
     expect(container.querySelectorAll(".section-hero")).toHaveLength(1);
+  });
+});
+
+describe("SectionPageFrame notable humans page", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("uses only the page-owned hero and no shared mascot", () => {
+    const definition = NOTABLE_HUMANS_PAGES["/humanos-notables"]!;
+    const HeroComponent = definition.hero!;
+    const { container } = render(
+      <SectionPageFrame page={definition.meta} hero={<HeroComponent />}>
+        <p>Contenido de la sección</p>
+      </SectionPageFrame>,
+    );
+
+    expect(container.querySelectorAll(".section-hero")).toHaveLength(1);
+    expect(container.querySelector(".notable-humans-hero")).not.toBeNull();
+    expect(container.querySelector(".section-hero-mascot")).toBeNull();
+    expect(container.querySelector(".section-mobile-mascot")).toBeNull();
+  });
+
+  it("no longer accepts the removed notable-humans mascot", () => {
+    const removedMascotPage: SectionPageMeta = {
+      title: "Humanos notables",
+      intro: "Intro",
+      theme: "mint",
+      // @ts-expect-error the notable-humans mascot was removed from the union
+      mascot: "notable-humans",
+    };
+
+    expect(removedMascotPage.mascot).toBe("notable-humans");
   });
 });

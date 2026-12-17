@@ -70,7 +70,11 @@
       "description": "Conoce el ranking de alias de usuarios con ideas distintas aprobadas en Grumphya."
     },
     "manifestEntry": "src/features/notable-humans/notable-humans.tsx",
-    "developmentStyles": ["/src/features/notable-humans/notable-humans.scss"],
+    "sharedManifestEntries": ["src/views/section-page.tsx"],
+    "developmentStyles": [
+      "/src/features/notable-humans/notable-humans-page-hero.scss",
+      "/src/features/notable-humans/notable-humans.scss"
+    ],
     "requiredCopy": ["Humanos notables"],
     "preloadImages": [
       {
