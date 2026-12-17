@@ -26,6 +26,7 @@ const SMALL_TEXT_SELECTORS = [
   ".ultra-card small",
 ].join(", ");
 const ELEGIR_ILUMINADO_NAME = "Elegir Iluminado";
+const ELEGIR_FALTON_NAME = "Elegir Faltón";
 const ULTRA_NAME = "UltraChachi";
 const DIALOG_NAME = /¿aún estamos así de verde\?/i;
 const NOTICE_DISMISS_NAME = "Entendido";
@@ -167,4 +168,21 @@ test("opens the UltraChachi lesson from the strip", async ({ page }) => {
   await page.getByRole("button", { name: ULTRA_NAME }).click();
 
   await expect(page.getByRole("dialog", { name: DIALOG_NAME })).toBeVisible();
+});
+
+test.describe("before the page is interactive", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("serves the plan buttons disabled so an early click is not lost", async ({
+    page,
+  }) => {
+    await page.goto(PRICING_ROUTE);
+
+    await expect(
+      page.getByRole("button", { name: ELEGIR_ILUMINADO_NAME }),
+    ).toBeDisabled();
+    await expect(
+      page.getByRole("button", { name: ELEGIR_FALTON_NAME }),
+    ).toBeDisabled();
+  });
 });

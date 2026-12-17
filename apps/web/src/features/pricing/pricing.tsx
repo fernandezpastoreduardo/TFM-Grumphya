@@ -28,9 +28,12 @@ export function Pricing() {
   );
   // A selection that finishes after the user left the page must not move them.
   const isMountedRef = useRef(false);
+  // Prerendered buttons stay disabled until the page can handle a click.
+  const [isInteractive, setIsInteractive] = useState(false);
 
   useEffect(() => {
     isMountedRef.current = true;
+    setIsInteractive(true);
     return () => {
       isMountedRef.current = false;
     };
@@ -89,6 +92,7 @@ export function Pricing() {
   return (
     <PricingView
       preparingPlan={pendingPlan ?? selectingPlan ?? navigatingPlan}
+      isInteractive={isInteractive}
       feedback={feedback}
       onSelectPlan={selectPlan}
     />

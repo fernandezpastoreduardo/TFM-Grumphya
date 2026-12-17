@@ -13,15 +13,17 @@ const PricingLessonDialog = lazy(() =>
 
 export function PricingView({
   preparingPlan,
+  isInteractive,
   feedback,
   onSelectPlan,
 }: {
   preparingPlan: PricingPlan | null;
+  isInteractive: boolean;
   feedback: PlanFeedback | null;
   onSelectPlan: (plan: PricingPlan) => void;
 }) {
   const [showLesson, setShowLesson] = useState(false);
-  const isBusy = preparingPlan !== null;
+  const isBusy = preparingPlan !== null || !isInteractive;
 
   return (
     <>

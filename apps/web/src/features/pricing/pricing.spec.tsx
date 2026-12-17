@@ -1,6 +1,7 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { renderToString } from "react-dom/server";
 import { Pricing } from "./pricing";
 import { ABUSE_CHALLENGE_NOTICE } from "../../shared/constants/abuse-challenge.constants";
 import { useSessionStatus } from "../../infrastructure/auth/use-session-status";
@@ -613,5 +614,19 @@ describe("Pricing navigation guards", () => {
       expect.anything(),
     );
     expect(assign).not.toHaveBeenCalled();
+  });
+});
+
+describe("Pricing before hydration", () => {
+  it("renders both plan buttons disabled in the prerendered markup", () => {
+    const markup = renderToString(<Pricing />);
+    const container = document.createElement("div");
+    container.innerHTML = markup;
+
+    const planButtons = [...container.querySelectorAll("article button")];
+    expect(planButtons).toHaveLength(2);
+    for (const button of planButtons) {
+      expect(button).toBeDisabled();
+    }
   });
 });
