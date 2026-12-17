@@ -36,4 +36,7 @@ test("keeps mobile ranking titles clearly separated from their content", async (
       expect(marginBottom).toBeGreaterThanOrEqual(22);
     }
   }
+
+  await page.goto("/lo-peor-de-lo-peor");
+  await expect(page.locator(".ranking-card")).toHaveCount(1);
 });

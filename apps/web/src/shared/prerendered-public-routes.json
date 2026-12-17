@@ -30,7 +30,11 @@
       "description": "Descubre las ideas de apps rechazadas que más se repiten, con títulos seguros y recuentos semanales."
     },
     "manifestEntry": "src/features/worst-ideas/worst-ideas.tsx",
-    "developmentStyles": ["/src/features/worst-ideas/worst-ideas.scss"],
+    "sharedManifestEntries": ["src/views/section-page.tsx"],
+    "developmentStyles": [
+      "/src/features/worst-ideas/worst-ideas-page-hero.scss",
+      "/src/features/worst-ideas/worst-ideas.scss"
+    ],
     "requiredCopy": ["El muro de la vergüenza"],
     "preloadImages": [
       {

@@ -1,27 +1,248 @@
-.personal-empty h2 {
-  margin: 5px 0 0;
-  font:
-    600 clamp(1.45rem, 2.6vw, 2.2rem)/1 "Fredoka",
-    sans-serif;
-  letter-spacing: -0.04em;
-}
-.worst-ideas-rankings {
-  display: grid;
-  min-width: 0;
-  gap: 18px;
+/* Ranking card: one fixed height for every state (10 positions). */
+.ranking-card {
+  --ranking-note-height: 112px;
+  --ranking-row-height: 52px;
+  --ranking-gap: 8px;
+  --ranking-list-height: calc(
+    3 * var(--ranking-note-height) + 7 * var(--ranking-row-height) + 9 *
+      var(--ranking-gap)
+  );
+  color: #172123;
 }
 
-.section-hero-mascot.mascot-worst-ideas,
-.section-mobile-mascot.mascot-worst-ideas {
-  transform: none;
-}
-.section-hero-mascot.mascot-worst-ideas {
-  background-image: url("/assets/grumphya/worst-ideas-wall.webp");
-}
 .ranking-card > .content-card-heading {
   margin-bottom: clamp(22px, 3vw, 28px);
 }
-.idea-ranking {
+
+.ranking-card .eyebrow {
+  font-size: 0.8125rem;
+}
+
+.ranking-card .privacy-footnote {
+  margin-top: 18px;
+  font-size: 0.8125rem;
+}
+
+.ranking-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, max-content));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+
+.ranking-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  border: 2px solid var(--color-teal-dark);
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #172123;
+  background: #fffefa;
+  font-size: 0.9375rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ranking-tab[aria-selected="true"] {
+  border-color: #245e58;
+  color: #fffefa;
+  background: #245e58;
+}
+
+.ranking-tab:focus-visible,
+.ranking-panel:focus-visible {
+  outline: 3px solid #245e58;
+  outline-offset: 2px;
+}
+
+.ranking-tab-count {
+  min-width: 1.75em;
+  border-radius: 999px;
+  padding: 2px 7px;
+  color: #172123;
+  background: #e3f5dd;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+.ranking-tab[aria-selected="true"] .ranking-tab-count {
+  color: #245e58;
+  background: #fffefa;
+}
+
+.ranking-panel {
+  min-height: var(--ranking-list-height);
+}
+
+.ranking-panel .ranking-message {
+  min-height: var(--ranking-list-height);
+  box-sizing: border-box;
+  align-content: center;
+}
+
+.ranking-slots {
+  display: grid;
+  gap: var(--ranking-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ranking-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  height: var(--ranking-row-height);
+  overflow: hidden;
+  border: 1.5px solid #a8cfbf;
+  border-radius: 16px;
+  padding: 7px 13px;
+  background: #fff;
+}
+
+/* Pinned notes: the first three positions, taller and tilted like paper on a cork board. */
+.ranking-slot.is-pinned {
+  height: var(--ranking-note-height);
+  border: 0;
+  border-radius: 4px;
+  padding: 20px 16px 12px;
+  background: #fffdf2;
+  box-shadow: 4px 6px 0 #226b7024;
+}
+
+.ranking-slot.is-pinned::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 16px;
+  height: 16px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 35% 35%,
+    #ffd0c8 0 18%,
+    #d9434c 19% 60%,
+    #8f1f2a 61%
+  );
+  box-shadow: 0 2px 0 #00000033;
+}
+
+.ranking-slot.is-pinned:nth-child(1) {
+  rotate: -0.8deg;
+}
+
+.ranking-slot.is-pinned:nth-child(2) {
+  rotate: 0.6deg;
+}
+
+.ranking-slot.is-pinned:nth-child(3) {
+  rotate: -0.4deg;
+}
+
+/* Free positions: dashed outline, same height as a filled one, no pin. */
+.ranking-slot.is-free {
+  border: 2px dashed #79aaa0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.ranking-slot.is-free::before {
+  display: none;
+}
+
+.ranking-position {
+  color: #327b7c;
+  font:
+    700 1.08rem "Fredoka",
+    sans-serif;
+}
+
+.ranking-slot.is-pinned .ranking-position {
+  font-size: 1.5rem;
+}
+
+.ranking-title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.98rem;
+  font-weight: 900;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ranking-slot.is-pinned .ranking-title {
+  font-size: 1.1rem;
+  -webkit-line-clamp: 3;
+}
+
+.ranking-free-text {
+  color: #405655;
+  font-size: 0.98rem;
+  font-weight: 700;
+  font-style: italic;
+  line-height: 1.2;
+}
+
+.ranking-count {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+  min-width: 96px;
+  text-align: right;
+}
+
+.ranking-count-text {
+  color: #a73950;
+  font:
+    700 1.05rem "Fredoka",
+    sans-serif;
+  white-space: nowrap;
+}
+
+.ranking-bar {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: #e3f5dd;
+  overflow: hidden;
+}
+
+.ranking-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #327b7c;
+}
+
+.ranking-message {
+  display: grid;
+  justify-items: start;
+  gap: 12px;
+  margin: 12px 0;
+  border: 1.5px dashed #79aaa0;
+  border-radius: 16px;
+  padding: 18px;
+  color: #254541;
+  background: #f2fbf4;
+  line-height: 1.5;
+}
+
+.ranking-message p {
+  margin: 0;
+}
+
+/* Your history aside: its own list, same look as before the ranking refactor. */
+.user-history-list {
   display: grid;
   gap: 7px;
   margin: 0;
@@ -29,21 +250,55 @@
   list-style: none;
 }
 
-.idea-ranking-skeleton .loading-skeleton-content {
-  gap: 7px;
-}
-
-.idea-ranking-skeleton-row,
-.user-history-skeleton-row {
+.user-history-item {
   display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) 74px;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   min-height: 68px;
   border: 1.5px solid #a8cfbf;
   border-radius: 16px;
   padding: 10px 13px;
+  background: #fff;
+}
+
+.user-history-title {
+  font-weight: 900;
+  line-height: 1.25;
+}
+
+.user-history-count {
+  display: grid;
+  text-align: right;
+}
+
+.user-history-count strong {
+  color: #a73950;
+  font:
+    700 1.25rem "Fredoka",
+    sans-serif;
+}
+
+.user-history-count small {
+  color: #526768;
+  font-size: 0.68rem;
+  font-weight: 800;
+}
+
+.user-history-skeleton-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 54px;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  border: 1.5px solid #a8cfbf;
+  border-radius: 16px;
+  padding: 10px 13px;
   background: var(--color-paper);
+}
+
+.user-history-skeleton .loading-skeleton-content {
+  gap: 12px;
 }
 
 .skeleton-ranking-position {
@@ -62,10 +317,6 @@
   justify-self: end;
 }
 
-.user-history-skeleton .loading-skeleton-content {
-  gap: 12px;
-}
-
 .skeleton-history-heading {
   width: 76%;
   height: 34px;
@@ -75,11 +326,6 @@
   width: 92%;
   height: 22px;
   margin-bottom: 8px;
-}
-
-.user-history-skeleton-row {
-  grid-template-columns: minmax(0, 1fr) 54px;
-  min-height: 56px;
 }
 
 .skeleton-history-title {
@@ -92,138 +338,11 @@
   height: 26px;
   justify-self: end;
 }
-.ranking-message {
-  display: grid;
-  justify-items: start;
-  gap: 12px;
-  margin: 12px 0;
-  border: 1.5px dashed #79aaa0;
-  border-radius: 16px;
-  padding: 18px;
-  color: #254541;
-  background: #f2fbf4;
-  line-height: 1.5;
-}
-.ranking-message p {
-  margin: 0;
-}
-.theme-dark .ranking-message {
-  border-color: #79aaa0;
-  color: #172123;
-  background: #e3eee6;
-}
-.idea-ranking li {
-  display: grid;
-  grid-template-columns: 42px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  min-height: 68px;
-  border: 1.5px solid #a8cfbf;
-  border-radius: 16px;
-  padding: 10px 13px;
-  background: #fff;
-}
-.idea-ranking-user li {
-  grid-template-columns: minmax(0, 1fr) auto;
-}
-.ranking-position {
-  color: #327b7c;
-  font:
-    700 1.08rem "Fredoka",
-    sans-serif;
-}
-.ranking-title {
-  font-weight: 900;
-  line-height: 1.25;
-}
-.ranking-count {
-  display: grid;
-  text-align: right;
-}
-.ranking-count strong {
-  color: #a73950;
-  font:
-    700 1.25rem "Fredoka",
-    sans-serif;
-}
-.ranking-count small {
-  color: #526768;
-  font-size: 0.68rem;
-  font-weight: 800;
-}
-.theme-dark .idea-ranking li {
-  border-color: #79aaa0;
-  color: #172123;
-  background: #e3eee6;
-}
-.theme-dark .ranking-count small {
-  color: #405655;
-}
+
+/* Your history aside: a sticky column beside the rankings on desktop. */
 .personal-empty {
   position: relative;
   overflow: hidden;
-  background: #e3f5dd;
-}
-.theme-dark .personal-empty {
-  background: #315c56;
-}
-.personal-empty::after {
-  display: none;
-}
-.personal-empty h2,
-.personal-empty p,
-.personal-empty a {
-  position: relative;
-  z-index: 1;
-}
-.personal-empty .button-secondary {
-  color: #172123;
-  background: #fffefa;
-}
-.personal-empty p {
-  margin: 12px 0 18px;
-  line-height: 1.5;
-}
-.worst-ideas-history-cta {
-  color: #172123;
-  background: #fffefa;
-}
-@media (max-width: 979px) {
-  .personal-empty::after {
-    width: 125px;
-  }
-}
-@media (max-width: 640px) {
-  .worst-ideas-rankings {
-    gap: 12px;
-  }
-  .idea-ranking li {
-    grid-template-columns: 30px minmax(0, 1fr) auto;
-    gap: 7px;
-    min-height: 62px;
-    padding: 9px;
-  }
-  .idea-ranking-skeleton-row {
-    min-height: 62px;
-    padding: 9px;
-  }
-  .idea-ranking-user li {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .ranking-position {
-    font-size: 0.94rem;
-  }
-  .ranking-title {
-    font-size: 0.82rem;
-  }
-  .ranking-count strong {
-    font-size: 1rem;
-  }
-  .ranking-count small {
-    font-size: 0.58rem;
-  }
-}
-.personal-empty {
   border: 1px solid color-mix(in srgb, var(--color-teal-dark) 25%, white);
   border-radius: 22px;
   background: color-mix(in srgb, var(--color-paper) 93%, #dff8ef);
@@ -232,16 +351,123 @@
     0 2px 0 #18565d0a;
 }
 
+.personal-empty::after {
+  display: none;
+}
+
+.personal-empty h2 {
+  margin: 5px 0 0;
+  font:
+    600 clamp(1.45rem, 2.6vw, 2.2rem)/1 "Fredoka",
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+
+.personal-empty h2,
+.personal-empty p,
+.personal-empty a {
+  position: relative;
+  z-index: 1;
+}
+
+.personal-empty p {
+  margin: 12px 0 18px;
+  line-height: 1.5;
+}
+
+.personal-empty .button-secondary {
+  color: #172123;
+  background: #fffefa;
+}
+
+.worst-ideas-history-cta {
+  color: #172123;
+  background: #fffefa;
+}
+
+/* The sticky header starts at --header-start - 16px and is about 60px tall; keep the aside clear of it. */
+@media (min-width: 980px) {
+  .worst-ideas-layout > .personal-empty {
+    position: sticky;
+    top: calc(var(--header-start) + 76px);
+    align-self: start;
+  }
+}
+
+@media (max-width: 640px) {
+  .ranking-card {
+    --ranking-note-height: 96px;
+    --ranking-row-height: 56px;
+  }
+
+  .ranking-slot {
+    grid-template-columns: 34px minmax(0, 1fr) auto;
+    gap: 8px;
+    padding: 7px 10px;
+  }
+
+  .ranking-slot.is-pinned {
+    padding: 18px 12px 10px;
+  }
+
+  .ranking-position {
+    font-size: 0.94rem;
+  }
+
+  .ranking-title,
+  .ranking-free-text {
+    font-size: 0.8125rem;
+  }
+
+  .ranking-slot.is-pinned .ranking-title {
+    font-size: 0.875rem;
+  }
+
+  .ranking-count {
+    min-width: 84px;
+  }
+
+  .ranking-count-text {
+    font-size: 0.875rem;
+  }
+
+  .ranking-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ranking-tab {
+    padding-inline: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .ranking-card .eyebrow,
+  .ranking-card .privacy-footnote,
+  .ranking-tab-count {
+    font-size: 0.8125rem;
+  }
+
+  .user-history-item {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 7px;
+    min-height: 62px;
+    padding: 9px;
+  }
+
+  .user-history-title {
+    font-size: 0.82rem;
+  }
+
+  .user-history-count strong {
+    font-size: 1rem;
+  }
+
+  .user-history-count small {
+    font-size: 0.58rem;
+  }
+}
+
 .theme-dark .ranking-card {
   color: #172123;
-}
-
-.theme-dark .idea-ranking .ranking-position {
-  color: #245e58;
-}
-
-.theme-dark .idea-ranking .ranking-count strong {
-  color: #9e3048;
 }
 
 .theme-dark .ranking-card .eyebrow,
@@ -250,16 +476,75 @@
   color: #314b4b;
 }
 
+.theme-dark .ranking-tab {
+  border-color: #79aaa0;
+  color: #172123;
+  background: #e3eee6;
+}
+
+.theme-dark .ranking-tab[aria-selected="true"] {
+  border-color: #245e58;
+  color: #fffefa;
+  background: #245e58;
+}
+
+.theme-dark .ranking-tab[aria-selected="true"] .ranking-tab-count {
+  color: #245e58;
+  background: #fffefa;
+}
+
+.theme-dark .ranking-slot {
+  border-color: #79aaa0;
+  color: #172123;
+  background: #e3eee6;
+}
+
+.theme-dark .ranking-slot.is-pinned {
+  border: 0;
+  background: #f3f1df;
+}
+
+.theme-dark .ranking-slot.is-free {
+  background: transparent;
+}
+
+.theme-dark .ranking-slot.is-free .ranking-free-text {
+  color: #314b4b;
+}
+
+.theme-dark .ranking-slot .ranking-position {
+  color: #245e58;
+}
+
+.theme-dark .ranking-count-text {
+  color: #9e3048;
+}
+
+.theme-dark .ranking-bar {
+  background: #c7dfd5;
+}
+
+.theme-dark .user-history-item {
+  border-color: #79aaa0;
+  color: #172123;
+  background: #e3eee6;
+}
+
+.theme-dark .user-history-count strong {
+  color: #9e3048;
+}
+
+.theme-dark .user-history-count small {
+  color: #405655;
+}
+
+.theme-dark .ranking-message {
+  border-color: #79aaa0;
+  color: #172123;
+  background: #e3eee6;
+}
+
 .theme-dark .personal-empty {
   color: #f3fff3;
   background: #315c56;
-}
-
-.personal-empty {
-  border: 1px solid color-mix(in srgb, var(--color-teal-dark) 25%, white);
-  border-radius: 22px;
-  background: color-mix(in srgb, var(--color-paper) 93%, #dff8ef);
-  box-shadow:
-    0 10px 28px #18565d12,
-    0 2px 0 #18565d0a;
 }

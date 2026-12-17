@@ -6,6 +6,11 @@ import {
   USER_HISTORY_ERROR,
   USER_HISTORY_LABEL,
 } from "../worst-ideas-user.constants";
+import {
+  RANKING_RETRY_LABEL,
+  TIMES_PLURAL,
+  TIMES_SINGULAR,
+} from "../worst-ideas.constants";
 import type {
   UserHistoryIdea,
   UserHistoryState,
@@ -13,16 +18,13 @@ import type {
 
 function UserHistoryList({ ideas }: { ideas: UserHistoryIdea[] }) {
   return (
-    <ol
-      className="idea-ranking idea-ranking-user"
-      aria-label={USER_HISTORY_LABEL}
-    >
-      {ideas.map((idea) => (
-        <li key={idea.safeTitle}>
-          <span className="ranking-title">{idea.safeTitle}</span>
-          <span className="ranking-count">
+    <ol className="user-history-list" aria-label={USER_HISTORY_LABEL}>
+      {ideas.map((idea, index) => (
+        <li className="user-history-item" key={`${idea.safeTitle}-${index}`}>
+          <span className="user-history-title">{idea.safeTitle}</span>
+          <span className="user-history-count">
             <strong>{idea.count}</strong>
-            <small>{idea.count === 1 ? "vez" : "veces"}</small>
+            <small>{idea.count === 1 ? TIMES_SINGULAR : TIMES_PLURAL}</small>
           </span>
         </li>
       ))}
@@ -75,7 +77,7 @@ export function WorstIdeasUserContent({
       <div className="ranking-message" role="alert">
         <p>{USER_HISTORY_ERROR}</p>
         <button className="button-secondary" type="button" onClick={retry}>
-          Volver a intentarlo
+          {RANKING_RETRY_LABEL}
         </button>
       </div>
     );
