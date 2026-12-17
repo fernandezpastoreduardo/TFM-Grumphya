@@ -139,6 +139,16 @@ Listado de hasta diez de las peores ideas del usuario logueado ordenado por vece
 - Etiqueta los campos, aplica límites visibles de longitud, muestra el contador del mensaje y anuncia estados de error o éxito.
 - El contenedor `SubmitContactMessage` lo usa en `/contacto` para sesiones autenticadas. Los visitantes sin sesión siguen viendo el formulario de demostración de `Contact`.
 
+### ContactPageHero
+
+- Hero propio de `/contacto`, local a `contact`; se renderiza en el HTML inicial, fuera del límite lazy, con `contact-hero-phone.svg`, también junto al título en móvil.
+- Los textos de título e introducción, el formulario de demostración y el diálogo viven en `contact.constants.ts`.
+
+### AnonymousContactDemo
+
+- Componente local a `contact`, usado en `/contacto` solo para visitantes sin sesión. Muestra el formulario de demostración, la frase con `contact-message-tube.svg` y el diálogo de broma; no envía ni guarda mensajes.
+- Comprueba una vez al montar si el correo está pendiente de verificación (`use-pending-verification-once.ts`) y reutiliza ese resultado en cada foco.
+
 ### AdminDashboard
 
 - `AdminDashboard` es el contenedor del panel privado de Jappy, disponible solo en `/panel-control`. La ruta de panel y el item de navegación se muestran solo a admins en Home y en las páginas de sección; «Mi cuenta» conserva `/perfil` y muestra los datos personales, también para Jappy. El servidor vuelve a comprobar el rol para cada consulta.

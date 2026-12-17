@@ -81,7 +81,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   Ese hero se renderiza en el HTML inicial, fuera del límite lazy de la página,
   y su estado se comparte con el contenido diferido mediante `stateProvider`.
   `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy
-  Descárgate, Perspectiva, Peores ideas, Humanos notables y Planes usan un hero propio.
+  Descárgate, Perspectiva, Peores ideas, Humanos notables, Planes y Contacto usan un hero propio.
 - Cada hero muestra una sola instancia visible de su ilustración de mascota.
   Las variantes de escritorio y móvil no deben aparecer a la vez; en móvil,
   la variante correspondiente aparece después del contenido principal. En
@@ -216,7 +216,8 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   cuatro figuras: la del hero, la de la nota de IA y las dos decorativas de la cita.
   La mascota del hero de Planes (`plans-coffee.svg`) se refleja horizontalmente
   para mirar hacia el contenido; es el hero propio de `pricing-page-hero.tsx`, no
-  una mascota del marco compartido.
+  una mascota del marco compartido. El hero de Contacto (`contact-hero-phone.svg`)
+  sigue el mismo criterio: es `ContactPageHero`, eager y junto al título en móvil.
   El widget lateral de Contacto aporta su fondo
   blanco desde CSS; la ilustración mantiene su transparencia. En móvil, la
   mascota del popup del formulario aparece encima del título y el texto. Todas estas
@@ -272,7 +273,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   textarea, las opciones, la acción y la mascota se lean como pasos distintos.
   En las páginas de sección, la mascota del hero se recoloca después del
   contenido principal en móvil para evitar que compita con el titular.
-  Perspectiva y Planes no usan esa recolocación: sus heros propios mantienen la
+  Perspectiva, Planes y Contacto no usan esa recolocación: sus heros propios mantienen la
   ilustración junto al título también en móvil y la página no repite una mascota al final.
   En la Home móvil, el copy del hero se alinea a la izquierda y el resultado de
   evaluación permanece centrado.
@@ -696,6 +697,38 @@ Iluminado, Faltón y UltraChachi viven en `pricing-plans.constants.ts`.
   de que termine la selección, no se la redirige.
 - Etiquetas, sellos y textos pequeños no bajan de 13 px (0,8125 rem).
 
+## Contacto
+
+`/contacto` tiene un hero propio, `ContactPageHero`, que se renderiza en el HTML
+inicial con `contact-hero-phone.svg` (decorativa, `alt` vacío) junto al título,
+también en móvil. Sin sesión, la vista muestra `AnonymousContactDemo`; con sesión,
+`SubmitContactMessage`. El marco compartido ya no añade una mascota de Contacto al
+final de la página en móvil.
+
+- La frase «Prometemos leerlo. Algún día. Quizá con café.» se ve en todos los anchos
+  con `contact-message-tube.svg`. Por debajo de 980 px es una franja compacta bajo la
+  tarjeta, con la ilustración de 76 px; desde 980 px es un aside alineado arriba, con
+  la ilustración de 128 px y sin elevación al pasar el cursor.
+- Enfocar o pulsar cualquier campo, o enviar el formulario, abre el diálogo y desvanece
+  el formulario. El diálogo no muestra etiqueta superior. Tanto la nota de la tarjeta
+  como el texto del diálogo enlazan a `/login` con la clase `contact-login-link`.
+- Al cerrar cualquiera de los dos diálogos, el de demostración o el aviso de
+  verificación (botón, Escape o cierre nativo), el foco vuelve al título de la tarjeta
+  «Escribe lo que nadie te ha pedido» y el diálogo no se reabre. Nunca vuelve a un
+  campo, porque enfocar un campo abre el diálogo.
+- La comprobación de correo pendiente de verificación se ejecuta una vez al montar
+  (`use-pending-verification-once.ts`) y su resultado se reutiliza en cada foco. Si la
+  respuesta es desconocida (error de red), cuenta como no pendiente y se vuelve a
+  consultar en el siguiente foco. Si
+  hay una verificación pendiente, se abre el diálogo de verificación en lugar del de
+  demostración.
+- La nota y la etiqueta de la tarjeta usan al menos 13 px (0,8125 rem) y los campos,
+  16 px en todos los anchos. Los campos de la demostración no tienen `name` y llevan
+  `autocomplete="off"`: el formulario no envía nada y el navegador no lo autocompleta.
+- Mientras se comprueba la sesión, el esqueleto reserva la misma forma de franja o
+  aside que el estado anónimo, para que el cambio no desplace el contenido.
+- Los textos viven en `contact.constants.ts`.
+
 ## Humanos notables
 
 La sección `/humanos-notables` tiene un hero propio, `NotableHumansPageHero`,
@@ -766,5 +799,8 @@ en [`error-pages.md`](error-pages.md).
 - Planes: `apps/web/src/features/pricing/` (hero eager `pricing-page-hero.tsx`,
   contenedor `pricing.tsx`, datos `pricing-plans.constants.ts` y
   `components/PricingPlanCard.tsx` y `PricingUltraCard.tsx`).
+- Contacto: `apps/web/src/features/contact/` (hero eager `contact-page-hero.tsx`,
+  contenedor `contact.tsx`, textos `contact.constants.ts`,
+  `components/anonymous-contact-demo.tsx` y `hooks/use-pending-verification-once.ts`).
 - Estilos compartidos del menú móvil y controles de navegación:
   `apps/web/src/shared/components/mobile-navigation.scss`.

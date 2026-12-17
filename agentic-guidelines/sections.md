@@ -84,12 +84,16 @@ if you need more info about any feature of any section refer to ./agentic-guidel
      - UI must be a part of copy to encourage user to have the next great idea to be in that ranking.
 
 5. Contact section:
-   - The section hero uses the transparent `contact-hero-phone.png` Grumphya
-     illustration. The right callout uses `contact-message-tube.png` over a
-     white UI surface, with a side-on message-sending pose distinct from the
-     hero. Both keep the established grumpy mascot identity.
+   - The page hero is the page-owned `ContactPageHero`, using the transparent
+     `contact-hero-phone.svg` Grumphya illustration. It is rendered eagerly
+     beside the title on mobile too; the shared section frame no longer adds a
+     contact mascot at the end of the page. The aside "Prometemos leerlo. Algún
+     día. Quizá con café." is visible at every width with
+     `contact-message-tube.svg`: a compact strip under the card below 980px
+     (76px illustration), and a top-aligned aside from 980px (128px). Both keep
+     the established grumpy mascot identity.
    - Features:
-     - Visitors without a session see the demonstration form: interacting with it fades it out and opens the joke popup. It does not send or store a message.
+     - Visitors without a session see the demonstration form: focusing or clicking any field, or submitting it, fades the form out and opens the joke dialog. The dialog has no eyebrow and links "inicia sesión" to `/login`. Closing it (Cerrar, Escape or native close) returns focus to the card heading and the dialog does not reopen. It does not send or store a message.
      - Authenticated users see the `SubmitContactMessage` form in the same view. It stores a validated subject and message in PostgreSQL, linked to the session owner, and confirms that the message was recorded. It is available to any authenticated account, regardless of plan status.
      - The message endpoint requires an authenticated access-token session, an exact `WEB_ORIGIN` match and JSON; it accepts no client-supplied user ID, disables caching, and is rate-limited to five submissions per minute per IP in addition to the general API limit. These in-memory limits are per process. Message content, recipient and reply body are not logged. The inbox is available only to Jappy through the protected admin dashboard; regular users cannot read messages. The API sends a generic SMTP receipt after saving and lets Jappy reply to the account email from the dashboard. The reply body is not stored. A delivery with uncertain status requires webmail review before one retry; the app does not read replies through IMAP. `DataRetentionService` physically purges messages after 12 months; account deletion also removes them through the foreign-key cascade. Verify the scheduled purge and backup rotation in production.
 

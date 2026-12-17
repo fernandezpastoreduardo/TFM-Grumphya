@@ -12,7 +12,7 @@ Las respuestas han ganado interés y detalle, pero tardan demasiado. Se redujo e
 
 **Estado:** parcial.
 
-El panel de control, sus tablas, la figura de cita de Perspectiva y las tarjetas de Planes tienen ajustes específicos para móvil. Revisar el resto de páginas en tamaños móviles y de tablet, con ambos temas, y confirmar que controles y contenido se usan sin desplazamiento lateral de página.
+El panel de control, sus tablas, la figura de cita de Perspectiva, las tarjetas de Planes y el hero y la franja de Contacto tienen ajustes específicos para móvil. Revisar el resto de páginas en tamaños móviles y de tablet, con ambos temas, y confirmar que controles y contenido se usan sin desplazamiento lateral de página.
 
 ## Compartir los rate limits entre procesos
 
