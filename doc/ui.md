@@ -687,7 +687,9 @@ Iluminado, Faltón y UltraChachi viven en `pricing-plans.constants.ts`.
   RÁPIDO" es decorativo (`aria-hidden`) y va en el flujo junto al nombre.
 - El error de selección y el aviso de desafío anti-abuso aparecen dentro de la
   tarjeta del plan que los provocó, bajo su botón.
-- Los botones no se deshabilitan mientras se comprueba la sesión. Un clic pendiente
+- Los botones llegan deshabilitados en el HTML prerenderizado y se activan al
+  hidratarse la página, para que un clic temprano no se pierda. No se
+  deshabilitan mientras se comprueba la sesión. Un clic pendiente
   muestra "Preparando…" y continúa cuando la sesión se resuelve. Mientras un plan
   está en curso, los demás botones quedan deshabilitados, también mientras el
   navegador sale hacia el perfil o el alta. Si la persona abandona la página antes
