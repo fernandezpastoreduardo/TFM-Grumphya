@@ -40,11 +40,6 @@ function getSectionHeroRole(route: string): "guest" | "user" | "admin" {
 
 const HERO_ASSETS = [
   {
-    path: "/contacto",
-    mascotClass: "mascot-contact",
-    asset: "/assets/grumphya/contact-hero-phone.svg",
-  },
-  {
     path: "/panel-control",
     mascotClass: "mascot-admin",
     asset: "/assets/grumphya/admin-dashboard-audit.svg",
@@ -1289,8 +1284,8 @@ test("reserves anonymous contact layout height while checking the session on mob
   const sectionMainHeightWhileChecking = (await page
     .locator(".section-main")
     .boundingBox())!.height;
-  const mascot = page.locator(".section-mobile-mascot");
-  const mascotTopWhileChecking = (await mascot.boundingBox())!.y;
+  const heroImage = page.locator(".contact-page-hero-image");
+  const heroImageTopWhileChecking = (await heroImage.boundingBox())!.y;
   releaseSession();
   await expect(page.locator(".contact-layout")).toBeVisible();
 
@@ -1300,9 +1295,9 @@ test("reserves anonymous contact layout height while checking the session on mob
   expect(
     Math.abs(sectionMainHeightWhileChecking - sectionMainHeightAfterSession),
   ).toBeLessThanOrEqual(6);
-  const mascotTopAfterSessionCheck = (await mascot.boundingBox())!.y;
+  const heroImageTopAfterSessionCheck = (await heroImage.boundingBox())!.y;
   expect(
-    Math.abs(mascotTopAfterSessionCheck - mascotTopWhileChecking),
+    Math.abs(heroImageTopAfterSessionCheck - heroImageTopWhileChecking),
   ).toBeLessThanOrEqual(6);
 });
 
@@ -1314,16 +1309,17 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   await page.goto("/contacto");
   await page.waitForLoadState("load");
 
-  const sectionMascot = page.locator(".section-mobile-mascot");
-  const sectionContent = page.locator(".section-main > .contact-layout");
-  await expect(sectionMascot).toBeVisible();
-  await expect(page.locator(".section-hero-mascot")).toBeHidden();
-  const sectionMascotBox = await sectionMascot.boundingBox();
+  const sectionContent = page.locator(
+    ".contact-anonymous-layout .contact-card",
+  );
+  await expect(page.locator(".section-mobile-mascot")).toHaveCount(0);
+  await expect(page.locator(".section-hero-mascot")).toHaveCount(0);
+  const contactAsideBox = await page.locator(".contact-side").boundingBox();
   const sectionContentBox = await sectionContent.boundingBox();
-  expect(sectionMascotBox).not.toBeNull();
+  expect(contactAsideBox).not.toBeNull();
   expect(sectionContentBox).not.toBeNull();
-  expect(sectionMascotBox!.y).toBeGreaterThanOrEqual(
-    sectionContentBox!.y + sectionContentBox!.height,
+  expect(contactAsideBox!.y).toBeGreaterThanOrEqual(
+    sectionContentBox!.y + sectionContentBox!.height - 1,
   );
 
   const mobileInputSize = await page
@@ -1478,21 +1474,17 @@ test("keeps the contact illustration card white and uses the updated art", async
 
   const contactCard = page.locator(".contact-side");
   await expect(contactCard).toBeVisible();
-  await expect(page.locator(".contact-side .contact-creature")).toBeVisible();
-  const contactStyle = await contactCard.evaluate((element) => {
-    const style = getComputedStyle(element);
-    const illustration = element.querySelector(".contact-creature");
-    return {
-      backgroundColor: style.backgroundColor,
-      transitionProperty: style.transitionProperty,
-      illustration: illustration
-        ? getComputedStyle(illustration).backgroundImage
-        : "",
-    };
-  });
+  const megaphone = page.locator(".contact-side .contact-megaphone");
+  await expect(megaphone).toBeVisible();
+  const contactStyle = await contactCard.evaluate((element) => ({
+    backgroundColor: getComputedStyle(element).backgroundColor,
+    megaphoneSrc:
+      element
+        .querySelector<HTMLImageElement>(".contact-megaphone")
+        ?.getAttribute("src") ?? "",
+  }));
   expect(contactStyle.backgroundColor).toBe("rgb(255, 255, 255)");
-  expect(contactStyle.transitionProperty).toContain("translate");
-  expect(contactStyle.illustration).toContain(
+  expect(contactStyle.megaphoneSrc).toBe(
     "/assets/grumphya/contact-message-tube.svg",
   );
   const contactIllustrationIsTransparent = await assetHasTransparentPixels(
@@ -1503,25 +1495,17 @@ test("keeps the contact illustration card white and uses the updated art", async
 
   await page.evaluate(() => localStorage.setItem("grumphya-theme", "light"));
   await page.reload();
-  await expect(page.locator(".contact-side .contact-creature")).toBeVisible();
+  await expect(page.locator(".contact-side .contact-megaphone")).toBeVisible();
   const lightCardBackground = await contactCard.evaluate(
     (element) => getComputedStyle(element).backgroundColor,
   );
   expect(lightCardBackground).toBe("rgb(255, 255, 255)");
 
-  await page.emulateMedia({ reducedMotion: "reduce" });
   await contactCard.hover();
-  const reducedContactMotion = await contactCard.evaluate((element) => {
-    const style = getComputedStyle(element);
-    return {
-      transitionProperty: style.transitionProperty,
-      hoverTranslate: style.translate,
-    };
-  });
-  expect(reducedContactMotion).toEqual({
-    transitionProperty: "none",
-    hoverTranslate: "none",
-  });
+  const hoveredContactCard = await contactCard.evaluate((element) => ({
+    hoverTranslate: getComputedStyle(element).translate,
+  }));
+  expect(hoveredContactCard).toEqual({ hoverTranslate: "none" });
 });
 
 test("shows the anonymous contact modal with its mascot above the copy on mobile", async ({
@@ -1664,7 +1648,7 @@ test("runs Home and section animations only when motion is allowed", async ({
       document.querySelector(".section-hero-copy") as Element,
     ).animationName,
     mascot: getComputedStyle(
-      document.querySelector(".section-hero-mascot") as Element,
+      document.querySelector(".contact-page-hero-image") as Element,
     ).animationName,
     scrollReveal: getComputedStyle(
       document.querySelector(".section-main > .contact-layout") as Element,

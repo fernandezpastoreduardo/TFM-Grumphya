@@ -144,7 +144,7 @@ test("keeps each prerendered h1 out of any hidden Suspense boundary", async ({
   }
 });
 
-test("keeps the mobile contact mascot lazy-loaded in the prerendered document", async ({
+test("renders the contact hero image eagerly and no trailing mobile mascot in the prerendered document", async ({
   request,
 }) => {
   const response = await request.get("/contacto");
@@ -152,11 +152,9 @@ test("keeps the mobile contact mascot lazy-loaded in the prerendered document", 
 
   expect(response.ok()).toBe(true);
   expect(html).toContain(
-    '<img class="section-mobile-mascot-image" src="/assets/grumphya/contact-hero-phone.svg" alt="" aria-hidden="true" loading="lazy" decoding="async"/>',
+    '<img class="contact-page-hero-image" src="/assets/grumphya/contact-hero-phone.svg" width="600" height="480" alt="" fetchPriority="high" decoding="async"/>',
   );
-  expect(html).not.toContain(
-    '<link rel="preload" as="image" href="/assets/grumphya/contact-hero-phone.svg"',
-  );
+  expect(html).not.toContain("section-mobile-mascot-image");
 });
 
 test("hydrates every prerendered public route", async ({ page }) => {

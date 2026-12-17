@@ -15,7 +15,6 @@ export type SectionPageMeta = {
     | "pointing"
     | "worst-ideas"
     | "login"
-    | "contact"
     | "profile"
     | "admin"
     | "register";
@@ -28,7 +27,6 @@ const MOBILE_MASCOT_ASSETS: Record<SectionMascot, string> = {
   pointing: "/assets/grumphya/mascot-pointing.svg",
   "worst-ideas": "/assets/grumphya/worst-ideas-wall.webp",
   login: "/assets/grumphya/login-credentials.svg",
-  contact: "/assets/grumphya/contact-hero-phone.svg",
   profile: "/assets/grumphya/mascot-crossed-arms.webp",
   admin: "/assets/grumphya/admin-dashboard-audit.svg",
   register: "/assets/grumphya/mascot-crossed-arms.webp",

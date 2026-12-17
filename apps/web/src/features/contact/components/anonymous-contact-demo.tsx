@@ -1,6 +1,12 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useId, useRef, useState } from "react";
 import { useNativeDialog } from "../../../shared/hooks/use-native-dialog";
-import { usePendingEmailVerification } from "../../../shared/hooks/use-pending-email-verification";
+import {
+  CONTACT_DIALOG_COPY,
+  CONTACT_FORM_COPY,
+  CONTACT_LOGIN_ROUTE,
+  CONTACT_MEGAPHONE_IMAGE,
+} from "../contact.constants";
+import { usePendingVerificationOnce } from "../hooks/use-pending-verification-once";
 
 const EmailVerificationRequiredDialog = lazy(() =>
   import("../../../shared/components/email-verification-required-dialog").then(
@@ -8,18 +14,48 @@ const EmailVerificationRequiredDialog = lazy(() =>
   ),
 );
 
+const DIALOG_IMAGE_SRC = "/assets/grumphya/contact-form-vanishing.svg";
+
 export function AnonymousContactDemo() {
   const [dismissed, setDismissed] = useState(false);
   const [showVerificationDialog, setShowVerificationDialog] = useState(false);
-  const emailVerification = usePendingEmailVerification();
+  const requestPendingVerification = usePendingVerificationOnce();
   const dialogRef = useNativeDialog(dismissed);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const wasDialogOpenRef = useRef(false);
+  const suppressReopenRef = useRef(false);
+  const formTitleId = useId();
+  const dialogTitleId = useId();
 
-  async function dismissForm() {
-    if (await emailVerification.check()) {
-      setShowVerificationDialog(true);
-    } else {
-      setDismissed(true);
+  const isDialogOpen = dismissed || showVerificationDialog;
+
+  // Whichever dialog closes, focus lands on the card heading, never on a
+  // field: a focused field would open the dialog again.
+  useEffect(() => {
+    if (wasDialogOpenRef.current && !isDialogOpen) {
+      headingRef.current?.focus();
+      suppressReopenRef.current = false;
     }
+    wasDialogOpenRef.current = isDialogOpen;
+  }, [isDialogOpen]);
+
+  function openDemoDialog() {
+    if (suppressReopenRef.current) return;
+    requestPendingVerification((pending) => {
+      if (pending) setShowVerificationDialog(true);
+      else setDismissed(true);
+    });
+  }
+
+  function closeVerificationDialog() {
+    suppressReopenRef.current = true;
+    setShowVerificationDialog(false);
+  }
+
+  function closeDemoDialog() {
+    if (!dismissed) return;
+    suppressReopenRef.current = true;
+    setDismissed(false);
   }
 
   return (
@@ -28,73 +64,98 @@ export function AnonymousContactDemo() {
         className={
           "content-card contact-card" + (dismissed ? " contact-faded" : "")
         }
-        aria-labelledby="contact-form-title"
+        aria-labelledby={formTitleId}
       >
-        <span className="eyebrow">Formulario de contacto</span>
-        <h2 id="contact-form-title">Escribe lo que nadie te ha pedido</h2>
+        <span className="eyebrow">{CONTACT_FORM_COPY.EYEBROW}</span>
+        <h2 id={formTitleId} ref={headingRef} tabIndex={-1}>
+          {CONTACT_FORM_COPY.HEADING}
+        </h2>
         <form
-          onFocusCapture={() => void dismissForm()}
+          onFocusCapture={openDemoDialog}
           onSubmit={(event) => {
             event.preventDefault();
-            void dismissForm();
+            openDemoDialog();
           }}
         >
           <label>
-            Nombre
-            <input type="text" placeholder="Tu nombre" />
+            {CONTACT_FORM_COPY.NAME_LABEL}
+            <input
+              type="text"
+              placeholder={CONTACT_FORM_COPY.NAME_PLACEHOLDER}
+              autoComplete="off"
+            />
           </label>
           <label>
-            Email
-            <input type="email" placeholder="nombre@ejemplo.es" />
+            {CONTACT_FORM_COPY.EMAIL_LABEL}
+            <input
+              type="email"
+              placeholder={CONTACT_FORM_COPY.EMAIL_PLACEHOLDER}
+              autoComplete="off"
+            />
           </label>
           <label>
-            Mensaje
-            <textarea placeholder="Al grano, por favor." rows={4} />
+            {CONTACT_FORM_COPY.MESSAGE_LABEL}
+            <textarea
+              placeholder={CONTACT_FORM_COPY.MESSAGE_PLACEHOLDER}
+              autoComplete="off"
+              rows={4}
+            />
           </label>
           <button className="button-primary" type="submit">
-            Enviar mensaje
+            {CONTACT_FORM_COPY.SUBMIT}
           </button>
         </form>
         <p className="contact-plan-note">
-          El formulario de contacto completo está disponible al iniciar sesión.
+          {CONTACT_FORM_COPY.NOTE_BEFORE_LINK}{" "}
+          <a className="contact-login-link" href={CONTACT_LOGIN_ROUTE}>
+            {CONTACT_FORM_COPY.NOTE_LINK}
+          </a>
+          {CONTACT_FORM_COPY.NOTE_AFTER_LINK}
         </p>
       </section>
       <aside className="contact-side">
-        <div className="contact-creature" aria-hidden="true" />
-        <p>Prometemos leerlo. Algún día. Quizá con café.</p>
+        <img
+          className="contact-megaphone"
+          src={CONTACT_MEGAPHONE_IMAGE.src}
+          width={CONTACT_MEGAPHONE_IMAGE.width}
+          height={CONTACT_MEGAPHONE_IMAGE.height}
+          alt={CONTACT_MEGAPHONE_IMAGE.alt}
+          decoding="async"
+        />
+        <p>{CONTACT_FORM_COPY.ASIDE}</p>
       </aside>
       {dismissed ? (
         <dialog
           ref={dialogRef}
           className="prototype-dialog contact-dialog"
-          aria-labelledby="contact-dialog-title"
+          aria-labelledby={dialogTitleId}
           aria-modal="true"
-          onClose={() => setDismissed(false)}
+          onClose={closeDemoDialog}
           onCancel={(event) => {
             event.preventDefault();
-            setDismissed(false);
+            closeDemoDialog();
           }}
         >
           <button
             className="dialog-close"
             type="button"
-            aria-label="Cerrar"
-            onClick={() => setDismissed(false)}
+            aria-label={CONTACT_DIALOG_COPY.CLOSE_LABEL}
+            onClick={closeDemoDialog}
           >
             ×
           </button>
           <img
             className="contact-dialog-mascot"
-            src="/assets/grumphya/contact-form-vanishing.svg"
-            alt="Grumphya señala un formulario que se desvanece"
+            src={DIALOG_IMAGE_SRC}
+            alt={CONTACT_DIALOG_COPY.MASCOT_ALT}
           />
-          <span className="eyebrow">Grumphya tiene algo que decir</span>
-          <h2 id="contact-dialog-title">
-            Acéptalo: ahora mismo a nadie le importa lo que tengas que decir.
-          </h2>
+          <h2 id={dialogTitleId}>{CONTACT_DIALOG_COPY.TITLE}</h2>
           <p>
-            El formulario se ha esfumado. Si ya tienes cuenta, inicia sesión y
-            podrás escribirnos desde el formulario de contacto.
+            {CONTACT_DIALOG_COPY.BEFORE_LINK}{" "}
+            <a className="contact-login-link" href={CONTACT_LOGIN_ROUTE}>
+              {CONTACT_DIALOG_COPY.LINK}
+            </a>{" "}
+            {CONTACT_DIALOG_COPY.AFTER_LINK}
           </p>
         </dialog>
       ) : null}
@@ -102,7 +163,7 @@ export function AnonymousContactDemo() {
         <Suspense fallback={null}>
           <EmailVerificationRequiredDialog
             open
-            onClose={() => setShowVerificationDialog(false)}
+            onClose={closeVerificationDialog}
           />
         </Suspense>
       ) : null}

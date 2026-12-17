@@ -160,7 +160,11 @@
       "description": "Contacta con el equipo de Grumphya para consultas sobre el servicio y tus ideas de apps."
     },
     "manifestEntry": "src/features/contact/contact.tsx",
-    "developmentStyles": ["/src/features/contact/contact.scss"],
+    "sharedManifestEntries": ["src/views/section-page.tsx"],
+    "developmentStyles": [
+      "/src/features/contact/contact-page-hero.scss",
+      "/src/features/contact/contact.scss"
+    ],
     "requiredCopy": ["¿Necesitas decirlo en voz alta?"],
     "preloadImages": [
       {

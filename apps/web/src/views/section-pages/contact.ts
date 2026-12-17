@@ -1,14 +1,18 @@
+import {
+  CONTACT_PAGE_INTRO,
+  CONTACT_PAGE_TITLE,
+} from "../../features/contact/contact.constants";
+import { ContactPageHero } from "../../features/contact/contact-page-hero";
 import type { SectionPageDefinition } from "./section-page-definition";
 
 export const CONTACT_PAGES: Record<string, SectionPageDefinition> = {
   "/contacto": {
     meta: {
-      title: "¿Necesitas decirlo en voz alta?",
-      intro:
-        "El formulario existe. Mi interés por recibirlo está en fase de evaluación.",
+      title: CONTACT_PAGE_TITLE,
+      intro: CONTACT_PAGE_INTRO,
       theme: "rose",
-      mascot: "contact",
     },
+    hero: ContactPageHero,
     load: () =>
       import("../../features/contact/contact").then((module) => ({
         default: module.Contact,
