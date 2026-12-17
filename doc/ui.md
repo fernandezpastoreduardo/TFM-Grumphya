@@ -81,7 +81,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   Ese hero se renderiza en el HTML inicial, fuera del límite lazy de la página,
   y su estado se comparte con el contenido diferido mediante `stateProvider`.
   `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy
-  Descárgate, Perspectiva, Peores ideas y Humanos notables usan un hero propio.
+  Descárgate, Perspectiva, Peores ideas, Humanos notables y Planes usan un hero propio.
 - Cada hero muestra una sola instancia visible de su ilustración de mascota.
   Las variantes de escritorio y móvil no deben aparecer a la vez; en móvil,
   la variante correspondiente aparece después del contenido principal. En
@@ -213,8 +213,11 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   Descárgate, Peores ideas y Login. El hero de Mi cuenta usa
   `profile-account-shield.svg`. Las dos ilustraciones de cada una de las
   secciones Perspectiva y Contacto usan posturas y siluetas distintas. En Perspectiva son
-  cuatro figuras: la del hero, la de la nota de IA y las dos decorativas de la cita. La mascota del hero de Planes se refleja horizontalmente
-  para mirar hacia el contenido. El widget lateral de Contacto aporta su fondo
+  cuatro figuras: la del hero, la de la nota de IA y las dos decorativas de la cita.
+  La mascota del hero de Planes (`plans-coffee.svg`) se refleja horizontalmente
+  para mirar hacia el contenido; es el hero propio de `pricing-page-hero.tsx`, no
+  una mascota del marco compartido.
+  El widget lateral de Contacto aporta su fondo
   blanco desde CSS; la ilustración mantiene su transparencia. En móvil, la
   mascota del popup del formulario aparece encima del título y el texto. Todas estas
   ilustraciones conservan el fondo transparente y no incluyen copy incrustado;
@@ -269,8 +272,8 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   textarea, las opciones, la acción y la mascota se lean como pasos distintos.
   En las páginas de sección, la mascota del hero se recoloca después del
   contenido principal en móvil para evitar que compita con el titular.
-  Perspectiva no usa esa recolocación: su hero propio mantiene la ilustración junto
-  al título también en móvil y la página no repite una mascota al final.
+  Perspectiva y Planes no usan esa recolocación: sus heros propios mantienen la
+  ilustración junto al título también en móvil y la página no repite una mascota al final.
   En la Home móvil, el copy del hero se alinea a la izquierda y el resultado de
   evaluación permanece centrado.
   La figura de cita de Perspectiva se adapta a móvil: las criaturas decorativas
@@ -666,6 +669,31 @@ además del límite general de la API; los contadores son locales al proceso.
 - El ranking muestra un skeleton con la altura de sus diez filas para que la
   tarjeta no cambie de tamaño al cargar.
 
+## Planes
+
+`/precios` y `/crear-cuenta/planes` renderizan la misma vista de planes. Su hero
+propio, `PricingPageHero`, se renderiza en el HTML inicial con `plans-coffee.svg`
+(decorativa, `alt` vacío) y no depende de las tarjetas cargadas. Los datos de
+Iluminado, Faltón y UltraChachi viven en `pricing-plans.constants.ts`.
+
+- Escritorio (desde 981 px): Iluminado y Faltón van en dos tarjetas lado a lado.
+  Cada una tiene dos columnas, resumen a la izquierda y lista, botón y sello a la
+  derecha, para que los botones queden visibles sin desplazarse en 1280 × 720. Después
+  de las tarjetas va la promesa "Un mes, sin renovación automática…" y, al final,
+  UltraChachi.
+- UltraChachi es una franja a ancho completo con borde discontinuo; en móvil, una
+  tarjeta compacta. Es un único botón que abre la lección. Su nombre accesible es
+  "UltraChachi" y su descripción "Pulsar para descubrir la trampa". El sello "NO TAN
+  RÁPIDO" es decorativo (`aria-hidden`) y va en el flujo junto al nombre.
+- El error de selección y el aviso de desafío anti-abuso aparecen dentro de la
+  tarjeta del plan que los provocó, bajo su botón.
+- Los botones no se deshabilitan mientras se comprueba la sesión. Un clic pendiente
+  muestra "Preparando…" y continúa cuando la sesión se resuelve. Mientras un plan
+  está en curso, los demás botones quedan deshabilitados, también mientras el
+  navegador sale hacia el perfil o el alta. Si la persona abandona la página antes
+  de que termine la selección, no se la redirige.
+- Etiquetas, sellos y textos pequeños no bajan de 13 px (0,8125 rem).
+
 ## Humanos notables
 
 La sección `/humanos-notables` tiene un hero propio, `NotableHumansPageHero`,
@@ -733,5 +761,8 @@ en [`error-pages.md`](error-pages.md).
 - Humanos notables: `apps/web/src/features/notable-humans/` (hero eager
   `notable-humans-page-hero.tsx`, contenedor `notable-humans.tsx`, reglas de
   ranking y formato, y `components/BestUsers*.tsx`).
+- Planes: `apps/web/src/features/pricing/` (hero eager `pricing-page-hero.tsx`,
+  contenedor `pricing.tsx`, datos `pricing-plans.constants.ts` y
+  `components/PricingPlanCard.tsx` y `PricingUltraCard.tsx`).
 - Estilos compartidos del menú móvil y controles de navegación:
   `apps/web/src/shared/components/mobile-navigation.scss`.

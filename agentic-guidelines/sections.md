@@ -117,13 +117,16 @@ if you need more info about any feature of any section refer to ./agentic-guidel
 
 7. "Pricing"
    An standar princing plan page. Keeping copy, UI styles.
+   Page hero: the Grumphya coffee mascot (`plans-coffee.svg`), eager and beside the title on mobile too; the shared plans mascot is no longer part of the section frame.
+   Desktop (from 981px): Iluminado and Faltón side by side, each with a summary column and a list/button/stamp column, so the buttons are above the fold at 1280x720.
    Pricing Cards:
 
    - Iluminado Plan: for €3 a month, it lets you submit eleven (yeah, eleven) ideas a day.
 
    - Faltón Plan: for 1€ per month lets you use the "Descárgate a gusto" feature eleven times a day (que si, ooonce). Includes a "Heckler of the Day" ranking if you make the AI sweat (leaving it speechless or without a good comeback for your insult).
 
-   - "UltraChachi" es una oferta humorística ficticia de 10 € por uso ilimitado de Grumphya; no permite contratarla. Al pulsarla abre el popup de la criatura iluminada desde abajo con una linterna. El mensaje dice:
+   - Promise after the plan cards, before UltraChachi: "Un mes, sin renovación automática. ..." (no automatic renewal, no cancel button to chase).
+   - "UltraChachi" es una oferta humorística ficticia de 10 € por uso ilimitado de Grumphya; no permite contratarla. It is a full-width dashed strip on desktop and a compact card on mobile, a single button whose accessible name is "UltraChachi". Al pulsarla abre el popup de la criatura iluminada desde abajo con una linterna. El mensaje dice:
 
    ¿Aún estamos así de verde?
    Esta lección es gratis:

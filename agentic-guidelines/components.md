@@ -118,6 +118,16 @@ Listado de hasta diez de las peores ideas del usuario logueado ordenado por vece
 - Hero propio de `/buenas-practicas` (Perspectiva), local a `good-practices`; se renderiza en el HTML inicial, fuera del límite lazy, con `good-practices-checklist.svg`.
 - Los textos de la página, incluido el cierre «¿Ya tienes las respuestas?», viven en `good-practices.constants.ts`.
 
+### PricingPageHero
+
+- Hero propio de `/precios` y `/crear-cuenta/planes`, local a `pricing`; se renderiza en el HTML inicial, fuera del límite lazy, con `plans-coffee.svg`.
+- Los textos de título e intro viven en `pricing.constants.ts` y los datos de cada plan en `pricing-plans.constants.ts`.
+
+### PricingPlanCard y PricingUltraCard
+
+- `PricingPlanCard` muestra Iluminado y Faltón. El error de selección y el aviso de desafío aparecen bajo el botón de su plan.
+- `PricingUltraCard` es un único botón que abre la lección de UltraChachi; su nombre accesible es "UltraChachi" y su descripción "Pulsar para descubrir la trampa".
+
 ### SubmitContactMessage
 
 - Contenedor local a la feature `submit-contact-message`; gestiona estado, envío y feedback del formulario autenticado en `/contacto`.
