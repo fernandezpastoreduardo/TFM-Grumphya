@@ -626,6 +626,33 @@ DROP TABLE users;" '042_audit_evidence_shape.sql'
   cleanup_fixture
 }
 
+test_descargate_lighthouse_migration_is_rollback_compatible() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/047_admin_lighthouse_quality_descargate.sql")" \
+    '047_admin_lighthouse_quality_descargate.sql'
+  run_deploy "$NEW_SHA" >/dev/null ||
+    fail 'the descargate lighthouse migration was incorrectly rejected'
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \
+    'current state after compatible descargate lighthouse migration'
+  cleanup_fixture
+}
+
+test_descargate_lighthouse_migration_rejects_extra_destructive_sql() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  local migration_content
+  migration_content=$(<"$SCRIPT_DIR/apps/api/migrations/047_admin_lighthouse_quality_descargate.sql")
+  make_bundle "$NEW_SHA" "$migration_content
+DROP TABLE users;" '047_admin_lighthouse_quality_descargate.sql'
+  if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
+    fail 'the descargate lighthouse allowlist accepted extra destructive SQL'
+  fi
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$OLD_SHA" \
+    'current state after rejected descargate lighthouse SQL'
+  cleanup_fixture
+}
+
 test_illuminado_repricing_migration_rejects_extra_destructive_sql() {
   new_fixture
   seed_release "$OLD_SHA"
@@ -1232,6 +1259,8 @@ for test_case in \
   test_audit_writer_migration_rejects_extra_destructive_sql \
   test_audit_evidence_shape_migration_is_rollback_compatible \
   test_audit_evidence_shape_migration_rejects_extra_destructive_sql \
+  test_descargate_lighthouse_migration_is_rollback_compatible \
+  test_descargate_lighthouse_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_allowlist_requires_exact_migration_name \
   test_failed_release_diagnostics_are_root_only \

@@ -595,6 +595,15 @@ is_approved_audit_evidence_shape_migration() {
   [[ $actual_hash == "$expected_hash" ]]
 }
 
+is_approved_descargate_lighthouse_migration() {
+  local name=$1 content=$2 expected_hash actual_hash
+  expected_hash='bc49ec4fec886f474f552e9ab1062aa78080441e99357c9487465d35dfcb2a36'
+
+  [[ $name == '047_admin_lighthouse_quality_descargate.sql' ]] || return 1
+  actual_hash=$(printf '%s\n' "$content" | sha256sum | awk '{print $1}')
+  [[ $actual_hash == "$expected_hash" ]]
+}
+
 migrations_compatible() {
   local previous_dir=$1 candidate_dir=$2 file name old_content new_content normalized_content
   local marker='-- deployment-rollback-compatible: true'
@@ -631,7 +640,8 @@ migrations_compatible() {
         is_approved_application_error_context_redaction_migration "$name" "$new_content" ||
         is_approved_audit_contract_migration "$name" "$new_content" ||
         is_approved_audit_writer_migration "$name" "$new_content" ||
-        is_approved_audit_evidence_shape_migration "$name" "$new_content"; then
+        is_approved_audit_evidence_shape_migration "$name" "$new_content" ||
+        is_approved_descargate_lighthouse_migration "$name" "$new_content"; then
         continue
       fi
       log "migration compatibility blocked: new migration $name contains a destructive operation"
