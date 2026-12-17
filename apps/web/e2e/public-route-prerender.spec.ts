@@ -172,7 +172,7 @@ test("hydrates every prerendered public route", async ({ page }) => {
     await expect(page.locator(".home-page, .app-page")).toHaveClass(
       /theme-dark/,
     );
-    await page.waitForLoadState("networkidle");
+    await page.waitForLoadState("load");
     await page.getByRole("switch").click();
     await expect(page.locator(".home-page, .app-page")).toHaveClass(
       /theme-light/,

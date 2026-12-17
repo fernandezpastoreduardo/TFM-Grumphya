@@ -50,7 +50,7 @@ test("evaluates successive ideas through the UI, HTTP endpoint, and test fake", 
   });
 
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await expect(
     page.getByRole("heading", { name: /antes de construirla/i }),
   ).toBeVisible();

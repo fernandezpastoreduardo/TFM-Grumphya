@@ -91,6 +91,7 @@ test("keeps the Home hero and workspace spacing at desktop width", async ({
 }) => {
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/");
+  // This test types and submits before the tone step: it needs hydration to finish.
   await page.waitForLoadState("networkidle");
   await expect(
     page.getByRole("heading", { name: /antes de construirla/i }),
@@ -645,7 +646,7 @@ test("keeps the Home navigation opaque and above the idea form in both themes", 
   page,
 }) => {
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   await expect(
     page.getByRole("heading", { name: /antes de construirla/i }),
   ).toBeVisible();
@@ -1352,7 +1353,7 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/contacto");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 
   const sectionMascot = page.locator(".section-mobile-mascot");
   const sectionContent = page.locator(".section-main > .contact-layout");
@@ -1397,7 +1398,7 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   );
 
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   const mobileHeroHeading = page.locator(".home-heading-copy h1");
   const mobileHeroDescription = page.locator(".home-rude-line");
   await expect(mobileHeroHeading).toBeVisible();
@@ -1429,7 +1430,7 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   ).toBeVisible();
   await mobileMenu.getByRole("link", { name: "Contacto" }).click();
   await expect(page).toHaveURL(/\/contacto$/);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 
   await page.getByRole("button", { name: "Abrir menú de secciones" }).click();
   const sectionMenu = page.getByRole("dialog", { name: "Menú de navegación" });
@@ -1437,10 +1438,10 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   await expect(plansLink).toBeVisible();
   await plansLink.click();
   await expect(page).toHaveURL(/\/precios$/);
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
 
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   const homeMascot = page.locator(".home-hero-stage-mobile");
   const marketing = page.locator(".home-marketing");
   const footer = page.locator(".home-footer");
@@ -1463,8 +1464,9 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/");
-  await page.waitForLoadState("networkidle");
+  await page.waitForLoadState("load");
   const continueButton = page.getByRole("button", { name: /^adelante$/i });
+  await expect(continueButton).toBeVisible();
   const buttonBox = await continueButton.boundingBox();
   const actionsBox = await page.locator(".idea-step-actions").boundingBox();
   expect(buttonBox).not.toBeNull();
