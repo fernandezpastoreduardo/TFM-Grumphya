@@ -80,8 +80,8 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `SectionPageDefinition.hero` (`apps/web/src/views/section-pages/section-page-definition.ts`).
   Ese hero se renderiza en el HTML inicial, fuera del límite lazy de la página,
   y su estado se comparte con el contenido diferido mediante `stateProvider`.
-  `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy solo
-  Descárgate usa un hero propio.
+  `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy
+  Descárgate y Humanos notables usan un hero propio.
 - Cada hero muestra una sola instancia visible de su ilustración de mascota.
   Las variantes de escritorio y móvil no deben aparecer a la vez; en móvil,
   la variante correspondiente aparece después del contenido principal. En
@@ -204,7 +204,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `good-practices-checklist.svg`/`good-practices-validate-idea.svg` y las dos
   figuras decorativas `good-practices-companion-pink.svg`/
   `good-practices-companion-yellow.svg`,
-  `notable-humans-hero.svg`/`notable-humans-callout.svg`,
+  `notable-humans-hero.svg` (hero propio de Humanos notables),
   `contact-hero-phone.svg`/`contact-message-tube.svg` y
   `contact-form-vanishing.svg` para el popup del formulario de demostración,
   `descargate-boxing-bag.svg` (origen de los WebP `descargate-boxing-bag-240/480.webp`)
@@ -212,8 +212,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `worst-ideas-wall.webp` y `login-credentials.svg`/`login-privacy.svg` para
   Descárgate, Peores ideas y Login. El hero de Mi cuenta usa
   `profile-account-shield.svg`. Las dos ilustraciones de cada una de las
-  secciones Perspectiva, Humanos notables y Contacto usan posturas y
-  siluetas distintas. La mascota del hero de Planes se refleja horizontalmente
+  secciones Perspectiva y Contacto usan posturas y siluetas distintas. La mascota del hero de Planes se refleja horizontalmente
   para mirar hacia el contenido. El widget lateral de Contacto aporta su fondo
   blanco desde CSS; la ilustración mantiene su transparencia. En móvil, la
   mascota del popup del formulario aparece encima del título y el texto. Todas estas
@@ -271,8 +270,8 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   contenido principal en móvil para evitar que compita con el titular.
   En la Home móvil, el copy del hero se alinea a la izquierda y el resultado de
   evaluación permanece centrado.
-  Los callouts ilustrados de Perspectiva y Humanos notables también se
-  apilan en móvil, con la mascota centrada sobre el texto.
+  El callout ilustrado de Perspectiva también se apila en móvil, con la
+  mascota centrada sobre el texto.
   En la Home, el hero mantiene 20 px entre su copy y 40 px entre los bloques
   principales, tanto en móvil como en escritorio.
 
@@ -392,7 +391,7 @@ lleva el placeholder del nonce CSP (`addCspNonceToScripts` en
 build si una ruta conserva alguno sin nonce. Antes de añadir el nonce, el
 marcado renderizado de cada ruta neutraliza las secuencias `{{`. La hoja base se enlaza en el `<head>`
 de cada ruta y comprueba que existe; `sharedManifestEntries` añade el CSS de
-página compartido que necesite una ruta (hoy, `/descargate` y `/lo-peor-de-lo-peor`). Véase la regla de
+página compartido que necesite una ruta (hoy, `/descargate`, `/lo-peor-de-lo-peor` y `/humanos-notables`). Véase la regla de
 CSP en [`production.md`](production.md).
 Los informes Lighthouse 13.5.0 de Home y Peores ideas capturados el 29 de
 octubre de 2026 entre las 15:34 y las 15:36 UTC son la línea base anterior a
@@ -662,15 +661,33 @@ además del límite general de la API; los contadores son locales al proceso.
 
 ## Humanos notables
 
-La sección `/humanos-notables` mantiene la clasificación visual del prototipo:
-puesto, inicial del alias, nombre y cantidad de ideas aprobadas, con el primer
-puesto destacado. `BestUsers` presenta los datos que obtiene el contenedor
-`NotableHumans` desde `GET /api/best-users`; la API limita la lista a diez
-cuentas activas con consentimiento de ranking vigente y solo devuelve alias y cantidad de aprobaciones. Incluye estados
-de carga, error con reintento y lista vacía; no muestra ideas aprobadas ni usa
-datos de demostración.
-El endpoint tiene un límite dedicado de 30 solicitudes por minuto y dirección IP,
-además del límite general de la API; los contadores son locales al proceso.
+La sección `/humanos-notables` tiene un hero propio, `NotableHumansPageHero`,
+que se renderiza en el HTML inicial con la ilustración `notable-humans-hero.svg`
+y no depende del ranking cargado. Debajo, la tarjeta muestra una clasificación
+de diez puestos fijos, con los mismos datos que obtiene `NotableHumans` desde
+`GET /api/best-users`:
+
+- Los puestos 1–3 forman un podio. En el DOM aparecen en orden 1, 2, 3; en
+  escritorio (a partir de 641 px) se ven como 2-1-3 mediante `grid-column`.
+- Los puestos 4–10 son filas compactas. Un hueco libre muestra «Hueco libre. ¿El
+  tuyo?» (en el podio, «Hueco libre»).
+- La posición usa ranking de competición: con empate, 1, 2, 3, 4, 4, 6. Visualmente
+  el empate aparece como «4=»; los lectores de pantalla anuncian «Puesto 4, empate.».
+- Carga, error con reintento, lista vacía y lista con datos ocupan la misma altura
+  fija, para que la tarjeta no se desplace al cargar.
+- Los avatares tienen dimensiones fijas; desde el sexto puesto se cargan de forma
+  diferida y, si falla la imagen o no existe, muestran la inicial del alias.
+- Ningún texto de la sección baja de 12 px.
+- Debajo del ranking hay una franja «Probar una idea» que enlaza a `/`.
+
+La API limita la lista a diez cuentas activas con consentimiento de ranking
+vigente y solo devuelve alias y cantidad de aprobaciones. No muestra ideas
+aprobadas ni usa datos de demostración. Las reglas de orden y posición están en
+`notable-humans-ranking.rules.ts`, el formato de texto en
+`notable-humans-ranking.format.ts`, y la presentación en
+`components/BestUsers*.tsx`. El endpoint tiene un límite dedicado de 30
+solicitudes por minuto y dirección IP, además del límite general de la API; los
+contadores son locales al proceso.
 
 ## Errores
 
@@ -706,5 +723,8 @@ en [`error-pages.md`](error-pages.md).
 - Descárgate: `apps/web/src/features/roast/roast-page-hero.tsx` (hero eager),
   `roast-swing-context.tsx` (estado compartido), `components/RoastHero.tsx`,
   `RoastQuota.tsx`, `RoastExchange.tsx` y `RoastPlanCallout.tsx`.
+- Humanos notables: `apps/web/src/features/notable-humans/` (hero eager
+  `notable-humans-page-hero.tsx`, contenedor `notable-humans.tsx`, reglas de
+  ranking y formato, y `components/BestUsers*.tsx`).
 - Estilos compartidos del menú móvil y controles de navegación:
   `apps/web/src/shared/components/mobile-navigation.scss`.

@@ -80,7 +80,7 @@ if you need more info about any feature of any section refer to ./agentic-guidel
    - Path: /humanos-notables
    - Features:
      - `getBestListBestUsers` entrega hasta diez cuentas activas con consentimiento de ranking vigente, ordenadas por cantidad de aprobaciones; mostrar alias, avatar opcional y número de aprobaciones. Nunca título, texto, resumen ni evaluación de sus ideas aprobadas.
-     - El componente `BestUsers` sigue el formato del prototipo y resalta el primer puesto.
+     - El componente `BestUsers` muestra diez puestos fijos: podio para 1–3 y filas para 4–10, con huecos libres y empates en ranking de competición (1, 2, 3, 4, 4, 6). Hero propio con `notable-humans-hero.svg` y franja «Probar una idea» dentro de la tarjeta.
      - UI must be a part of copy to encourage user to have the next great idea to be in that ranking.
 
 5. Contact section:

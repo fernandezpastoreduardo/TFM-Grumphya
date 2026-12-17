@@ -105,8 +105,13 @@ Listado de hasta diez de las peores ideas del usuario logueado ordenado por vece
 ### BestUsers
 
 - Componente presentacional local a `notable-humans`; recibe estado y callback de reintento del contenedor de la sección.
-- Conserva el formato del prototipo: lista numerada, inicial de avatar, alias, contador y primer puesto resaltado. Muestra hasta diez usuarios.
-- Expone estados accesibles de carga, error recuperable y lista vacía. El contenedor carga `getBestListBestUsers` y no incluye aliases ni aprobaciones de muestra.
+- Muestra siempre diez puestos fijos: `BestUsersPodiumPlace` para 1–3 y `BestUsersRow` para 4–10, con `BestUsersSlots`, `BestUserAvatar` (inicial como respaldo) y `BestUsersSkeleton`. Los huecos libres se marcan como tales.
+- Expone estados accesibles de carga, error recuperable y lista vacía, todos con la misma altura. El contenedor carga `getBestListBestUsers` y no incluye aliases ni aprobaciones de muestra.
+- Las reglas de orden y empate viven en `notable-humans-ranking.rules.ts` y el texto de posición en `notable-humans-ranking.format.ts`.
+
+### NotableHumansPageHero
+
+- Hero propio de `/humanos-notables`, local a `notable-humans`; se renderiza en el HTML inicial, fuera del límite lazy, con `notable-humans-hero.svg`.
 
 ### SubmitContactMessage
 
