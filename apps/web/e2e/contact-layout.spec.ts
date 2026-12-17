@@ -141,13 +141,14 @@ test("does not move the desktop aside on hover", async ({ page }) => {
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto(CONTACT_PATH);
 
-  const aside = page.locator(ASIDE_SELECTOR);
+  const aside = page.locator(`.contact-anonymous-layout ${ASIDE_SELECTOR}`);
   await expect(aside).toBeVisible();
+  const restingBox = await boxOf(aside);
   await aside.hover();
-  const hoverTranslate = await aside.evaluate(
-    (element) => getComputedStyle(element).translate,
-  );
-  expect(hoverTranslate).toBe("none");
+  await settle(page);
+  const hoveredBox = await boxOf(aside);
+
+  expect(hoveredBox.y).toBeCloseTo(restingBox.y, 0);
 });
 
 test("styles both login links with the brand ink instead of the browser default", async ({
