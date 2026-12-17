@@ -1,7 +1,13 @@
 import { useId } from "react";
 import { ULTRA_CHACHI_OFFER } from "../pricing-plans.constants";
 
-export function PricingUltraCard({ onOpen }: { onOpen: () => void }) {
+export function PricingUltraCard({
+  isInteractive,
+  onOpen,
+}: {
+  isInteractive: boolean;
+  onOpen: () => void;
+}) {
   const titleId = useId();
   const actionId = useId();
 
@@ -11,6 +17,7 @@ export function PricingUltraCard({ onOpen }: { onOpen: () => void }) {
       type="button"
       aria-labelledby={titleId}
       aria-describedby={actionId}
+      disabled={!isInteractive}
       onClick={onOpen}
     >
       <span className="eyebrow">{ULTRA_CHACHI_OFFER.eyebrow}</span>

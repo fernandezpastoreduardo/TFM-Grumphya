@@ -40,7 +40,10 @@ export function PricingView({
         ))}
       </div>
       <p className="plan-renewal-copy">{PLAN_RENEWAL_COPY}</p>
-      <PricingUltraCard onOpen={() => setShowLesson(true)} />
+      <PricingUltraCard
+        isInteractive={isInteractive}
+        onOpen={() => setShowLesson(true)}
+      />
       {showLesson ? (
         <Suspense fallback={null}>
           <PricingLessonDialog onClose={() => setShowLesson(false)} />

@@ -628,5 +628,6 @@ describe("Pricing before hydration", () => {
     for (const button of planButtons) {
       expect(button).toBeDisabled();
     }
+    expect(container.querySelector(".ultra-card")).toBeDisabled();
   });
 });

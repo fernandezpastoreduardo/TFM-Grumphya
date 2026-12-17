@@ -184,5 +184,6 @@ test.describe("before the page is interactive", () => {
     await expect(
       page.getByRole("button", { name: ELEGIR_FALTON_NAME }),
     ).toBeDisabled();
+    await expect(page.getByRole("button", { name: ULTRA_NAME })).toBeDisabled();
   });
 });
