@@ -81,7 +81,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   Ese hero se renderiza en el HTML inicial, fuera del límite lazy de la página,
   y su estado se comparte con el contenido diferido mediante `stateProvider`.
   `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy
-  Descárgate y Humanos notables usan un hero propio.
+  Descárgate, Perspectiva, Peores ideas y Humanos notables usan un hero propio.
 - Cada hero muestra una sola instancia visible de su ilustración de mascota.
   Las variantes de escritorio y móvil no deben aparecer a la vez; en móvil,
   la variante correspondiente aparece después del contenido principal. En
@@ -212,7 +212,8 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `worst-ideas-wall.webp` y `login-credentials.svg`/`login-privacy.svg` para
   Descárgate, Peores ideas y Login. El hero de Mi cuenta usa
   `profile-account-shield.svg`. Las dos ilustraciones de cada una de las
-  secciones Perspectiva y Contacto usan posturas y siluetas distintas. La mascota del hero de Planes se refleja horizontalmente
+  secciones Perspectiva y Contacto usan posturas y siluetas distintas. En Perspectiva son
+  cuatro figuras: la del hero, la de la nota de IA y las dos decorativas de la cita. La mascota del hero de Planes se refleja horizontalmente
   para mirar hacia el contenido. El widget lateral de Contacto aporta su fondo
   blanco desde CSS; la ilustración mantiene su transparencia. En móvil, la
   mascota del popup del formulario aparece encima del título y el texto. Todas estas
@@ -268,10 +269,16 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   textarea, las opciones, la acción y la mascota se lean como pasos distintos.
   En las páginas de sección, la mascota del hero se recoloca después del
   contenido principal en móvil para evitar que compita con el titular.
+  Perspectiva no usa esa recolocación: su hero propio mantiene la ilustración junto
+  al título también en móvil y la página no repite una mascota al final.
   En la Home móvil, el copy del hero se alinea a la izquierda y el resultado de
   evaluación permanece centrado.
-  El callout ilustrado de Perspectiva también se apila en móvil, con la
-  mascota centrada sobre el texto.
+  La figura de cita de Perspectiva se adapta a móvil: las criaturas decorativas
+  miden 84 px y el texto de globos y pasos baja a 0,95 rem (15,2 px). En escritorio
+  (desde 981 px) la cita queda fija en la columna izquierda mientras se desplazan
+  los pasos. Las criaturas de la cita son `<img>` decorativas (`aria-hidden`), no
+  fondos CSS; la nota de IA usa su propia `<img>` `.calm-mascot`. La página termina
+  con el bloque «¿Ya tienes las respuestas?» y el enlace «Evaluar una idea» a `/`.
   En la Home, el hero mantiene 20 px entre su copy y 40 px entre los bloques
   principales, tanto en móvil como en escritorio.
 
@@ -391,7 +398,7 @@ lleva el placeholder del nonce CSP (`addCspNonceToScripts` en
 build si una ruta conserva alguno sin nonce. Antes de añadir el nonce, el
 marcado renderizado de cada ruta neutraliza las secuencias `{{`. La hoja base se enlaza en el `<head>`
 de cada ruta y comprueba que existe; `sharedManifestEntries` añade el CSS de
-página compartido que necesite una ruta (hoy, `/descargate`, `/lo-peor-de-lo-peor` y `/humanos-notables`). Véase la regla de
+página compartido que necesite una ruta (hoy, `/descargate`, `/lo-peor-de-lo-peor`, `/humanos-notables` y `/buenas-practicas`). Véase la regla de
 CSP en [`production.md`](production.md).
 Los informes Lighthouse 13.5.0 de Home y Peores ideas capturados el 29 de
 octubre de 2026 entre las 15:34 y las 15:36 UTC son la línea base anterior a

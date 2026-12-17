@@ -105,8 +105,12 @@ if you need more info about any feature of any section refer to ./agentic-guidel
    grumpy, skeptical face and recognizable proportions. A section-specific
    pose or accessory may signal practical support without making the mascot
    cheerful or changing its identity. The hero uses the transparent
-   `good-practices-checklist.png` asset and the note uses
-   `good-practices-validate-idea.png` in a distinct crouched inspection pose.
+   `good-practices-checklist.svg` asset and the note uses
+   `good-practices-validate-idea.svg` in a distinct crouched inspection pose.
+   The "Una IA aduladora te diría:" quote is a figure with two decorative
+   companions, `good-practices-companion-pink.svg` (the flattering AI bubble)
+   and `good-practices-companion-yellow.svg` (Grumphya's reply). The page
+   closes with "¿Ya tienes las respuestas?" and a link to "Evaluar una idea" (`/`).
    The older
    `ideas-and-designs/ayudar.png` reference does not override the mascot
    identity rules in `UI-aestethics.md`.
