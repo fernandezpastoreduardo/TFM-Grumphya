@@ -40,11 +40,6 @@ function getSectionHeroRole(route: string): "guest" | "user" | "admin" {
 
 const HERO_ASSETS = [
   {
-    path: "/buenas-practicas",
-    mascotClass: "mascot-good-practices",
-    asset: "/assets/grumphya/good-practices-checklist.svg",
-  },
-  {
     path: "/contacto",
     mascotClass: "mascot-contact",
     asset: "/assets/grumphya/contact-hero-phone.svg",
@@ -573,10 +568,10 @@ test("aligns login content and keeps Good Practices editorial content in flow", 
   await expect(page.getByText(/contenido editorial en revisión/i)).toHaveCount(
     0,
   );
-  const introPosition = await page
-    .locator(".practices-intro")
+  const quotePosition = await page
+    .locator(".practices-quote")
     .evaluate((element) => getComputedStyle(element).position);
-  expect(introPosition).toBe("static");
+  expect(quotePosition).toBe("static");
 
   const mascotPath = "/assets/grumphya/good-practices-validate-idea.svg";
   await expect(page.locator(".calm-mascot")).toHaveAttribute("src", mascotPath);
@@ -586,24 +581,17 @@ test("aligns login content and keeps Good Practices editorial content in flow", 
   expect(await assetHasTransparentPixels(page, mascotPath)).toBe(true);
 
   const companionAssets = [
-    {
-      selector: ".practice-companion-pink",
-      asset: "/assets/grumphya/good-practices-companion-pink.svg",
-    },
-    {
-      selector: ".practice-companion-yellow",
-      asset: "/assets/grumphya/good-practices-companion-yellow.svg",
-    },
+    "/assets/grumphya/good-practices-companion-pink.svg",
+    "/assets/grumphya/good-practices-companion-yellow.svg",
   ] as const;
-  for (const companion of companionAssets) {
-    const background = await page
-      .locator(companion.selector)
-      .evaluate((element) => getComputedStyle(element).backgroundImage);
-    expect(background).toContain(companion.asset);
-    const response = await page.request.get(companion.asset);
+  for (const asset of companionAssets) {
+    await expect(
+      page.locator(`.practices-quote img[src="${asset}"]`),
+    ).toHaveCount(1);
+    const response = await page.request.get(asset);
     expect(response.ok()).toBe(true);
     expect(response.headers()["content-type"]).toContain("image/svg+xml");
-    expect(await assetHasTransparentPixels(page, companion.asset)).toBe(true);
+    expect(await assetHasTransparentPixels(page, asset)).toBe(true);
   }
 });
 
