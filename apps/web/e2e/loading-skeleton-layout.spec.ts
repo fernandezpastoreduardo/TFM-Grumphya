@@ -51,6 +51,6 @@ test("prerendered pricing panels and navigation adapt to the viewport", async ({
               .length,
         ),
       )
-      .toBe(viewport.width <= 700 ? 1 : 3);
+      .toBe(viewport.width <= 700 ? 1 : 2);
   }
 });
