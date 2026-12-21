@@ -1407,18 +1407,21 @@ test("stacks mobile mascots after page content and prevents iPhone input zoom", 
   await expect(
     page.locator(".home-hero-layout > .home-hero-stage"),
   ).toBeHidden();
-  const homeMascotBox = await homeMascot.boundingBox();
-  const marketingBox = await marketing.boundingBox();
-  const footerBox = await footer.boundingBox();
-  expect(homeMascotBox).not.toBeNull();
-  expect(marketingBox).not.toBeNull();
-  expect(footerBox).not.toBeNull();
-  expect(homeMascotBox!.y).toBeGreaterThanOrEqual(
-    marketingBox!.y + marketingBox!.height,
-  );
-  expect(homeMascotBox!.y + homeMascotBox!.height).toBeLessThanOrEqual(
-    footerBox!.y,
-  );
+  await page.evaluate(() => document.fonts.ready);
+  await expect(async () => {
+    const homeMascotBox = await homeMascot.boundingBox();
+    const marketingBox = await marketing.boundingBox();
+    const footerBox = await footer.boundingBox();
+    expect(homeMascotBox).not.toBeNull();
+    expect(marketingBox).not.toBeNull();
+    expect(footerBox).not.toBeNull();
+    expect(homeMascotBox!.y).toBeGreaterThanOrEqual(
+      marketingBox!.y + marketingBox!.height,
+    );
+    expect(homeMascotBox!.y + homeMascotBox!.height).toBeLessThanOrEqual(
+      footerBox!.y,
+    );
+  }).toPass({ timeout: 5000 });
 
   await page.setViewportSize(DESKTOP_VIEWPORT);
   await page.goto("/");

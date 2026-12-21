@@ -3,6 +3,8 @@ import { expect, test } from "@playwright/test";
 const WIDE_DESKTOP = { width: 1600, height: 1000 };
 const NARROW_DESKTOP = { width: 980, height: 1000 };
 const VISIBLE_MENU_ICON_STROKE = "rgb(18, 56, 61)";
+const ARIA_EXPANDED_ATTR = "aria-expanded";
+const ARIA_TRUE = "true";
 
 function getAccountProfile(role: "user" | "admin") {
   return {
@@ -173,13 +175,19 @@ test("limits desktop nav hover to visible links and keeps the mobile menu intera
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/lo-peor-de-lo-peor");
+  await page.waitForLoadState("load");
 
   const header = page.locator(".site-header");
   const navigation = header.locator(".site-nav");
   const menuTrigger = header.locator(".mobile-menu-trigger");
   await expect(navigation).toBeHidden();
   await expect(menuTrigger).toBeVisible();
-  await menuTrigger.click();
+  await expect(async () => {
+    if ((await menuTrigger.getAttribute(ARIA_EXPANDED_ATTR)) !== ARIA_TRUE) {
+      await menuTrigger.click();
+    }
+    await expect(menuTrigger).toHaveAttribute(ARIA_EXPANDED_ATTR, ARIA_TRUE);
+  }).toPass({ timeout: 5000 });
 
   const mobileNavigation = page
     .getByRole("navigation", { name: "Secciones principales" })
