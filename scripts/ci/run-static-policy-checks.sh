@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Fast policy checks that CI runs after quality:check. Kept in one place so the
-# local quality gate (pnpm quality:check) runs the same checks as CI.
+# Fast policy checks that CI runs as part of quality:static. Kept in one place so the
+# local quality gate (pnpm quality:static) runs the same checks as CI.
 set -euo pipefail
 
 node scripts/security/test-container-security-policy.mjs

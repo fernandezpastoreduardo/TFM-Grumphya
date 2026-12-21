@@ -25,7 +25,9 @@
     "check:react-runtime": "node scripts/development/check-react-runtime-versions.mjs",
     "migrations:check": "node scripts/development/check-migration-registry.mjs",
     "ci:static": "bash scripts/ci/run-static-policy-checks.sh",
-    "quality:check": "pnpm check:react-runtime && pnpm migrations:check && pnpm ci:static && pnpm format:check && pnpm test:security-egress && pnpm lint && pnpm complexity:report && pnpm typecheck && pnpm test && pnpm build",
+    "quality:static": "pnpm check:react-runtime && pnpm migrations:check && pnpm ci:static && pnpm format:check && pnpm test:security-egress && pnpm lint && pnpm complexity:report && pnpm typecheck",
+    "quality:verify": "pnpm test && pnpm build",
+    "quality:check": "pnpm quality:static && pnpm quality:verify",
     "ci:verify": "bash scripts/ci/ci-verify.sh",
     "format": "prettier --write \"apps/**/*.{ts,tsx,js,mjs,json,css,html}\" \"scripts/**/*.mjs\" \"doc/**/*.md\" \"agentic-guidelines/**/*.md\" compose.yaml compose.production.yaml package.json pnpm-workspace.yaml README.md",
     "format:check": "prettier --check \"apps/**/*.{ts,tsx,js,mjs,json,css,html}\" \"scripts/**/*.mjs\" \"doc/**/*.md\" \"agentic-guidelines/**/*.md\" compose.yaml compose.production.yaml package.json pnpm-workspace.yaml README.md"
