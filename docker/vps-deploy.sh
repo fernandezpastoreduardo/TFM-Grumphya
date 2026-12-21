@@ -1063,9 +1063,8 @@ readonly AUDIT_REFRESH_SIGNATURE_PATTERN='^[A-Za-z0-9_-]{64,256}$'
 # Constant script run inside the API container with its own database settings.
 # It only reads the latest production attestation; no client input reaches it.
 readonly AUDIT_REFRESH_READ_SCRIPT='
-const { Pool } = require("pg");
-const { resolvePostgresPoolConfig } = require("./apps/api/dist/infrastructure/database/postgres-pool.js");
-const pool = new Pool(resolvePostgresPoolConfig(process.env));
+const { createPostgresPool } = require("./apps/api/dist/infrastructure/database/postgres-pool.js");
+const pool = createPostgresPool();
 pool.query("SELECT manifest, signature FROM audit.release_attestations WHERE environment = $1 ORDER BY observed_at DESC LIMIT 1", ["production"])
   .then((result) => {
     const row = result.rows[0];
