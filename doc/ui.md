@@ -25,6 +25,14 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   tortas», ofrece las dos tarjetas de tono y los botones «Cambiar idea» y
   «Evaluar idea». El hero conserva sus dos frases destacadas en líneas
   separadas en escritorio.
+  Los botones principales de formulario («Adelante», «Evaluar idea» y los
+  submit de acceso, registro, recuperación, contacto y avatar) comparten el
+  estilo `.primary-submit-button` (`apps/web/src/shared/styles/primary-submit-button.scss`):
+  píldora turquesa `#087f89`, alto mínimo de 52 px, ancho ajustado al texto y
+  texto centrado. Pendiente de contraste: el texto `--color-ink` (`#101b20`)
+  sobre `#087f89` mide 3,67:1 (no cumple AA 4,5:1 para texto normal; solo
+  3:1 de texto grande); texto blanco daría 4,76:1. En tema oscuro el texto
+  es `#f5fff2`.
   El formulario mantiene el dictado solo cuando puede comprobar el soporte
   local. El botón «Borrar idea», visible cuando hay texto, limpia el campo sin
   enviar nada. «Cambiar idea» conserva el texto y el tono elegidos.

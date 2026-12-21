@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { RegisterWithPlan } from "./register-with-plan";
 
+const SHARED_SUBMIT_CLASS = "primary-submit-button";
 const PLAN_RESPONSE = { plan: "ILUMINADO" };
 const REGISTRATION_RESPONSE = { status: "verification_pending" };
 const VALID_EMAIL = "persona@example.es";
@@ -27,6 +28,14 @@ describe("RegisterWithPlan", () => {
       vi.fn().mockResolvedValue(jsonResponse(PLAN_RESPONSE)),
     );
     window.history.replaceState({}, "", "/crear-cuenta?plan=falton");
+  });
+
+  it("renders the registration submit button with the shared primary style", async () => {
+    render(<RegisterWithPlan />);
+
+    expect(
+      await screen.findByRole("button", { name: REGISTER_SUBMIT_BUTTON_NAME }),
+    ).toHaveClass(SHARED_SUBMIT_CLASS);
   });
 
   it("loads the selected plan from the server and never from the URL", async () => {

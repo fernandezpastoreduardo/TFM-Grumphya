@@ -8,6 +8,7 @@ import {
 import { AuthenticationPage } from "./authentication-page";
 import * as abuseChallenge from "../../shared/utils/abuse-challenge";
 
+const SHARED_SUBMIT_CLASS = "primary-submit-button";
 const LOGIN_ENDPOINT = "/api/auth/login";
 const IDENTIFIER = "persona-lista";
 const PASSWORD = "Una contraseña suficientemente segura 48!";
@@ -60,6 +61,14 @@ describe("AuthenticationPage", () => {
     expect(
       container.querySelector(".authentication-layout"),
     ).toBeInTheDocument();
+  });
+
+  it("renders the login submit button with the shared primary style", () => {
+    render(<AuthenticationPage />);
+
+    expect(
+      screen.getByRole("button", { name: /^(entrar|iniciar sesión)/i }),
+    ).toHaveClass(SHARED_SUBMIT_CLASS);
   });
 
   it("reveals the password with an accessible keyboard-operable control", async () => {

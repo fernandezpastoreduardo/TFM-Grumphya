@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PasswordReset } from "./password-reset";
 
+const SHARED_SUBMIT_CLASS = "primary-submit-button";
 const GENERIC_NOTICE =
   "Si existe una cuenta activa con ese correo, recibirás instrucciones para cambiar la contraseña.";
 const LOCATION_DESCRIPTOR = Object.getOwnPropertyDescriptor(window, "location");
@@ -45,6 +46,14 @@ describe("PasswordReset", () => {
     await act(async () => release());
     expect(screen.getByLabelText("Nueva contraseña")).toBeInTheDocument();
     expect(window.location.hash).toBe("");
+  });
+
+  it("renders the request submit button with the shared primary style", () => {
+    render(<PasswordReset />);
+
+    expect(
+      screen.getByRole("button", { name: /enviar instrucciones/i }),
+    ).toHaveClass(SHARED_SUBMIT_CLASS);
   });
 
   it("submits an email and always displays the generic request message", async () => {

@@ -14,6 +14,8 @@ const BACK_TO_IDEA_LABEL = /cambiar idea/i;
 const SUBMIT_LABEL = /^evaluar idea/i;
 const MICROPHONE_BUTTON_LABEL = /dictar idea/i;
 const PERMISSION_DENIED_MESSAGE = /permiso al micrófono/i;
+const SHARED_SUBMIT_CLASS = "primary-submit-button";
+const NEXT_BUTTON_CLASS = "idea-next-button";
 
 async function continueToToneStep(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: NEXT_STEP_LABEL }));
@@ -95,6 +97,24 @@ describe("GetUserIdea", () => {
     expect(
       screen.queryByRole("textbox", { name: INPUT_LABEL }),
     ).not.toBeInTheDocument();
+  });
+
+  it("uses the shared submit style for both steps, with the next button sized to its text", async () => {
+    const user = userEvent.setup();
+    render(<GetUserIdea onSubmit={vi.fn()} />);
+    await user.type(
+      screen.getByRole("textbox", { name: INPUT_LABEL }),
+      VALID_IDEA,
+    );
+
+    const nextButton = screen.getByRole("button", { name: NEXT_STEP_LABEL });
+    expect(nextButton).toHaveClass(SHARED_SUBMIT_CLASS, NEXT_BUTTON_CLASS);
+
+    await continueToToneStep(user);
+
+    expect(screen.getByRole("button", { name: SUBMIT_LABEL })).toHaveClass(
+      SHARED_SUBMIT_CLASS,
+    );
   });
 
   it("keeps a stable idea label and hides dictation when unsupported", async () => {

@@ -27,6 +27,7 @@ vi.mock("../../infrastructure/auth/session", () => ({
 const mockedUseSessionStatus = vi.mocked(useSessionStatus);
 const mockedAuthenticatedFetch = vi.mocked(authenticatedFetch);
 
+const SHARED_SUBMIT_CLASS = "primary-submit-button";
 const SKELETON_SELECTOR = ".contact-skeleton .loading-skeleton-content";
 const VERIFICATION_DIALOG_NAME = "Por seguridad tienes que confirmar tu correo";
 const VERIFICATION_ACTION_NAME = "Entendido";
@@ -179,6 +180,14 @@ describe("Contact", () => {
       screen.getByText(/mensaje queda guardado junto a tu cuenta/i),
     ).toBeVisible();
     expect(screen.getByText(/plazo de borrado definido/i)).toBeVisible();
+  });
+
+  it("renders the contact submit button with the shared primary style", () => {
+    render(<Contact />);
+
+    expect(screen.getByRole("button", { name: /enviar/i })).toHaveClass(
+      SHARED_SUBMIT_CLASS,
+    );
   });
 
   it("submits the authenticated user's message and confirms it was received", async () => {
