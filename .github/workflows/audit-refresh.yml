@@ -1,0 +1,120 @@
+name: Audit evidence refresh
+
+# Re-measures the production-facing audit evidence and re-signs the release
+# attestation with a fresh 24 h window, so the Desarrollo Seguro audit reads stay
+# valid between releases. Talks to the VPS only through the restricted deployment
+# gateway (audit-refresh-read / audit-refresh-write) and never deploys.
+
+on:
+  schedule:
+    - cron: "23 */6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: audit-refresh-production
+  cancel-in-progress: false
+
+env:
+  # DER SPKI SHA-256 of the grumphya-release-2026 public key installed on the VPS.
+  RELEASE_PUBLIC_KEY_SPKI_SHA256: 71db3a2957a92fa118f70374d175205695f6638b33e4c7b7d81314801eae7c77
+
+jobs:
+  refresh:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      vars.PRODUCTION_DEPLOY_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      PRODUCTION_SSH_HOST: ${{ secrets.PRODUCTION_SSH_HOST }}
+      PRODUCTION_SSH_USER: ${{ secrets.PRODUCTION_SSH_USER }}
+      PRODUCTION_SSH_PORT: ${{ vars.PRODUCTION_SSH_PORT }}
+      PRODUCTION_SSH_PRIVATE_KEY: ${{ secrets.PRODUCTION_SSH_PRIVATE_KEY }}
+      PRODUCTION_SSH_KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+      AUDIT_RELEASE_SIGNING_KEY: ${{ secrets.AUDIT_RELEASE_SIGNING_KEY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.5.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install the pinned synthetic browser
+        run: pnpm --dir apps/web exec playwright install --with-deps chromium
+      - name: Check the production signing key fingerprint
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${AUDIT_RELEASE_SIGNING_KEY:?Create the AUDIT_RELEASE_SIGNING_KEY secret}"
+          printf '%s\n' "$AUDIT_RELEASE_SIGNING_KEY" > "$RUNNER_TEMP/release-signing-key.pem"
+          chmod 600 "$RUNNER_TEMP/release-signing-key.pem"
+          node --input-type=module -e '
+            import { createPrivateKey, createPublicKey, createHash } from "node:crypto";
+            import { readFileSync, writeFileSync } from "node:fs";
+            const key = createPrivateKey(readFileSync(process.argv[1]));
+            const publicKey = createPublicKey(key);
+            const der = publicKey.export({ type: "spki", format: "der" });
+            const fingerprint = createHash("sha256").update(der).digest("hex");
+            if (fingerprint !== process.env.RELEASE_PUBLIC_KEY_SPKI_SHA256) {
+              throw new Error("La clave de firma no coincide con la huella publicada.");
+            }
+            writeFileSync(process.argv[2], publicKey.export({ type: "spki", format: "pem" }));
+          ' "$RUNNER_TEMP/release-signing-key.pem" "$RUNNER_TEMP/release-public-key.pem"
+      - name: Read the current attestation through the restricted gateway
+        shell: bash
+        run: |
+          set -euo pipefail
+          : "${PRODUCTION_SSH_HOST:?Create secret PRODUCTION_SSH_HOST}"
+          : "${PRODUCTION_SSH_USER:?Create secret PRODUCTION_SSH_USER}"
+          : "${PRODUCTION_SSH_PRIVATE_KEY:?Create secret PRODUCTION_SSH_PRIVATE_KEY}"
+          : "${PRODUCTION_SSH_KNOWN_HOSTS:?Create secret PRODUCTION_SSH_KNOWN_HOSTS}"
+          [[ "$PRODUCTION_SSH_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$PRODUCTION_SSH_USER" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]
+          ssh_port=${PRODUCTION_SSH_PORT:-22}
+          [[ "$ssh_port" =~ ^[0-9]{1,5}$ ]]
+          temp_dir="$RUNNER_TEMP/audit-refresh"
+          mkdir -p "$temp_dir"
+          printf '%s\n' "$PRODUCTION_SSH_PRIVATE_KEY" > "$temp_dir/id_ed25519"
+          printf '%s\n' "$PRODUCTION_SSH_KNOWN_HOSTS" > "$temp_dir/known_hosts"
+          chmod 600 "$temp_dir/id_ed25519" "$temp_dir/known_hosts"
+          ssh_args=(-i "$temp_dir/id_ed25519" -p "$ssh_port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15)
+          ssh "${ssh_args[@]}" "$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST" audit-refresh-read > "$temp_dir/current.txt"
+          sed -n 1p "$temp_dir/current.txt" > "$temp_dir/current.sig"
+          sed -n 2p "$temp_dir/current.txt" > "$temp_dir/current-manifest.json"
+          test -s "$temp_dir/current.sig"
+          test -s "$temp_dir/current-manifest.json"
+      - name: Refresh the evidence and re-sign the attestation
+        shell: bash
+        env:
+          AUDIT_BASE_URL: https://grumphya.com
+        run: |
+          set -euo pipefail
+          temp_dir="$RUNNER_TEMP/audit-refresh"
+          REFRESH_CURRENT_MANIFEST="$temp_dir/current-manifest.json" \
+          REFRESH_CURRENT_SIGNATURE="$temp_dir/current.sig" \
+          REFRESH_PUBLIC_KEY="$RUNNER_TEMP/release-public-key.pem" \
+          REFRESH_OUTPUT_MANIFEST="$temp_dir/next-manifest.json" \
+          REFRESH_OUTPUT_SIGNATURE="$temp_dir/next.sig" \
+          REFRESH_WORK_DIR="$temp_dir" \
+          node scripts/release/refresh-production-audit.mjs
+      - name: Persist the refreshed attestation through the restricted gateway
+        shell: bash
+        run: |
+          set -euo pipefail
+          temp_dir="$RUNNER_TEMP/audit-refresh"
+          ssh_port=${PRODUCTION_SSH_PORT:-22}
+          ssh_args=(-i "$temp_dir/id_ed25519" -p "$ssh_port" -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$temp_dir/known_hosts" -o GlobalKnownHostsFile=/dev/null -o ConnectTimeout=15)
+          { cat "$temp_dir/next.sig"; echo; cat "$temp_dir/next-manifest.json"; } |
+            ssh "${ssh_args[@]}" "$PRODUCTION_SSH_USER@$PRODUCTION_SSH_HOST" audit-refresh-write
+      - name: Remove local key material
+        if: always()
+        shell: bash
+        run: rm -rf "$RUNNER_TEMP/audit-refresh" "$RUNNER_TEMP/release-signing-key.pem" "$RUNNER_TEMP/release-public-key.pem"
