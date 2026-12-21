@@ -1,21 +1,29 @@
 #!/usr/bin/env sh
 set -eu
 
+export NODE_OPTIONS="${NODE_OPTIONS:+$NODE_OPTIONS }--no-experimental-webstorage"
+
 pnpm migrations:check
 
-run_e2e=false
+run_verify=false
+run_main_guards=false
 main_push_sha=
 main_remote_sha=
 while IFS=' ' read -r local_ref local_sha remote_ref remote_sha; do
+  case "$local_sha" in
+    *[!0]*) run_verify=true ;;
+  esac
   if [ "$remote_ref" = "refs/heads/main" ]; then
     main_remote_sha=$remote_sha
     case "$local_sha" in
-      *[!0]*) run_e2e=true; main_push_sha=$local_sha ;;
+      *[!0]*) run_main_guards=true; main_push_sha=$local_sha ;;
     esac
   fi
 done
 
-if [ "$run_e2e" = true ]; then
+# Guardas de main antes de cualquier comprobación costosa: un push bloqueado
+# no ejecuta quality:verify.
+if [ "$run_main_guards" = true ]; then
   head_sha=$(git rev-parse HEAD)
   if [ "$main_push_sha" != "$head_sha" ]; then
     echo "Push a main bloqueado: el commit enviado no coincide con HEAD analizado." >&2
@@ -40,6 +48,14 @@ if [ "$run_e2e" = true ]; then
     echo "Push a main bloqueado: el árbol de trabajo debe estar limpio para analizar el commit exacto." >&2
     exit 1
   fi
+fi
+
+# Tests y build locales una vez por push que publica commits (no borrados).
+if [ "$run_verify" = true ]; then
+  pnpm quality:verify
+fi
+
+if [ "$run_main_guards" = true ]; then
   echo "Push a main detectado; ejecutando SonarQube y E2E antes de publicar."
   SONAR_REFERENCE_SHA=$main_remote_sha pnpm sonar:verify
   if [ "$(git rev-parse HEAD)" != "$head_sha" ]; then
