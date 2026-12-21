@@ -77,14 +77,52 @@ assert.equal(
   "python3 scripts/security/test_security_egress_observer.py",
 );
 assert.ok(
-  packageManifest.scripts["quality:check"].includes(
-    SECURITY_EGRESS_TEST_COMMAND,
-  ),
+  expandQualityScript("quality:check").includes(SECURITY_EGRESS_TEST_COMMAND),
   "quality checks must run the egress observer's security tests",
 );
 assert.ok(
-  packageManifest.scripts["quality:check"].includes("pnpm ci:static"),
+  expandQualityScript("quality:check").includes("pnpm ci:static"),
   "quality checks must run the CI policy checks locally",
+);
+
+const ORIGINAL_QUALITY_STEPS = [
+  "pnpm check:react-runtime",
+  "pnpm migrations:check",
+  "pnpm ci:static",
+  "pnpm format:check",
+  "pnpm test:security-egress",
+  "pnpm lint",
+  "pnpm complexity:report",
+  "pnpm typecheck",
+  "pnpm test",
+  "pnpm build",
+];
+
+// Expands the quality:* aggregate scripts into their leaf pnpm steps, so the
+// fail-fast split can be checked against the original sequence.
+function expandQualityScript(scriptName) {
+  return packageManifest.scripts[scriptName].split(" && ").flatMap((step) => {
+    const referencedScript = step.replace(/^pnpm /, "");
+    return referencedScript.startsWith("quality:")
+      ? expandQualityScript(referencedScript)
+      : [step];
+  });
+}
+
+assert.deepEqual(
+  expandQualityScript("quality:check"),
+  ORIGINAL_QUALITY_STEPS,
+  "quality:check must keep every original step in the original order",
+);
+assert.deepEqual(
+  expandQualityScript("quality:static"),
+  ORIGINAL_QUALITY_STEPS.slice(0, 8),
+  "quality:static must hold the static checks that fail before tests",
+);
+assert.deepEqual(
+  expandQualityScript("quality:verify"),
+  ORIGINAL_QUALITY_STEPS.slice(8),
+  "quality:verify must run the tests and then the build",
 );
 assert.match(
   packageManifest.scripts["ci:static"],
@@ -92,11 +130,20 @@ assert.match(
   "CI policy checks must be a single shared script",
 );
 
+// Git hooks export GIT_DIR, GIT_INDEX_FILE and similar variables. If they reach
+// the script under test, its fixture `git init` and `git commit` act on the real
+// repository instead of the temporary one.
+function withoutGitEnvironment(environment) {
+  return Object.fromEntries(
+    Object.entries(environment).filter(([name]) => !name.startsWith("GIT_")),
+  );
+}
+
 function runBashScript(scriptPath, arguments_, environment = process.env) {
   return spawnSync("/bin/bash", [scriptPath, ...arguments_], {
     cwd: process.cwd(),
     encoding: "utf8",
-    env: environment,
+    env: withoutGitEnvironment(environment),
   });
 }
 
@@ -116,7 +163,10 @@ assert.match(invalidCiLocalMode.stderr, /Usage:.*\[all\|quality\|e2e\|audit\]/);
 
 const invalidCiVerifyMode = runBashScript(CI_VERIFY_SCRIPT, [INVALID_MODE]);
 assert.equal(invalidCiVerifyMode.status, EXPECTED_USAGE_EXIT_CODE);
-assert.match(invalidCiVerifyMode.stderr, /Usage:.*<quality\|e2e\|audit>/);
+assert.match(
+  invalidCiVerifyMode.stderr,
+  /Usage:.*<quality\|quality-static\|quality-tests\|quality-build\|e2e\|audit>/,
+);
 
 const temporaryDirectory = await mkdtemp(
   join(tmpdir(), "grumphya-ci-local-test-"),
@@ -173,9 +223,35 @@ try {
 
   const qualityCommands = await readFile(mockLogPath, "utf8");
   assert.deepEqual(qualityCommands.trim().split("\n"), [
+    "pnpm NODE_OPTIONS=--no-experimental-webstorage quality:static",
     "pnpm --filter @grumphya/api exec tsx scripts/prepare-test-database.ts",
-    "pnpm NODE_OPTIONS=--no-experimental-webstorage quality:check",
+    "pnpm NODE_OPTIONS=--no-experimental-webstorage test",
+    "pnpm NODE_OPTIONS=--no-experimental-webstorage build",
   ]);
+
+  const QUALITY_MODE_EXPECTATIONS = {
+    "quality-static": [
+      "pnpm NODE_OPTIONS=--no-experimental-webstorage quality:static",
+    ],
+    "quality-tests": [
+      "pnpm --filter @grumphya/api exec tsx scripts/prepare-test-database.ts",
+      "pnpm NODE_OPTIONS=--no-experimental-webstorage test",
+    ],
+    "quality-build": ["pnpm NODE_OPTIONS=--no-experimental-webstorage build"],
+  };
+  for (const [mode, expectedCommands] of Object.entries(
+    QUALITY_MODE_EXPECTATIONS,
+  )) {
+    await rm(mockLogPath, { force: true });
+    const modeRun = runBashScript(CI_VERIFY_SCRIPT, [mode], auditEnvironment);
+    assert.equal(modeRun.status, 0, modeRun.stderr);
+    const modeCommands = await readFile(mockLogPath, "utf8");
+    assert.deepEqual(
+      modeCommands.trim().split("\n"),
+      expectedCommands,
+      `ci:verify ${mode} must run only its own stage`,
+    );
+  }
 
   await rm(mockLogPath, { force: true });
   await writeMockCommand(
