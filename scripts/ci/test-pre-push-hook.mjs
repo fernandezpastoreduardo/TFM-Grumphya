@@ -5,6 +5,8 @@ import { delimiter, join, resolve } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 
 const HOOK_PATH = resolve(".husky/pre-push");
+const PRE_COMMIT_HOOK_PATH = resolve(".husky/pre-commit");
+const STATIC_QUALITY_COMMAND = "quality:static";
 const TEMP_DIRECTORY = await mkdtemp(join(tmpdir(), "grumphya-pre-push-"));
 const BIN_DIRECTORY = join(TEMP_DIRECTORY, "bin");
 const COMMAND_LOG_PATH = join(TEMP_DIRECTORY, "commands.log");
@@ -240,6 +242,33 @@ try {
   assert.deepEqual(
     candidateDoesNotIncludeRemoteBase.commands,
     GUARD_BLOCKED_COMMANDS,
+  );
+
+  // Pre-commit: solo las comprobaciones estáticas; nunca tests, build ni Sonar.
+  await rm(COMMAND_LOG_PATH, { force: true });
+  const preCommit = spawnSync("sh", [PRE_COMMIT_HOOK_PATH], {
+    cwd: process.cwd(),
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PATH: `${BIN_DIRECTORY}${delimiter}${process.env.PATH ?? ""}`,
+      PRE_PUSH_COMMAND_LOG: COMMAND_LOG_PATH,
+      PRE_PUSH_REFERENCE_LOG: REFERENCE_LOG_PATH,
+      PRE_PUSH_SONAR_MARKER: SONAR_MARKER_PATH,
+      PRE_PUSH_HEAD_SHA: HEAD_SHA,
+      FAIL_SONAR: "false",
+      FAIL_E2E: "false",
+      FAIL_VERIFY: "false",
+    },
+  });
+  assert.equal(preCommit.status, 0, preCommit.stderr);
+  const preCommitCommands = await readFile(COMMAND_LOG_PATH, "utf8").then(
+    (contents) => contents.trim().split("\n").filter(Boolean),
+  );
+  assert.deepEqual(
+    preCommitCommands,
+    [STATIC_QUALITY_COMMAND],
+    "pre-commit must run only quality:static",
   );
 
   console.log("pre-push hook policy checks passed");

@@ -188,10 +188,12 @@ pnpm lint
 pnpm build
 ```
 
-El hook `pre-commit` de Husky ejecuta `pnpm quality:check`. El hook `pre-push`
-comprueba el registro de migraciones en cada push y ejecuta E2E cuando el destino
-incluye `main`. Para ejecutar localmente las mismas puertas de CI dentro del
-runner aislado, usa `bash scripts/ci/ci-local.sh`; admite `quality`, `e2e` y `audit`
+El hook `pre-commit` de Husky ejecuta `pnpm quality:static`, las comprobaciones
+baratas de CI. El hook `pre-push` ejecuta `pnpm migrations:check` en cada push que
+no sea un borrado de rama y `pnpm quality:verify` (tests y build) una vez por push
+que publique commits; cuando el destino incluye `main`, además ejecuta SonarQube y
+E2E. Para ejecutar localmente las puertas de CI dentro del runner aislado, usa
+`bash scripts/ci/ci-local.sh`; admite `all` (por defecto), `quality`, `e2e` y `audit`
 para ejecutar un solo grupo. Consulta [CI/CD](ci-cd.md) para los requisitos,
 artefactos y comprobaciones que solo se pueden realizar en GitHub.
 

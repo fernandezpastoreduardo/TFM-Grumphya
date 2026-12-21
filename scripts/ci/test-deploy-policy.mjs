@@ -840,4 +840,57 @@ assert.doesNotMatch(
   "the status-only workflow must not perform Docker mutations or open an interactive root shell",
 );
 
+// El job de calidad debe fallar pronto: comprobaciones estáticas antes que tests,
+// tests antes que build, y build antes de la imagen PG19 y del ensayo de migración.
+const CI_QUALITY_JOB_START = "\n  quality-and-e2e:";
+const CI_E2E_JOB_START = "\n  e2e:";
+const ciQualityJobStart = workflow.indexOf(CI_QUALITY_JOB_START);
+const ciQualityJobEnd = workflow.indexOf(CI_E2E_JOB_START, ciQualityJobStart);
+assert.ok(
+  ciQualityJobStart >= 0 && ciQualityJobEnd > ciQualityJobStart,
+  "ci.yml must define the quality-and-e2e job before the e2e job",
+);
+const ciQualityJob = workflow.slice(ciQualityJobStart, ciQualityJobEnd);
+const QUALITY_JOB_STEP_ORDER = [
+  "bash scripts/ci/ci-preflight.sh",
+  "pnpm install --frozen-lockfile",
+  "pnpm ci:verify quality-static",
+  "pnpm ci:verify quality-tests",
+  "pnpm ci:verify quality-build",
+  "--build-arg POSTGRES_MAJOR=19",
+  "bash scripts/release/test-postgres-major-upgrade.sh",
+];
+let previousQualityStepIndex = -1;
+for (const step of QUALITY_JOB_STEP_ORDER) {
+  const stepIndex = ciQualityJob.indexOf(step);
+  assert.ok(
+    stepIndex > previousQualityStepIndex,
+    `quality-and-e2e must run "${step}" exactly after the previous gate`,
+  );
+  previousQualityStepIndex = stepIndex;
+}
+
+// Los grupos de concurrencia no deben compartirse: el monitor de estado nunca
+// debe cancelar ni ser cancelado por una ejecución de CI.
+const CONCURRENCY_GROUP_PATTERN = /^concurrency:\n\s*group:\s*(.+)$/m;
+const ciConcurrencyGroup = workflow.match(CONCURRENCY_GROUP_PATTERN)?.[1];
+const monitorConcurrencyGroup = monitorStatusWorkflow.match(
+  CONCURRENCY_GROUP_PATTERN,
+)?.[1];
+assert.ok(ciConcurrencyGroup, "ci.yml must declare a concurrency group");
+assert.ok(
+  monitorConcurrencyGroup,
+  "security-monitor-status.yml must declare a concurrency group",
+);
+assert.notEqual(
+  ciConcurrencyGroup.trim(),
+  monitorConcurrencyGroup.trim(),
+  "security-monitor-status must not share the CI concurrency group",
+);
+assert.match(
+  monitorStatusWorkflow,
+  /^concurrency:\n\s*group:[^\n]*\n\s*cancel-in-progress: false$/m,
+  "security-monitor-status must never cancel an in-progress run",
+);
+
 console.log("Deployment policy guards are present.");
