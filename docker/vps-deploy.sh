@@ -1108,8 +1108,12 @@ audit_refresh_write() {
   [[ -s $stage/release-manifest.json ]] || die 'empty refresh manifest'
   printf '%s\n' "$signature" > "$stage/release-manifest.sig"
   chmod 644 "$stage/release-manifest.json" "$stage/release-manifest.sig"
-  AUDIT_REFRESH_STAGE_DIR=$stage compose_for "$dir" --profile audit-evidence run --rm --no-deps audit-writer >/dev/null ||
+  if ! AUDIT_REFRESH_STAGE_DIR=$stage compose_for "$dir" --profile audit-evidence run --rm --no-deps audit-writer \
+    >"$stage/writer.out" 2>"$stage/writer.err"; then
+    # The writer prints only its own plain messages, never driver details.
+    head -c 2048 "$stage/writer.err" >&2 || true
     die 'internal audit writer rejected the refreshed evidence'
+  fi
   log 'audit evidence refresh persisted by the internal writer'
 }
 
