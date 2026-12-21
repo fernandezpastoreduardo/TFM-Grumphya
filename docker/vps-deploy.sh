@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=15
+readonly HELPER_VERSION=16
 readonly FAILED_RELEASE_DIAGNOSTICS_RETAINED=3
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
@@ -604,6 +604,17 @@ is_approved_descargate_lighthouse_migration() {
   [[ $actual_hash == "$expected_hash" ]]
 }
 
+is_approved_audit_reattestation_migration() {
+  local name=$1 content=$2 expected_hash actual_hash
+  local marker='-- deployment-schema-change: allow-release-reattestation'
+  expected_hash='2b7953342f3cf9e25638adb1c5c875484f0c8fa6906e7a18619356b292ba3399'
+
+  [[ $name == '048_audit_release_reattestation.sql' ]] || return 1
+  grep -Fq -- "$marker" <<< "$content" || return 1
+  actual_hash=$(printf '%s\n' "$content" | sha256sum | awk '{print $1}')
+  [[ $actual_hash == "$expected_hash" ]]
+}
+
 migrations_compatible() {
   local previous_dir=$1 candidate_dir=$2 file name old_content new_content normalized_content
   local marker='-- deployment-rollback-compatible: true'
@@ -641,7 +652,8 @@ migrations_compatible() {
         is_approved_audit_contract_migration "$name" "$new_content" ||
         is_approved_audit_writer_migration "$name" "$new_content" ||
         is_approved_audit_evidence_shape_migration "$name" "$new_content" ||
-        is_approved_descargate_lighthouse_migration "$name" "$new_content"; then
+        is_approved_descargate_lighthouse_migration "$name" "$new_content" ||
+        is_approved_audit_reattestation_migration "$name" "$new_content"; then
         continue
       fi
       log "migration compatibility blocked: new migration $name contains a destructive operation"

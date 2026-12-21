@@ -337,14 +337,14 @@ assert.doesNotMatch(
   additionalSitesCompose,
   /development-security-edge|^  (api|db|web):/m,
 );
-assert.match(vpsDeployHelper, /readonly HELPER_VERSION=15/);
+assert.match(vpsDeployHelper, /readonly HELPER_VERSION=16/);
 assert.match(
   vpsDeployHelper,
   /docker network inspect --format '\{\{\.Internal\}\}'/,
 );
 assert.match(
   workflow,
-  /if \[\[ ! "\$helper_version" =~ \^\(4\|5\|6\|7\|8\|9\|10\|11\|12\|13\|14\|15\)\$ \]\]/,
+  /if \[\[ ! "\$helper_version" =~ \^\(4\|5\|6\|7\|8\|9\|10\|11\|12\|13\|14\|15\|16\)\$ \]\]/,
 );
 assert.match(
   caddyfile,

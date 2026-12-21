@@ -653,6 +653,33 @@ DROP TABLE users;" '047_admin_lighthouse_quality_descargate.sql'
   cleanup_fixture
 }
 
+test_audit_reattestation_migration_is_rollback_compatible() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  make_bundle "$NEW_SHA" "$(<"$SCRIPT_DIR/apps/api/migrations/048_audit_release_reattestation.sql")" \
+    '048_audit_release_reattestation.sql'
+  run_deploy "$NEW_SHA" >/dev/null ||
+    fail 'the audit reattestation migration was incorrectly rejected'
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$NEW_SHA" \
+    'current state after compatible audit reattestation migration'
+  cleanup_fixture
+}
+
+test_audit_reattestation_migration_rejects_extra_destructive_sql() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  local migration_content
+  migration_content=$(<"$SCRIPT_DIR/apps/api/migrations/048_audit_release_reattestation.sql")
+  make_bundle "$NEW_SHA" "$migration_content
+DROP TABLE users;" '048_audit_release_reattestation.sql'
+  if run_deploy "$NEW_SHA" >/dev/null 2>&1; then
+    fail 'the audit reattestation allowlist accepted extra destructive SQL'
+  fi
+  assert_eq "$(cat "$TEST_ROOT/state/current")" "$OLD_SHA" \
+    'current state after rejected audit reattestation SQL'
+  cleanup_fixture
+}
+
 test_illuminado_repricing_migration_rejects_extra_destructive_sql() {
   new_fixture
   seed_release "$OLD_SHA"
@@ -1038,7 +1065,7 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 15 'gateway helper version command'
+  assert_eq "$status_output" 16 'gateway helper version command'
   for command in \
     'status extra' \
     'security-monitor-status extra' \
@@ -1261,6 +1288,8 @@ for test_case in \
   test_audit_evidence_shape_migration_rejects_extra_destructive_sql \
   test_descargate_lighthouse_migration_is_rollback_compatible \
   test_descargate_lighthouse_migration_rejects_extra_destructive_sql \
+  test_audit_reattestation_migration_is_rollback_compatible \
+  test_audit_reattestation_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_migration_rejects_extra_destructive_sql \
   test_illuminado_repricing_allowlist_requires_exact_migration_name \
   test_failed_release_diagnostics_are_root_only \
