@@ -217,7 +217,16 @@ const deploymentStep = workflow.slice(
   deploymentStepStart,
   deploymentStepEnd === -1 ? undefined : deploymentStepEnd,
 );
-assert.match(workflow, /cancel-in-progress:\s*false/);
+assert.match(
+  workflow,
+  /cancel-in-progress:\s*\$\{\{\s*github\.event_name == 'pull_request'\s*\}\}/,
+  "only pull_request runs may cancel superseded CI runs",
+);
+assert.doesNotMatch(
+  workflow,
+  /cancel-in-progress:\s*true/,
+  "deployment runs must never be cancelled",
+);
 assert.doesNotMatch(
   workflow,
   /^  push\s*:/m,

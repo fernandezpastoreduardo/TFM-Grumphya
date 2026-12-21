@@ -19,7 +19,8 @@ permissions:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: false
+  # Solo se cancelan ejecuciones obsoletas de pull_request; workflow_dispatch (despliegue) nunca se cancela.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   quality-and-e2e:
