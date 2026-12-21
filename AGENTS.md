@@ -631,6 +631,12 @@ más de 5 minutos sin cerrarse solo.
 - Al cerrar una tarea, el agente revisa que no queden monitores suyos activos y
   detiene los que sobren.
 
+## Delegación de tareas por modelo
+
+- Por norma general, Sonnet planifica y trocea el trabajo y delega la ejecución en subagentes Haiku.
+- Excepción UX/UI: cuando la tarea es de diseño de interfaz o experiencia de usuario, Opus planifica y trocea y delega la ejecución en subagentes Sonnet.
+- El modelo que planifica sigue siendo responsable de reconciliar los resultados, verificar las puertas de calidad y decidir los commits.
+
 ## Persistent workflow aliases
 
 ### `dotese`
