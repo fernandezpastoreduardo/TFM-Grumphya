@@ -1,7 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const HOME_URL = "/";
-const IDEA_CONTINUE_BUTTON = ".idea-submit";
+const IDEA_CONTINUE_BUTTON = ".idea-next-button";
 const IDEA_CHARACTER_COUNTER = ".idea-input-meta [aria-live='polite']";
 const IDEA_TEXTAREA = "#idea-text";
 const WCAG_AA_TEXT_CONTRAST = 4.5;
