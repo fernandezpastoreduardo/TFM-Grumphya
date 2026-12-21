@@ -8,10 +8,21 @@ import axe from "axe-core";
 import { isAllowedThirdPartyOrigin } from "./audit-origin-policy.mjs";
 
 const WEB_DIRECTORY = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const HOST = "127.0.0.1";
-const PORT = 4187;
-const ORIGIN = `http://${HOST}:${PORT}`;
+const PREVIEW_HOST = "127.0.0.1";
+const PREVIEW_PORT = 4187;
+const PREVIEW_ORIGIN = `http://${PREVIEW_HOST}:${PREVIEW_PORT}`;
+const PRODUCTION_HOST = "grumphya.com";
 const OUTPUT_PATH = process.argv[2];
+// Por defecto mide el build local de CI. Con AUDIT_BASE_URL mide el sitio
+// desplegado sin levantar preview local.
+const TARGET_BASE_URL = process.env.AUDIT_BASE_URL ?? "";
+const MEASURE_PRODUCTION = TARGET_BASE_URL !== "";
+const ORIGIN = MEASURE_PRODUCTION
+  ? new URL(TARGET_BASE_URL).origin
+  : PREVIEW_ORIGIN;
+const HOST = MEASURE_PRODUCTION
+  ? new URL(TARGET_BASE_URL).hostname
+  : PREVIEW_HOST;
 const ALLOWED_STORAGE_KEYS = new Set([
   "grumphya-theme",
   "grumphya.privacy-notice.acknowledged.v1",
@@ -26,10 +37,33 @@ const WAIT_INTERVAL_MS = 250;
 const SERVER_ATTEMPTS = 80;
 const MIN_EVENT_TIMING_RESOLUTION_MS = 16;
 
+function assertProductionTarget() {
+  const url = new URL(TARGET_BASE_URL);
+  assert.equal(
+    url.protocol,
+    "https:",
+    "La medición de producción exige HTTPS.",
+  );
+  assert.equal(
+    url.hostname,
+    PRODUCTION_HOST,
+    "Destino de medición no permitido.",
+  );
+  assert.equal(url.pathname, "/", "La URL base no admite ruta.");
+  assert.equal(url.search, "", "La URL base no admite consulta.");
+}
+
 function startPreviewServer() {
   return spawn(
     "pnpm",
-    ["preview", "--host", HOST, "--port", String(PORT), "--strictPort"],
+    [
+      "preview",
+      "--host",
+      PREVIEW_HOST,
+      "--port",
+      String(PREVIEW_PORT),
+      "--strictPort",
+    ],
     {
       cwd: WEB_DIRECTORY,
       env: { ...process.env, API_PROXY_TARGET: "http://127.0.0.1:1" },
@@ -72,10 +106,11 @@ async function scanCriticalAccessibilityViolations(page) {
 
 async function collectEvidence() {
   assert.ok(OUTPUT_PATH, "Falta la ruta de salida de la evidencia.");
-  const server = startPreviewServer();
+  if (MEASURE_PRODUCTION) assertProductionTarget();
+  const server = MEASURE_PRODUCTION ? undefined : startPreviewServer();
   let browser;
   try {
-    await waitForPreview(server);
+    if (server) await waitForPreview(server);
     browser = await chromium.launch({ headless: true });
     const context = await browser.newContext();
     const page = await context.newPage();
@@ -175,6 +210,8 @@ async function collectEvidence() {
       "No se pudo medir la interacción de cambio de tema.",
     );
 
+    // Respuesta simulada solo en el navegador de medición: el formulario necesita
+    // una intención de registro. No crea cuentas ni datos en el backend.
     await page.route(`${ORIGIN}/api/registration-intents/current`, (route) =>
       route.fulfill({
         status: 200,
@@ -257,7 +294,7 @@ async function collectEvidence() {
     );
   } finally {
     await browser?.close();
-    server.kill("SIGTERM");
+    server?.kill("SIGTERM");
   }
 }
 
