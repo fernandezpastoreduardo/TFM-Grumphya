@@ -1059,7 +1059,7 @@ helper_version() {
 }
 
 readonly AUDIT_REFRESH_MAX_MANIFEST_BYTES=2097152
-readonly AUDIT_REFRESH_SIGNATURE_PATTERN='^[A-Za-z0-9_-]{64,256}$'
+readonly AUDIT_REFRESH_SIGNATURE_PATTERN='^[A-Za-z0-9_-]{64,255}$'
 # Constant script run inside the API container with its own database settings.
 # It only reads the latest production attestation; no client input reaches it.
 readonly AUDIT_REFRESH_READ_SCRIPT='
@@ -1103,7 +1103,9 @@ audit_refresh_write() {
   dir=$RELEASES_DIR/$current
   stage=$(mktemp -d "$STATE_DIR/audit-refresh.XXXXXX") || die 'cannot create refresh staging directory'
   chmod 700 "$stage"
-  trap 'rm -rf -- "$stage"' RETURN
+  # Clear the traps once fired: a RETURN trap outlives its function and would
+  # run again, after `stage` is out of scope, on every later function return.
+  trap 'rm -rf -- "${stage:-}"; trap - RETURN EXIT' RETURN EXIT
   head -c "$AUDIT_REFRESH_MAX_MANIFEST_BYTES" > "$stage/release-manifest.json"
   [[ -s $stage/release-manifest.json ]] || die 'empty refresh manifest'
   printf '%s\n' "$signature" > "$stage/release-manifest.sig"
