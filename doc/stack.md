@@ -2,28 +2,28 @@
 
 ## Requisitos y componentes
 
-| Componente           | Uso                                | Versión verificada / política                         |
-| -------------------- | ---------------------------------- | ----------------------------------------------------- |
-| macOS Apple Silicon  | Host local actual                  | macOS del equipo de desarrollo                        |
-| Node.js              | Runtime de frontend y API          | 26.13.1 (`.node-version`); rango `^26.13.1`           |
-| pnpm                 | Workspaces y dependencias          | 12.5.1; fijado en `packageManager`                    |
-| Docker Desktop       | Motor local de contenedores        | 4.94.0 (241994)                                       |
-| Docker Engine        | Servidor de contenedores           | 29.8.2, linux/arm64                                   |
-| Docker Compose       | Orquestación local                 | 5.5.1                                                 |
-| React / React DOM    | Interfaz                           | 19.3.1                                                |
-| Vite                 | Servidor local y build web         | 8.4.4 (`^8.4.4`)                                      |
-| NestJS               | API modular                        | 12.7.3 (`^12.7.3`)                                    |
-| TypeScript           | Lenguaje                           | 6.0.3 (`~6.0.3`)                                      |
-| PostgreSQL           | Base relacional local              | 17.12; imagen `pgvector/pgvector:0.8.7-pg17-bookworm` |
-| pgvector             | Embeddings en PostgreSQL           | 0.8.7; habilitada al inicializar la base              |
-| node-postgres (`pg`) | Cliente PostgreSQL para Node       | 8.23.1                                                |
-| Vitest               | Pruebas unitarias                  | 5.1.2 (`^5.1.2`)                                      |
-| Testing Library      | Pruebas de UI orientadas a usuario | React 16.3.3, user-event 14.6.15                      |
-| jsdom                | Entorno DOM para pruebas web       | 31.3.0 (`^31.3.0`)                                    |
-| ESLint               | Análisis estático                  | 10.17.0 + typescript-eslint 8.76.0                    |
-| Prettier             | Formato consistente                | 3.10.3                                                |
-| Playwright           | E2E navegador                      | `@playwright/test` 1.66.1, Chromium 159.0.8154.6      |
-| Husky                | Hooks locales de Git               | 9.1.7                                                 |
+| Componente           | Uso                                | Versión verificada / política                               |
+| -------------------- | ---------------------------------- | ----------------------------------------------------------- |
+| macOS Apple Silicon  | Host local actual                  | macOS del equipo de desarrollo                              |
+| Node.js              | Runtime de frontend y API          | 26.13.1 (`.node-version`); rango `^26.13.1`                 |
+| pnpm                 | Workspaces y dependencias          | 12.5.1; fijado en `packageManager`                          |
+| Docker Desktop       | Motor local de contenedores        | 4.94.0 (241994)                                             |
+| Docker Engine        | Servidor de contenedores           | 29.8.2, linux/arm64                                         |
+| Docker Compose       | Orquestación local                 | 5.5.1                                                       |
+| React / React DOM    | Interfaz                           | 19.3.1                                                      |
+| Vite                 | Servidor local y build web         | 8.4.4 (`^8.4.4`)                                            |
+| NestJS               | API modular                        | 12.7.3 (`^12.7.3`)                                          |
+| TypeScript           | Lenguaje                           | 6.0.3 (`~6.0.3`)                                            |
+| PostgreSQL           | Base relacional local              | 17.12; imagen `pgvector/pgvector:0.8.7-pg17-bookworm`       |
+| pgvector             | Embeddings en PostgreSQL           | 0.8.7; habilitada al inicializar la base                    |
+| node-postgres (`pg`) | Cliente PostgreSQL para Node       | 8.23.1                                                      |
+| Vitest               | Pruebas unitarias                  | 5.1.2 (`^5.1.2`)                                            |
+| Testing Library      | Pruebas de UI orientadas a usuario | React 16.3.3, user-event 14.6.15, jest-dom 8.0.0 (`^8.0.0`) |
+| jsdom                | Entorno DOM para pruebas web       | 31.3.0 (`^31.3.0`)                                          |
+| ESLint               | Análisis estático                  | 10.17.0 + typescript-eslint 8.76.0                          |
+| Prettier             | Formato consistente                | 3.10.3                                                      |
+| Playwright           | E2E navegador                      | `@playwright/test` 1.66.1, Chromium 159.0.8154.6            |
+| Husky                | Hooks locales de Git               | 9.1.7                                                       |
 
 Las versiones efectivamente resueltas quedan fijadas en `pnpm-lock.yaml`. Consulta `package.json` de cada workspace para rangos declarados.
 
