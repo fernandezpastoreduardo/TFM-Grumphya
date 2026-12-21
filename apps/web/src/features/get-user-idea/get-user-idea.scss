@@ -39,30 +39,6 @@
   opacity: 1;
 }
 
-.idea-submit {
-  position: static;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  justify-self: end;
-  min-height: 42px;
-  border: 2px solid var(--color-teal-dark);
-  border-radius: 999px;
-  padding: 7px 15px;
-  color: var(--color-ink);
-  background: var(--color-blue);
-  cursor: pointer;
-  font-size: 0.88rem;
-  font-weight: 900;
-  box-shadow: 0 2px 0 #17212326;
-}
-
-.idea-submit:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
 .idea-step-actions {
   display: flex;
   justify-content: center;
@@ -159,8 +135,6 @@
 .idea-tone-option:last-of-type {
   background: var(--color-pink);
 }
-
-.theme-dark .idea-submit,
 .theme-dark .idea-tone-option {
   color: #f5fff2;
 }
@@ -312,20 +286,6 @@
 .idea-tone-description {
   font-size: 0.75rem;
 }
-.idea-submit {
-  justify-self: stretch;
-  min-height: 54px;
-  border-radius: 16px;
-  border-width: 2px;
-  color: #fff;
-  background: #216b70;
-  font-size: 1rem;
-  box-shadow: 0 4px 0 #174d51;
-}
-.idea-submit:hover:not(:disabled) {
-  background: #174f54;
-  transform: translateY(-1px);
-}
 .idea-privacy-note {
   color: #425e5d;
   font-size: 0.76rem;
@@ -467,29 +427,6 @@
   font-size: 0.84rem;
   line-height: 1.28;
 }
-
-.idea-submit {
-  justify-self: center;
-  width: min(100%, 560px);
-  min-height: 64px;
-  border: 0;
-  border-radius: 999px;
-  padding: 12px 24px;
-  color: #fff;
-  background: #05aeb8;
-  box-shadow: none;
-  font-family: "Fredoka", "Arial Black", sans-serif;
-  font-size: 1.38rem;
-  font-weight: 700;
-  transition:
-    filter 140ms ease,
-    transform 140ms ease;
-}
-
-.idea-submit:hover:not(:disabled) {
-  background: #076f78;
-  transform: translateY(-2px);
-}
 .idea-privacy-note {
   max-width: 860px;
   margin-inline: auto;
@@ -531,10 +468,6 @@
   .idea-tone-description {
     font-size: clamp(0.62rem, 2.8vw, 0.72rem);
   }
-  .idea-submit {
-    min-height: 54px;
-    font-size: 1.15rem;
-  }
   .idea-privacy-note {
     font-size: 0.7rem;
     text-align: left;
@@ -542,7 +475,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .idea-submit,
   .idea-tone-option {
     transition: none;
   }
@@ -552,18 +484,6 @@
   .idea-tone-option {
     transition: none;
   }
-}
-
-.idea-submit::before,
-.idea-submit::after {
-  position: absolute;
-  z-index: 2;
-  width: 20px;
-  height: 24px;
-  border-radius: 5px 12px 5px 12px;
-  content: "";
-  pointer-events: none;
-  clip-path: polygon(52% 0, 100% 91%, 0 78%);
 }
 
 .idea-form {
@@ -617,34 +537,6 @@
 .idea-tone-description {
   font-size: clamp(0.68rem, 0.92vw, 0.77rem);
   line-height: 1.18;
-}
-
-.idea-submit {
-  position: relative;
-  justify-self: center;
-  width: min(76%, 460px);
-  min-height: 52px;
-  border-radius: 999px;
-  padding: 8px 25px;
-  background: #087f89;
-  font-size: 1.2rem;
-  box-shadow: 0 2px 0 #08788724;
-}
-
-.idea-submit::before {
-  top: 50%;
-  left: -24px;
-  background: #16b8c1;
-  transform: translateY(-50%) rotate(-25deg);
-  box-shadow: -16px 13px 0 -3px #f0446d;
-}
-
-.idea-submit::after {
-  top: 50%;
-  right: -24px;
-  background: #16b8c1;
-  transform: translateY(-50%) rotate(25deg);
-  box-shadow: 16px 13px 0 -3px #f0446d;
 }
 
 .idea-privacy-note {
@@ -722,22 +614,6 @@
     line-height: 1.12;
   }
 
-  .idea-submit {
-    width: 72%;
-    min-height: 44px;
-    font-size: 1.04rem;
-  }
-
-  .idea-submit::before {
-    left: -20px;
-    transform: translateY(-50%) scale(0.72) rotate(-25deg);
-  }
-
-  .idea-submit::after {
-    right: -20px;
-    transform: translateY(-50%) scale(0.72) rotate(25deg);
-  }
-
   .idea-privacy-note {
     font-size: 0.58rem;
     text-align: center;
@@ -770,16 +646,6 @@
   .idea-tone-illustration {
     height: 64px;
   }
-
-  .idea-submit {
-    min-height: 40px;
-  }
-}
-
-.idea-submit::before,
-.idea-submit::after {
-  display: none;
-  content: none;
 }
 
 .submit-ray-cluster {
@@ -826,10 +692,6 @@
   transform: rotate(28deg);
 }
 
-.idea-submit {
-  overflow: visible;
-}
-
 .submit-ray-cluster {
   top: 50%;
   left: -37px;
@@ -841,9 +703,7 @@
   left: auto;
   transform: translateY(-50%) scaleX(-1);
 }
-
-.idea-tone-label,
-.idea-submit {
+.idea-tone-label {
   font-weight: 700;
   letter-spacing: 0.015em;
 }
@@ -924,10 +784,6 @@
     margin-bottom: 12px;
   }
 
-  .idea-submit {
-    margin: 0 auto 20px;
-  }
-
   .idea-privacy-note {
     margin: 0;
     font-size: 0.66rem;
@@ -966,9 +822,7 @@
   right: -68px;
   left: auto;
 }
-
-.idea-tone-label,
-.idea-submit {
+.idea-tone-label {
   font-weight: 700;
   letter-spacing: 0.015em;
 }
@@ -1020,10 +874,6 @@
   .idea-tone-options legend {
     margin-top: 24px;
     margin-bottom: 12px;
-  }
-
-  .idea-submit {
-    margin: 0 auto 20px;
   }
 
   .idea-privacy-note {
@@ -1201,12 +1051,9 @@
 .idea-step-panel .idea-input-label {
   display: block;
   margin: 0;
+  text-align: center;
   font-size: 1rem;
   line-height: 1.2;
-}
-
-.idea-step-panel .idea-input-label .idea-step-title {
-  font-size: clamp(1.45rem, 2.4vw, 2rem);
 }
 
 .idea-step-panel .idea-input-area {
@@ -1260,17 +1107,8 @@
   margin-top: 2px;
 }
 
-.idea-step-panel .idea-step-actions > .idea-submit {
-  width: min(84%, 500px);
-  min-height: 64px;
-  margin: 0;
-  border-radius: 999px;
-  background: #087f89;
-  font-size: 1.3rem;
-}
-
-.idea-step-panel .idea-submit:disabled {
-  opacity: 1;
+.idea-next-button {
+  width: fit-content;
 }
 
 .idea-step-panel .idea-tone-options {
@@ -1350,9 +1188,7 @@
   gap: 12px;
   margin-top: 4px;
 }
-
-.idea-step-panel .idea-tone-actions .idea-back-button,
-.idea-step-panel .idea-tone-actions .idea-submit {
+.idea-step-panel .idea-tone-actions .idea-back-button {
   display: inline-flex;
   width: 100%;
   min-width: 0;
@@ -1376,17 +1212,7 @@
   background: #fffefa;
 }
 
-.idea-step-panel .idea-tone-actions .idea-submit {
-  padding-inline: 8px;
-  background: #087f89;
-}
-
-.idea-step-panel .idea-tone-actions .idea-submit:disabled {
-  opacity: 1;
-}
-
-.idea-step-panel
-  :is(.idea-submit, .idea-back-button, .idea-tone-option):focus-visible {
+.idea-step-panel :is(.idea-back-button, .idea-tone-option):focus-visible {
   outline: 3px solid #172123;
   outline-offset: 4px;
 }
@@ -1447,18 +1273,10 @@
   .idea-step-panel .idea-tone-actions {
     gap: 8px;
   }
-
-  .idea-step-panel .idea-tone-actions .idea-back-button,
-  .idea-step-panel .idea-tone-actions .idea-submit {
+  .idea-step-panel .idea-tone-actions .idea-back-button {
     min-height: 52px;
     padding-inline: 7px;
     font-size: clamp(0.78rem, 3.4vw, 0.95rem);
-  }
-
-  .idea-step-panel .idea-step-actions > .idea-submit {
-    width: min(100%, 500px);
-    min-height: 56px;
-    font-size: 1.12rem;
   }
 
   .idea-step-panel .idea-input-meta {
@@ -1572,10 +1390,6 @@
     font-size: 1.08rem;
     margin-top: 0;
   }
-
-  .idea-submit {
-    margin-top: 20px;
-  }
 }
 
 /* Keep the two-step input compact while matching the approved ornament layout. */
@@ -1614,14 +1428,6 @@
 .idea-step-ornament > span:last-child {
   top: 14px;
   left: 38px;
-}
-
-.idea-step-panel-tone .idea-step-title {
-  position: relative;
-  display: block;
-  padding-inline: clamp(30px, 2.5vw, 42px);
-  font-size: clamp(1.05rem, 1.65vw, 1.45rem);
-  white-space: nowrap;
 }
 
 .idea-step-panel-tone .idea-tone-options {
@@ -1668,9 +1474,7 @@
 .idea-step-panel .idea-tone-illustration {
   height: 80px;
 }
-
-.idea-step-panel .idea-tone-actions .idea-back-button,
-.idea-step-panel .idea-tone-actions .idea-submit {
+.idea-step-panel .idea-tone-actions .idea-back-button {
   min-height: 52px;
 }
 
@@ -1684,24 +1488,6 @@
   .idea-step-progress-label {
     padding: 6px 18px;
     font-size: 1rem;
-  }
-
-  .idea-step-panel-tone .idea-step-title {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr);
-    gap: 0;
-    padding-inline: 0;
-    font-size: clamp(0.95rem, 4.2vw, 1.2rem);
-    white-space: nowrap;
-  }
-
-  .idea-step-panel-tone .idea-step-title > span:nth-child(2) {
-    display: block;
-    width: 100%;
-    max-width: none;
-    justify-self: stretch;
-    white-space: nowrap;
-    text-wrap: nowrap;
   }
 
   .idea-step-panel-tone .idea-tone-options legend {

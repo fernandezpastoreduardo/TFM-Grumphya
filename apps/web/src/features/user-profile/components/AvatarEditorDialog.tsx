@@ -324,7 +324,7 @@ export function AvatarEditorDialog({
             </button>
             <div className="avatar-dialog-submit-group">
               <button
-                className="button-primary"
+                className="primary-submit-button"
                 type="submit"
                 disabled={!file || imageSize.width === 0 || uploading}
               >

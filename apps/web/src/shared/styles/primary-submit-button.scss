@@ -1,0 +1,41 @@
+/*
+ * Estilo único de los botones principales de formularios (submit y
+ * continuar). Formato tomado del botón "Evaluar idea" de la home.
+ */
+.primary-submit-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 52px;
+  margin: 0;
+  border: 2px solid #087f89;
+  border-radius: 999px;
+  padding: 8px 12px;
+  color: var(--color-ink);
+  background: #087f89;
+  cursor: pointer;
+  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-size: clamp(0.9rem, 1.4vw, 1.12rem);
+  font-weight: 700;
+  letter-spacing: 0.015em;
+  line-height: 1.1;
+  text-align: center;
+  text-decoration: none;
+}
+
+.primary-submit-button:disabled {
+  cursor: wait;
+}
+
+.theme-dark .primary-submit-button {
+  color: #f5fff2;
+}
+
+@media (max-width: 640px) {
+  .primary-submit-button {
+    padding-inline: 7px;
+    font-size: clamp(0.78rem, 3.4vw, 0.95rem);
+  }
+}

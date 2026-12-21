@@ -59,7 +59,7 @@ export function PasswordResetView({
               />
               <p>{PASSWORD_POLICY_NOTICE}</p>
               <button
-                className="button-primary"
+                className="primary-submit-button"
                 type="submit"
                 disabled={submitting}
               >
@@ -88,7 +88,7 @@ export function PasswordResetView({
                 />
               </label>
               <button
-                className="button-primary"
+                className="primary-submit-button"
                 type="submit"
                 disabled={submitting}
               >

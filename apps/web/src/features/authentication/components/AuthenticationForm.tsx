@@ -61,7 +61,7 @@ export function AuthenticationForm({
             Recordarme en este dispositivo
           </label>
           <button
-            className="button-primary"
+            className="primary-submit-button"
             type="submit"
             disabled={submitting}
           >

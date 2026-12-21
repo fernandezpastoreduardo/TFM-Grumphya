@@ -190,7 +190,7 @@ export function RegistrationForm({
             </p>
           ) : null}
           <button
-            className="button-primary"
+            className="primary-submit-button"
             type="submit"
             disabled={submitting || submitted}
           >

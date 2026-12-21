@@ -81,7 +81,7 @@ export function ContactMessageForm({
             {message.length}/{MESSAGE_MAX_LENGTH}
           </span>
           <button
-            className="button-primary"
+            className="primary-submit-button"
             disabled={isSubmitting}
             type="submit"
           >

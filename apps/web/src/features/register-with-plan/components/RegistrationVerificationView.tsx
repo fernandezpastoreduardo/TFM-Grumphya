@@ -100,7 +100,11 @@ export function RegistrationVerificationView({
             value={resendEmail}
             onChange={(event) => onResendEmailChange(event.currentTarget.value)}
           />
-          <button className="button-primary" type="submit" disabled={resending}>
+          <button
+            className="primary-submit-button"
+            type="submit"
+            disabled={resending}
+          >
             {resending ? "Solicitando…" : "Solicitar otro enlace"}
           </button>
           {resendMessage ? <p role="status">{resendMessage}</p> : null}

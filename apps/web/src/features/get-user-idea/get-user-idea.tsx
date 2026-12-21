@@ -143,7 +143,7 @@ export function GetUserIdea({
           </p>
           <div className="idea-step-actions">
             <button
-              className="idea-submit"
+              className="primary-submit-button idea-next-button"
               type="button"
               onClick={handleContinue}
             >
@@ -192,7 +192,7 @@ export function GetUserIdea({
               {PREVIOUS_STEP_LABEL}
             </button>
             <button
-              className="idea-submit"
+              className="primary-submit-button"
               type="submit"
               disabled={isSubmitting || remainingAttempts === null}
             >

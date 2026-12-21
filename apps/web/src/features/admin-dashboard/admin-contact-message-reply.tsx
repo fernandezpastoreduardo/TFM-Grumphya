@@ -120,12 +120,12 @@ export function AdminContactMessageReply({
                 </label>
               ) : null}
               <button
-                className="button-primary"
                 disabled={
                   isSending ||
                   response.trim().length < REPLY_MIN_LENGTH ||
                   (needsWebmailReview && !reviewedWebmail)
                 }
+                className="primary-submit-button"
                 type="submit"
               >
                 {isSending ? "Enviando respuesta…" : SEND_LABEL}
