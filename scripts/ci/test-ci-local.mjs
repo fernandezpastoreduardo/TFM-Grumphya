@@ -157,6 +157,36 @@ async function writeMockCommand(directory, commandName, contents) {
   return commandPath;
 }
 
+// Regression: a real run wrote core.bare and user.name into the shared repository
+// because the hook's GIT_* variables reached the fixture git commands.
+const GIT_ENVIRONMENT_MARKER_NAME = "CI_LOCAL_TEST_MARKER";
+const gitEnvironmentDirectory = await mkdtemp(
+  join(tmpdir(), "grumphya-ci-git-env-"),
+);
+try {
+  const printEnvironmentPath = join(gitEnvironmentDirectory, "print-env.sh");
+  await writeFile(printEnvironmentPath, makeExecutable("env"), { mode: 0o755 });
+  const environmentRun = runBashScript(printEnvironmentPath, [], {
+    ...process.env,
+    GIT_DIR: join(gitEnvironmentDirectory, "leaked.git"),
+    GIT_INDEX_FILE: join(gitEnvironmentDirectory, "leaked.index"),
+    [GIT_ENVIRONMENT_MARKER_NAME]: "kept",
+  });
+  assert.equal(environmentRun.status, 0, environmentRun.stderr);
+  assert.doesNotMatch(
+    environmentRun.stdout,
+    /^GIT_/m,
+    "runBashScript must not pass GIT_* variables to the script under test",
+  );
+  assert.match(
+    environmentRun.stdout,
+    new RegExp(`^${GIT_ENVIRONMENT_MARKER_NAME}=kept$`, "m"),
+    "runBashScript must keep non-GIT variables",
+  );
+} finally {
+  await rm(gitEnvironmentDirectory, { recursive: true, force: true });
+}
+
 const invalidCiLocalMode = runBashScript(CI_LOCAL_SCRIPT, [INVALID_MODE]);
 assert.equal(invalidCiLocalMode.status, EXPECTED_USAGE_EXIT_CODE);
 assert.match(invalidCiLocalMode.stderr, /Usage:.*\[all\|quality\|e2e\|audit\]/);
