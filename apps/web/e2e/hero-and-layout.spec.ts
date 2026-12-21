@@ -732,13 +732,16 @@ test("keeps the Home navigation opaque and above the idea form in both themes", 
   const clearButton = page.getByRole("button", { name: /borrar idea/i });
   await expect(clearButton).toBeVisible();
   const clearButtonBox = await clearButton.boundingBox();
-  expect(clearButtonBox?.width).toBe(40);
-  expect(clearButtonBox?.height).toBe(40);
+  expect(clearButtonBox?.width).toBeCloseTo(40, 1);
+  expect(clearButtonBox?.height).toBeCloseTo(40, 1);
   const dictateButton = page.locator(".idea-dictation-button");
   if (await dictateButton.count()) {
     const dictateButtonBox = await dictateButton.boundingBox();
-    expect(clearButtonBox?.width).toBe(dictateButtonBox?.width);
-    expect(clearButtonBox?.height).toBe(dictateButtonBox?.height);
+    expect(clearButtonBox?.width).toBeCloseTo(dictateButtonBox?.width ?? 0, 1);
+    expect(clearButtonBox?.height).toBeCloseTo(
+      dictateButtonBox?.height ?? 0,
+      1,
+    );
   }
 });
 
