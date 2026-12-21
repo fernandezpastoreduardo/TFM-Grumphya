@@ -5,7 +5,7 @@
 El job `performance-lab` construye la web de producción y mide Inicio, Precios,
 Peores ideas y Descárgate en móvil y escritorio con Lighthouse CI y Chromium local de
 Playwright. La ejecución usa tres repeticiones por ruta y dispositivo; guarda
-los informes solo durante el job. El navegador de Playwright se restaura desde `actions/cache` con la clave `playwright-chromium-<sistema>-<versión de @playwright/test en pnpm-lock.yaml>`; `playwright install --with-deps` sigue ejecutándose para mantener las dependencias del sistema, pero si la caché acierta no vuelve a descargar el binario de Chromium. Sirve la compilación en `127.0.0.1:4173`.
+los informes solo durante el job. Sirve la compilación en `127.0.0.1:4173`.
 El servidor de preview responde con datos públicos sintéticos y estables para
 el ranking, la ficha demostrativa local y los cupos anónimos, y con `204` para
 la analítica y la renovación de una sesión ausente. Así Lighthouse mide las
