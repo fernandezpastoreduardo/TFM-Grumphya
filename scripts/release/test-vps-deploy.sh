@@ -1065,12 +1065,14 @@ test_gateway_accepts_only_allowlisted_commands() {
   status_output=$(SSH_ORIGINAL_COMMAND=status "$DEPLOY_HELPER" gateway)
   assert_eq "$status_output" none 'gateway status command'
   status_output=$(SSH_ORIGINAL_COMMAND=helper-version "$DEPLOY_HELPER" gateway)
-  assert_eq "$status_output" 16 'gateway helper version command'
+  assert_eq "$status_output" 17 'gateway helper version command'
   for command in \
     'status extra' \
     'security-monitor-status extra' \
     'rollback --volumes' \
     'helper-version extra' \
+    'audit-refresh-read extra' \
+    'audit-refresh-write --force' \
     "status; touch $injection_file" \
     'deploy 2222222222222222222222222222222222222222 1 0000000000000000000000000000000000000000000000000000000000000000 extra'; do
     if SSH_ORIGINAL_COMMAND="$command" "$DEPLOY_HELPER" gateway >/dev/null 2>&1; then
@@ -1078,6 +1080,9 @@ test_gateway_accepts_only_allowlisted_commands() {
     fi
   done
   [[ ! -e $injection_file ]] || fail 'gateway executed shell text from SSH_ORIGINAL_COMMAND'
+  if printf 'not-a-signature\n{}\n' | SSH_ORIGINAL_COMMAND=audit-refresh-write "$DEPLOY_HELPER" gateway >/dev/null 2>&1; then
+    fail 'audit refresh write accepted a malformed signature'
+  fi
   cleanup_fixture
 }
 

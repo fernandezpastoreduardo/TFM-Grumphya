@@ -22,7 +22,7 @@ readonly EXPECTED_SECRETS=(
 )
 readonly IMAGE_NAMES=(api web database proxy)
 readonly SHA_PATTERN='^[0-9a-f]{40}$'
-readonly HELPER_VERSION=16
+readonly HELPER_VERSION=17
 readonly FAILED_RELEASE_DIAGNOSTICS_RETAINED=3
 readonly DEFAULT_ROOT=/opt/grumphya
 readonly MIN_FREE_BYTES_DEFAULT=536870912
@@ -209,6 +209,10 @@ compose_for() {
   if [[ -f $dir/release-manifest.json && -f $dir/release-manifest.sig ]]; then
     audit_manifest_file=$dir/release-manifest.json
     audit_signature_file=$dir/release-manifest.sig
+  fi
+  if [[ -n ${AUDIT_REFRESH_STAGE_DIR:-} ]]; then
+    audit_manifest_file=$AUDIT_REFRESH_STAGE_DIR/release-manifest.json
+    audit_signature_file=$AUDIT_REFRESH_STAGE_DIR/release-manifest.sig
   fi
   if [[ -f $ADDITIONAL_COMPOSE_FILE && -d $ADDITIONAL_SITES_DIR ]]; then
     ingress_internal=$(docker network inspect --format '{{.Internal}}' \
@@ -1054,6 +1058,62 @@ helper_version() {
   printf '%s\n' "$HELPER_VERSION"
 }
 
+readonly AUDIT_REFRESH_MAX_MANIFEST_BYTES=2097152
+readonly AUDIT_REFRESH_SIGNATURE_PATTERN='^[A-Za-z0-9_-]{64,256}$'
+# Constant script run inside the API container with its own database settings.
+# It only reads the latest production attestation; no client input reaches it.
+readonly AUDIT_REFRESH_READ_SCRIPT='
+const { Pool } = require("pg");
+const { resolvePostgresPoolConfig } = require("./apps/api/dist/infrastructure/database/postgres-pool.js");
+const pool = new Pool(resolvePostgresPoolConfig(process.env));
+pool.query("SELECT manifest, signature FROM audit.release_attestations WHERE environment = $1 ORDER BY observed_at DESC LIMIT 1", ["production"])
+  .then((result) => {
+    const row = result.rows[0];
+    if (!row) throw new Error("no attestation");
+    process.stdout.write(row.signature + "\n" + JSON.stringify(row.manifest) + "\n");
+  })
+  .catch(() => { process.exitCode = 1; })
+  .finally(() => pool.end());
+'
+
+audit_refresh_read() {
+  [[ $# -eq 0 ]] || die 'usage: audit-refresh-read'
+  require_root
+  ensure_layout
+  check_secrets
+  check_tools
+  local current dir
+  current=$(read_state current)
+  [[ -n $current ]] && release_is_complete "$current" || die 'current release is incomplete; refusing audit refresh read'
+  dir=$RELEASES_DIR/$current
+  compose_for "$dir" exec -T --workdir /workspace api node -e "$AUDIT_REFRESH_READ_SCRIPT" ||
+    die 'cannot read the current audit attestation'
+}
+
+audit_refresh_write() {
+  [[ $# -eq 0 ]] || die 'usage: audit-refresh-write'
+  require_root
+  ensure_layout
+  check_secrets
+  check_tools
+  local current dir stage signature
+  IFS= read -r signature || die 'missing refresh signature'
+  [[ $signature =~ $AUDIT_REFRESH_SIGNATURE_PATTERN ]] || die 'invalid refresh signature format'
+  current=$(read_state current)
+  [[ -n $current ]] && release_is_complete "$current" || die 'current release is incomplete; refusing audit refresh write'
+  dir=$RELEASES_DIR/$current
+  stage=$(mktemp -d "$STATE_DIR/audit-refresh.XXXXXX") || die 'cannot create refresh staging directory'
+  chmod 700 "$stage"
+  trap 'rm -rf -- "$stage"' RETURN
+  head -c "$AUDIT_REFRESH_MAX_MANIFEST_BYTES" > "$stage/release-manifest.json"
+  [[ -s $stage/release-manifest.json ]] || die 'empty refresh manifest'
+  printf '%s\n' "$signature" > "$stage/release-manifest.sig"
+  chmod 644 "$stage/release-manifest.json" "$stage/release-manifest.sig"
+  AUDIT_REFRESH_STAGE_DIR=$stage compose_for "$dir" --profile audit-evidence run --rm --no-deps audit-writer >/dev/null ||
+    die 'internal audit writer rejected the refreshed evidence'
+  log 'audit evidence refresh persisted by the internal writer'
+}
+
 gateway() {
   [[ $# -eq 0 ]] || die 'usage: gateway'
   local command=${SSH_ORIGINAL_COMMAND:-}
@@ -1083,6 +1143,12 @@ gateway() {
   fi
   if [[ $command == helper-version ]]; then
     exec "$0" helper-version
+  fi
+  if [[ $command == audit-refresh-read ]]; then
+    exec "$0" audit-refresh-read
+  fi
+  if [[ $command == audit-refresh-write ]]; then
+    exec "$0" audit-refresh-write
   fi
   die 'SSH command rejected by deployment gateway'
 }
@@ -1172,6 +1238,8 @@ main() {
     helper-version) helper_version "$@" ;;
     provision-audit-signing-key) provision_audit_signing_key "$@" ;;
     bootstrap) bootstrap "$@" ;;
+    audit-refresh-read) audit_refresh_read "$@" ;;
+    audit-refresh-write) audit_refresh_write "$@" ;;
     gateway) gateway "$@" ;;
     *) die 'unknown action' ;;
   esac
