@@ -142,10 +142,6 @@ const MIGRATIONS = [
     "047_admin_lighthouse_quality_descargate",
     "047_admin_lighthouse_quality_descargate.sql",
   ),
-  defineMigration(
-    "048_audit_release_reattestation",
-    "048_audit_release_reattestation.sql",
-  ),
 ] as const;
 
 const migrationRunsByPool = new WeakMap<Pool, Promise<void>>();
