@@ -1085,7 +1085,7 @@ audit_refresh_read() {
   current=$(read_state current)
   [[ -n $current ]] && release_is_complete "$current" || die 'current release is incomplete; refusing audit refresh read'
   dir=$RELEASES_DIR/$current
-  compose_for "$dir" exec -T --workdir /workspace api node -e "$AUDIT_REFRESH_READ_SCRIPT" ||
+  compose_for "$dir" run --rm --no-deps -T --workdir /workspace api sh /workspace/docker/api-entrypoint.sh node -e "$AUDIT_REFRESH_READ_SCRIPT" ||
     die 'cannot read the current audit attestation'
 }
 
