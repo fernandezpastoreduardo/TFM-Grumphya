@@ -1059,6 +1059,21 @@ test_gateway_accepts_only_allowlisted_commands() {
   cleanup_fixture
 }
 
+test_audit_refresh_write_succeeds_and_cleans_staging() {
+  new_fixture
+  seed_release "$OLD_SHA"
+  local signature
+  signature=$(printf 'a%.0s' {1..86})
+  printf '%s\n{"schemaVersion":"test"}\n' "$signature" |
+    SSH_ORIGINAL_COMMAND=audit-refresh-write "$DEPLOY_HELPER" gateway >/dev/null 2>&1 ||
+    fail 'audit refresh write failed on the success path'
+  if compgen -G "$TEST_ROOT/state/audit-refresh.*" >/dev/null; then
+    fail 'audit refresh write left its staging directory behind'
+  fi
+  assert_contains "$DOCKER_LOG" '--profile audit-evidence run --rm --no-deps audit-writer'
+  cleanup_fixture
+}
+
 test_security_monitor_status_when_active() {
   new_fixture
   export TEST_SECURITY_MONITOR_STATUS_MODE=active
@@ -1299,7 +1314,8 @@ for test_case in \
   test_security_monitor_status_reports_missing_evidence_volume \
   test_security_monitor_status_rejects_unverified_journal \
   test_security_monitor_status_requires_root \
-  test_gateway_accepts_only_allowlisted_commands; do
+  test_gateway_accepts_only_allowlisted_commands \
+  test_audit_refresh_write_succeeds_and_cleans_staging; do
   "$test_case"
   printf 'PASS %s\n' "$test_case"
 done
