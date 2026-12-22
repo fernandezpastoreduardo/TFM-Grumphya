@@ -1,7 +1,7 @@
-/* Layout: two plan cards side by side, the renewal copy, then the UltraChachi strip. */
+/* Layout: three plan cards in a row (Ultra last), then the renewal copy. */
 .pricing-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
   gap: 14px;
 }
@@ -79,8 +79,7 @@
   line-height: 1.35;
 }
 
-.price-card .button-primary {
-  width: 100%;
+.price-card .standard-button {
   margin-top: auto;
 }
 
@@ -103,16 +102,9 @@
   line-height: 1.5;
 }
 
-/* UltraChachi: secondary, dashed and compact; a full-width strip on wide screens. */
+/* UltraChachi: same card format as the plans, kept apart by its dashed border. */
 .ultra-card {
-  gap: 10px;
   border: 2px dashed #a83954;
-  text-align: left;
-  cursor: pointer;
-}
-
-.ultra-card .eyebrow {
-  font-size: 0.8125rem;
 }
 
 .ultra-title-row {
@@ -120,32 +112,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
+  margin-top: 16px;
 }
 
-.ultra-card strong {
-  font:
-    700 2rem "Fredoka",
-    sans-serif;
+.ultra-title-row h2 {
+  margin: 0;
 }
 
-.ultra-price {
-  font:
-    700 1.7rem "Fredoka",
-    sans-serif;
-}
-
-.ultra-price small,
-.ultra-note {
-  font:
-    700 0.8125rem "Nunito Sans",
-    sans-serif;
-}
-
-.ultra-action {
-  border-bottom: 2px solid currentColor;
-  padding-bottom: 4px;
-  font-size: 0.86rem;
-  font-weight: 900;
+.price-card-actions {
+  justify-content: flex-end;
 }
 
 .ultra-sticker {
@@ -204,39 +179,54 @@
   background: #315c56;
 }
 
-/* Desktop: summary on the left, list, button and stamp on the right; UltraChachi spans the row. */
+/* Desktop: three stacked columns need a compact type scale to keep buttons above the fold. */
 @media (min-width: 981px) {
-  .price-card {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
-    column-gap: 24px;
-    align-items: start;
+  .price-card,
+  .ultra-card {
+    padding: 16px 18px;
   }
 
-  .price-card-summary,
-  .price-card-actions {
-    width: auto;
-    min-width: 0;
+  .price-card h2 {
+    margin-top: 10px;
+    font-size: 1.5rem;
+  }
+
+  .ultra-title-row {
+    margin-top: 10px;
   }
 
   .price-card .price-value {
     margin: 4px 0;
+    font-size: 2.25rem;
     line-height: 1;
   }
 
   .price-card .plan-description {
-    margin-top: 8px;
+    margin: 4px 0 0;
+    font-size: 0.9rem;
+    line-height: 1.4;
   }
 
-  .price-card .button-primary {
-    margin-top: 0;
+  .price-card ul {
+    gap: 4px;
+    margin: 8px 0 12px;
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+
+  .price-card .prototype-stamp {
+    margin: 8px 0 0;
+  }
+}
+
+/* Tablet: two columns with UltraChachi spanning the row. */
+@media (min-width: 641px) and (max-width: 980px) {
+  .pricing-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .ultra-card {
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 10px 24px;
+    grid-column: 1 / -1;
   }
 }
 

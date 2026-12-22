@@ -33,7 +33,7 @@ const VISIBLE_COPY = [
   "10 €",
   "por todo para siempre*",
   "NO TAN RÁPIDO",
-  "Pulsar para descubrir la trampa",
+  "Elegir UltraChachi",
   "* No contratable. Respira.",
 ] as const;
 
@@ -66,7 +66,9 @@ describe("Pricing visible copy", () => {
     });
     const { container } = render(<Pricing />);
 
-    const stamps = container.querySelectorAll(".prototype-stamp");
+    const stamps = container.querySelectorAll(
+      ".price-card:not(.ultra-card) .prototype-stamp",
+    );
     expect(stamps).toHaveLength(EXPECTED_STAMP_COUNT);
     stamps.forEach((stamp) => expect(stamp.textContent).toBe(STAMP_COPY));
   });

@@ -39,6 +39,6 @@ export const ULTRA_CHACHI_OFFER: UltraChachiOffer = {
   sticker: "NO TAN RÁPIDO",
   price: "10 €",
   priceNote: "por todo para siempre*",
-  action: "Pulsar para descubrir la trampa",
+  selectLabel: "Elegir UltraChachi",
   note: "* No contratable. Respira.",
 };

@@ -52,7 +52,7 @@ export function PricingPlanCard({
           ))}
         </ul>
         <button
-          className="button-primary"
+          className="primary-submit-button standard-button"
           type="button"
           disabled={isDisabled}
           onClick={onSelect}

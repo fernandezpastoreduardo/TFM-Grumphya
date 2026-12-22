@@ -19,7 +19,7 @@ export type UltraChachiOffer = {
   sticker: string;
   price: string;
   priceNote: string;
-  action: string;
+  selectLabel: string;
   note: string;
 };
 

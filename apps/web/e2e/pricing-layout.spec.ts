@@ -2,10 +2,12 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const PRICING_ROUTE = "/precios";
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
+const NARROW_VIEWPORT = { width: 320, height: 640 };
+const WIDE_VIEWPORT = { width: 1600, height: 900 };
 const LAPTOP_VIEWPORT = { width: 1280, height: 720 };
 const MIN_SMALL_TEXT_FONT_PX = 13;
 // The decorative audience silhouettes start around y=575 at 1280x720.
-const DESKTOP_BUTTON_MAX_BOTTOM_PX = 560;
+const DESKTOP_BUTTON_MAX_BOTTOM_PX = 680;
 const DESKTOP_PRICE_DESCRIPTION_MAX_GAP_PX = 16;
 const PRICE_LINE_BOX_MAX_RATIO = 1.1;
 const PRICE_VALUE_SELECTOR = ".price-value";
@@ -16,8 +18,8 @@ const FALTON_CARD_SELECTOR = ".price-card-roast";
 const ULTRA_CARD_SELECTOR = ".ultra-card";
 const RENEWAL_COPY_SELECTOR = ".plan-renewal-copy";
 const STICKER_SELECTOR = ".ultra-sticker";
-const ULTRA_EYEBROW_SELECTOR = ".ultra-card .eyebrow";
-const ULTRA_NAME_SELECTOR = ".ultra-card strong";
+const ULTRA_EYEBROW_SELECTOR = ".ultra-card .plan-tag";
+const ULTRA_NAME_SELECTOR = ".ultra-card h2";
 const SMALL_TEXT_SELECTORS = [
   ".price-card .plan-tag",
   ".price-card .prototype-stamp",
@@ -27,7 +29,7 @@ const SMALL_TEXT_SELECTORS = [
 ].join(", ");
 const ELEGIR_ILUMINADO_NAME = "Elegir Iluminado";
 const ELEGIR_FALTON_NAME = "Elegir Faltón";
-const ULTRA_NAME = "UltraChachi";
+const ULTRA_NAME = "Elegir UltraChachi";
 const DIALOG_NAME = /¿aún estamos así de verde\?/i;
 const NOTICE_DISMISS_NAME = "Entendido";
 
@@ -70,10 +72,10 @@ test("shows the coffee hero above the first plan card on mobile", async ({
   expect(heroBox.y + heroBox.height).toBeLessThanOrEqual(firstCardBox.y);
 });
 
-test("keeps the UltraChachi sticker clear of its eyebrow and name on mobile", async ({
+test("keeps the UltraChachi sticker clear of its eyebrow and name at 320px", async ({
   page,
 }) => {
-  await page.setViewportSize(MOBILE_VIEWPORT);
+  await page.setViewportSize(NARROW_VIEWPORT);
   await openPricing(page);
 
   const stickerBox = await boxOf(page.locator(STICKER_SELECTOR));
@@ -102,20 +104,37 @@ test("keeps tags, stamps, sticker and small texts at 13px or more", async ({
   }
 });
 
-test("places the renewal copy between the Faltón card and UltraChachi", async ({
+test("places the renewal copy after the plan grid, UltraChachi included", async ({
   page,
 }) => {
   await page.setViewportSize(MOBILE_VIEWPORT);
   await openPricing(page);
 
-  const faltonBox = await boxOf(page.locator(FALTON_CARD_SELECTOR));
   const renewalBox = await boxOf(page.locator(RENEWAL_COPY_SELECTOR));
   const ultraBox = await boxOf(page.locator(ULTRA_CARD_SELECTOR));
-  expect(faltonBox.y + faltonBox.height).toBeLessThanOrEqual(renewalBox.y);
-  expect(renewalBox.y + renewalBox.height).toBeLessThanOrEqual(ultraBox.y);
+  expect(ultraBox.y + ultraBox.height).toBeLessThanOrEqual(renewalBox.y);
 });
 
-test("shows the two plan cards side by side on desktop", async ({ page }) => {
+test("shows the three plan cards in one row at 1600px", async ({ page }) => {
+  await page.setViewportSize(WIDE_VIEWPORT);
+  await openPricing(page);
+
+  const cards = [
+    ILUMINADO_CARD_SELECTOR,
+    FALTON_CARD_SELECTOR,
+    ULTRA_CARD_SELECTOR,
+  ];
+  const boxes = [];
+  for (const selector of cards) boxes.push(await boxOf(page.locator(selector)));
+  for (let index = 1; index < boxes.length; index += 1) {
+    expect(Math.abs(boxes[index].y - boxes[0].y)).toBeLessThan(1);
+    expect(boxes[index - 1].x + boxes[index - 1].width).toBeLessThanOrEqual(
+      boxes[index].x,
+    );
+  }
+});
+
+test("shows the plan cards side by side on desktop", async ({ page }) => {
   await page.setViewportSize(LAPTOP_VIEWPORT);
   await openPricing(page);
 

@@ -8,32 +8,38 @@ export function PricingUltraCard({
   isInteractive: boolean;
   onOpen: () => void;
 }) {
-  const titleId = useId();
-  const actionId = useId();
+  const noteId = useId();
 
   return (
-    <button
-      className="ultra-card"
-      type="button"
-      aria-labelledby={titleId}
-      aria-describedby={actionId}
-      disabled={!isInteractive}
-      onClick={onOpen}
-    >
-      <span className="eyebrow">{ULTRA_CHACHI_OFFER.eyebrow}</span>
-      <span className="ultra-title-row">
-        <strong id={titleId}>{ULTRA_CHACHI_OFFER.name}</strong>
-        <span className="ultra-sticker" aria-hidden="true">
-          {ULTRA_CHACHI_OFFER.sticker}
-        </span>
-      </span>
-      <span className="ultra-price">
-        {ULTRA_CHACHI_OFFER.price} <small>{ULTRA_CHACHI_OFFER.priceNote}</small>
-      </span>
-      <span className="ultra-action" id={actionId}>
-        {ULTRA_CHACHI_OFFER.action}
-      </span>
-      <small className="ultra-note">{ULTRA_CHACHI_OFFER.note}</small>
-    </button>
+    <article className="price-card ultra-card">
+      <div className="price-card-summary">
+        <span className="plan-tag">{ULTRA_CHACHI_OFFER.eyebrow}</span>
+        <div className="ultra-title-row">
+          <h2>{ULTRA_CHACHI_OFFER.name}</h2>
+          <span className="ultra-sticker" aria-hidden="true">
+            {ULTRA_CHACHI_OFFER.sticker}
+          </span>
+        </div>
+        <p className="price-value">
+          {ULTRA_CHACHI_OFFER.price}
+          <small> {ULTRA_CHACHI_OFFER.priceNote}</small>
+        </p>
+      </div>
+      <div className="price-card-actions">
+        <button
+          className="primary-submit-button standard-button"
+          type="button"
+          aria-haspopup="dialog"
+          aria-describedby={noteId}
+          disabled={!isInteractive}
+          onClick={onOpen}
+        >
+          {ULTRA_CHACHI_OFFER.selectLabel}
+        </button>
+        <p className="prototype-stamp" id={noteId}>
+          {ULTRA_CHACHI_OFFER.note}
+        </p>
+      </div>
+    </article>
   );
 }

@@ -55,12 +55,16 @@ describe("Pricing registration intent", () => {
     const user = userEvent.setup();
     render(<Pricing />);
 
-    const ultraButton = screen.getByRole("button", { name: "UltraChachi" });
+    const ultraButton = screen.getByRole("button", {
+      name: "Elegir UltraChachi",
+    });
     expect(ultraButton).toHaveAccessibleDescription(
-      "Pulsar para descubrir la trampa",
+      "* No contratable. Respira.",
     );
     await user.click(ultraButton);
 
+    expect(ultraButton).toHaveClass("primary-submit-button", "standard-button");
+    expect(ultraButton).toHaveAttribute("aria-haspopup", "dialog");
     const dialog = await screen.findByRole("dialog", {
       name: /¿aún estamos así de verde\?/i,
     });
@@ -189,7 +193,7 @@ describe("Pricing registration intent", () => {
 
 const PLAN_CARD_NAMES = { ILUMINADO: "Iluminado", FALTON: "Faltón" } as const;
 const PREPARING_LABEL = "Preparando…";
-const ULTRA_NAME = "UltraChachi";
+const ULTRA_NAME = "Elegir UltraChachi";
 
 function planCard(name: string) {
   const article = screen.getByRole("heading", { name })?.closest("article");
@@ -341,7 +345,7 @@ describe("Pricing feedback and session states", () => {
     );
   });
 
-  it("places the renewal copy after both plans and before UltraChachi", () => {
+  it("places the renewal copy after the plan grid, UltraChachi included", () => {
     const { container } = render(<Pricing />);
 
     const renewal = container.querySelector(".plan-renewal-copy");
@@ -355,7 +359,7 @@ describe("Pricing feedback and session states", () => {
     expect(iluminado.compareDocumentPosition(renewal!)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
-    expect(renewal!.compareDocumentPosition(ultra)).toBe(
+    expect(ultra.compareDocumentPosition(renewal!)).toBe(
       Node.DOCUMENT_POSITION_FOLLOWING,
     );
   });
@@ -624,10 +628,10 @@ describe("Pricing before hydration", () => {
     container.innerHTML = markup;
 
     const planButtons = [...container.querySelectorAll("article button")];
-    expect(planButtons).toHaveLength(2);
+    expect(planButtons).toHaveLength(3);
     for (const button of planButtons) {
       expect(button).toBeDisabled();
     }
-    expect(container.querySelector(".ultra-card")).toBeDisabled();
+    expect(container.querySelector(".ultra-card button")).toBeDisabled();
   });
 });
