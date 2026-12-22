@@ -26,6 +26,12 @@ Los límites por minuto de API y la subida de avatar conservan contadores en mem
 
 Valorar un segundo factor para el inicio de sesión, con recuperación segura y alternativas accesibles, antes de incorporarlo a la autenticación de cuentas.
 
+## Keepalive de SSH en los pushes a `main`
+
+**Estado:** pendiente de revisar.
+
+Git abre la conexión con GitHub antes de ejecutar el hook `pre-push`, que en `main` tarda unos 6 minutos (tests, SonarQube y E2E). La conexión se corta por inactividad y el push acaba con `Broken pipe` o salida 141 aunque el hook pase. Revisar un keepalive de SSH (`ServerAliveInterval` y `ServerAliveCountMax` en `~/.ssh/config` o `GIT_SSH_COMMAND`) o acortar el hook, sin recurrir a `--no-verify`. No se llegó a confirmar si el keepalive lo resuelve.
+
 ## Verificaciones pendientes de producción
 
 ### Warning de Lighthouse en CI
