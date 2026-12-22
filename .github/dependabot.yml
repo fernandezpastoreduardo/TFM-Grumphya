@@ -18,8 +18,9 @@ updates:
           - react-dom
     ignore:
       - dependency-name: typescript
-        # typescript-eslint currently supports TypeScript <6.1.0, not TypeScript 7.
-        # Revisit this after the lint parser explicitly supports TypeScript 7.
+        # typescript-eslint 8.76.0 (locked) and 8.77.0 (latest) declare peer
+        # typescript >=4.8.4 <6.1.0, so TypeScript 7 is excluded.
+        # Revisit when typescript-eslint declares TypeScript 7 support.
         versions: [">=7.0.0"]
   - package-ecosystem: github-actions
     directory: /
