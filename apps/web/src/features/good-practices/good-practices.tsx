@@ -82,7 +82,10 @@ export function GoodPractices() {
         </aside>
         <section className="practices-cta">
           <p>{GOOD_PRACTICES_CTA_TEXT}</p>
-          <a className="button-primary" href={GOOD_PRACTICES_CTA_HREF}>
+          <a
+            className="primary-submit-button standard-button"
+            href={GOOD_PRACTICES_CTA_HREF}
+          >
             {GOOD_PRACTICES_CTA_LABEL}
           </a>
         </section>

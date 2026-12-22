@@ -96,7 +96,7 @@ export function RegistrationForm({
                 aria-invalid={errorField === "password"}
               />
               <button
-                className="registration-password-toggle"
+                className="primary-submit-button standard-button standard-button-compact registration-password-toggle"
                 type="button"
                 aria-controls="registration-password"
                 aria-label={
@@ -136,7 +136,7 @@ export function RegistrationForm({
                 aria-invalid={errorField === "passwordConfirmation"}
               />
               <button
-                className="registration-password-toggle"
+                className="primary-submit-button standard-button standard-button-compact registration-password-toggle"
                 type="button"
                 aria-controls="registration-password-confirmation"
                 aria-label={

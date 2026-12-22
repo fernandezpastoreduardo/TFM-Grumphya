@@ -77,6 +77,31 @@ describe("RoastInput", () => {
     expect(mocks.onSubmitted).not.toHaveBeenCalled();
   });
 
+  it("labels the send button Enviar with the standard button classes", async () => {
+    const user = userEvent.setup();
+    render(
+      <RoastInput
+        remainingAttempts={2}
+        quotaLimit={3}
+        quotaDescription="envíos gratuitos restantes"
+        onSubmitted={mocks.onSubmitted}
+        onUsageRefresh={mocks.onUsageRefresh}
+        onReplyUnavailable={mocks.onReplyUnavailable}
+      />,
+    );
+
+    const send = screen.getByRole("button", { name: "Enviar insulto" });
+    expect(send).toHaveTextContent(/^Enviar$/);
+    expect(send).toHaveClass(
+      "primary-submit-button",
+      "standard-button",
+      "standard-button-compact",
+    );
+    expect(send).toBeDisabled();
+    await user.type(screen.getByRole("textbox", { name: /tu insulto/i }), "Hi");
+    expect(send).toBeEnabled();
+  });
+
   it("submits a trimmed message with cookie credentials and idempotency, then renders quota feedback", async () => {
     const user = userEvent.setup();
     render(
@@ -221,7 +246,9 @@ describe("RoastInput", () => {
 
     await waitFor(() => expect(input).toHaveValue(""));
     expect(mocks.onSubmitStart).toHaveBeenCalledWith("Prueba");
-    expect(screen.getByRole("button", { name: "Enviando" })).toBeDisabled();
+    const sending = screen.getByRole("button", { name: "Enviando" });
+    expect(sending).toBeDisabled();
+    expect(sending).toHaveTextContent("Enviando…");
     expect(mocks.onSubmitted).not.toHaveBeenCalled();
   });
 

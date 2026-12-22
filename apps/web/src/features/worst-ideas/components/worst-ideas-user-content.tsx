@@ -65,7 +65,10 @@ export function WorstIdeasUserContent({
           Cuando tengas cuenta, aquí podrás revisar tus ideas rechazadas. Solo
           tú verás tu historial.
         </p>
-        <a className="button-secondary worst-ideas-history-cta" href="/precios">
+        <a
+          className="primary-submit-button standard-button worst-ideas-history-cta"
+          href="/precios"
+        >
           Ver planes para crear una cuenta
         </a>
       </>

@@ -16,6 +16,7 @@ const MICROPHONE_BUTTON_LABEL = /dictar idea/i;
 const PERMISSION_DENIED_MESSAGE = /permiso al micrófono/i;
 const SHARED_SUBMIT_CLASS = "primary-submit-button";
 const NEXT_BUTTON_CLASS = "idea-next-button";
+const STANDARD_BUTTON_CLASS = "standard-button";
 
 async function continueToToneStep(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: NEXT_STEP_LABEL }));
@@ -108,7 +109,11 @@ describe("GetUserIdea", () => {
     );
 
     const nextButton = screen.getByRole("button", { name: NEXT_STEP_LABEL });
-    expect(nextButton).toHaveClass(SHARED_SUBMIT_CLASS, NEXT_BUTTON_CLASS);
+    expect(nextButton).toHaveClass(
+      SHARED_SUBMIT_CLASS,
+      STANDARD_BUTTON_CLASS,
+      NEXT_BUTTON_CLASS,
+    );
 
     await continueToToneStep(user);
 

@@ -20,7 +20,7 @@ export function RoastPlanCallout() {
         El plan Faltón amplía tus envíos diarios. Once, sí. A alguien le hizo
         gracia el número.
       </p>
-      <a className="button-primary" href="/precios">
+      <a className="primary-submit-button standard-button" href="/precios">
         Ver el plan Faltón
       </a>
       <p className="privacy-footnote">

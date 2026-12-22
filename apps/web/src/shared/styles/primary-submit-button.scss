@@ -39,3 +39,17 @@
     font-size: clamp(0.78rem, 3.4vw, 0.95rem);
   }
 }
+
+/* Botón estándar de la app = «Adelante» del paso 1 de la home. Uso: class="primary-submit-button standard-button". */
+.primary-submit-button.standard-button {
+  width: fit-content;
+  max-width: 100%;
+  padding-inline: 48px;
+}
+
+/* Botón estándar pegado a un campo (Mostrar/Ocultar, Enviar): en ≤400px cede relleno para que el campo conserve ancho útil. */
+@media (max-width: 400px) {
+  .primary-submit-button.standard-button.standard-button-compact {
+    padding-inline: 20px;
+  }
+}

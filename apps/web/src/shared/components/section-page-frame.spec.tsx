@@ -167,6 +167,22 @@ describe("SectionPageFrame hero slot", () => {
   });
 });
 
+describe("SectionPageFrame footer", () => {
+  it("renders the evaluate-another-idea link as a standard button", () => {
+    render(
+      <SectionPageFrame
+        page={{ title: "Perspectiva", intro: "Intro", theme: "mint" }}
+      >
+        <p>Contenido de la sección</p>
+      </SectionPageFrame>,
+    );
+
+    const link = screen.getByRole("link", { name: "Evaluar otra idea" });
+    expect(link).toHaveAttribute("href", "/");
+    expect(link).toHaveClass("primary-submit-button", "standard-button");
+  });
+});
+
 describe("SectionPageFrame notable humans page", () => {
   beforeEach(() => {
     window.localStorage.clear();

@@ -134,6 +134,15 @@ describe("GoodPractices", () => {
     );
   });
 
+  it("renders the closing call to action as a standard button", () => {
+    render(<GoodPractices />);
+
+    expect(screen.getByRole("link", { name: CTA_LINK_NAME })).toHaveClass(
+      "primary-submit-button",
+      "standard-button",
+    );
+  });
+
   it("renders the flatterer quote and the reply as the original single paragraph", () => {
     const { container } = render(<GoodPractices />);
 

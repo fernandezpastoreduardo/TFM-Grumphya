@@ -95,6 +95,21 @@ describe("Home", () => {
     );
   });
 
+  it("renders the discovery links as standard buttons", () => {
+    render(<Home />);
+
+    const nav = screen.getByRole("navigation", { name: "Descubrir Grumphya" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/buenas-practicas",
+      "/precios",
+      "/descargate",
+    ]);
+    for (const link of links) {
+      expect(link).toHaveClass("primary-submit-button", "standard-button");
+    }
+  });
+
   it("renders the development security badge in the home footer", () => {
     render(<Home />);
 

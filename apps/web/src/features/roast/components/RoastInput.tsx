@@ -68,10 +68,11 @@ export function RoastInput({
         />
         <button
           type="submit"
+          className="primary-submit-button standard-button standard-button-compact"
           aria-label={state.isSending ? "Enviando" : "Enviar insulto"}
           disabled={!state.message.trim() || isUnavailable || state.isSending}
         >
-          {state.isSending ? "…" : "↑"}
+          {state.isSending ? "Enviando…" : "Enviar"}
         </button>
       </form>
       <div className="roast-input-footer">

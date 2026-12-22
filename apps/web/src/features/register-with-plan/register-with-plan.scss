@@ -78,18 +78,17 @@
   min-width: 0;
 }
 
-.registration-password-toggle {
+.registration-password-field .registration-password-toggle {
   flex: 0 0 auto;
-  min-width: 76px;
-  min-height: 48px;
-  border: 1px solid #216b70;
-  border-radius: 13px;
-  padding: 8px 12px;
+  border-color: #216b70;
   color: #183234;
   background: #e4f4ee;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
+}
+
+.theme-dark .registration-password-field .registration-password-toggle {
+  border-color: #216b70;
+  color: #183234;
+  background: #e4f4ee;
 }
 
 .registration-password-input:focus-visible,
@@ -98,7 +97,8 @@
   outline-offset: 2px;
 }
 
-.registration-password-toggle:hover {
+.registration-password-field .registration-password-toggle:hover,
+.theme-dark .registration-password-field .registration-password-toggle:hover {
   background: #cde9dc;
 }
 

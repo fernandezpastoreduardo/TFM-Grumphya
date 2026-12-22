@@ -143,7 +143,7 @@ export function GetUserIdea({
           </p>
           <div className="idea-step-actions">
             <button
-              className="primary-submit-button idea-next-button"
+              className="primary-submit-button standard-button idea-next-button"
               type="button"
               onClick={handleContinue}
             >

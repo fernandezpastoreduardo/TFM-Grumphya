@@ -43,7 +43,7 @@ export function AuthenticationForm({
               placeholder="Tu contraseña"
             />
             <button
-              className="authentication-password-toggle"
+              className="primary-submit-button standard-button standard-button-compact authentication-password-toggle"
               type="button"
               aria-controls="login-password"
               aria-label={

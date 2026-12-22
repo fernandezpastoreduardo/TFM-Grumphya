@@ -67,7 +67,11 @@ describe("WorstIdeasUser", () => {
       name: /ver planes para crear una cuenta/i,
     });
     expect(plansLink).toHaveAttribute("href", "/precios");
-    expect(plansLink).toHaveClass("worst-ideas-history-cta");
+    expect(plansLink).toHaveClass(
+      "primary-submit-button",
+      "standard-button",
+      "worst-ideas-history-cta",
+    );
   });
 
   it("shows the signed-in empty state when the user has no rejected ideas", async () => {

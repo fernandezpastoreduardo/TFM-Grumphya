@@ -32,20 +32,25 @@
   outline-offset: 2px;
 }
 
-.authentication-password-toggle {
+.authentication-password-field .authentication-password-toggle {
   flex: 0 0 auto;
-  min-width: 76px;
-  min-height: 48px;
-  border: 1px solid #216b70;
-  border-radius: 13px;
-  padding: 8px 12px;
+  border-color: #216b70;
   color: #183234;
   background: #e4f4ee;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
 }
 
-.authentication-password-toggle:hover {
+.authentication-password-field .authentication-password-toggle:hover {
+  background: #cde9dc;
+}
+
+.theme-dark .authentication-password-field .authentication-password-toggle {
+  border-color: #216b70;
+  color: #183234;
+  background: #e4f4ee;
+}
+
+.theme-dark
+  .authentication-password-field
+  .authentication-password-toggle:hover {
   background: #cde9dc;
 }

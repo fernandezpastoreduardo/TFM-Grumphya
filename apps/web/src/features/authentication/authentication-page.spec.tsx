@@ -85,6 +85,11 @@ describe("AuthenticationPage", () => {
       name: "Mostrar contraseña",
     });
     expect(revealButton).toHaveAttribute("aria-controls", "login-password");
+    expect(revealButton).toHaveClass(
+      "primary-submit-button",
+      "standard-button",
+      "standard-button-compact",
+    );
     await user.keyboard("{Enter}");
 
     expect(password).toHaveAttribute("type", "text");

@@ -1107,19 +1107,6 @@
   margin-top: 2px;
 }
 
-.idea-next-button {
-  width: fit-content;
-}
-
-/*
- * Relleno horizontal propio del «Adelante» del paso 1. Se escribe con el
- * selector del panel para vencer la regla móvil de .primary-submit-button
- * (padding-inline: 7px a 640px) sin depender del orden de carga de los estilos.
- */
-.idea-step-panel .idea-next-button {
-  padding-inline: 48px;
-}
-
 .idea-step-panel .idea-tone-options {
   grid-template-columns: minmax(0, 1fr);
   gap: 12px;

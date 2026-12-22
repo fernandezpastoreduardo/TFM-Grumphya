@@ -216,22 +216,8 @@
 }
 
 .roast-composer button {
-  width: 42px;
-  height: 42px;
   flex: 0 0 auto;
-  border-style: solid;
-  border-width: 1px;
-  border-radius: 12px;
-  color: #fff;
-  background: #0bb0b7;
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: 0.015em;
-  cursor: pointer;
-}
-
-.theme-dark .roast-composer button {
-  color: #172123;
+  min-width: 7.5rem;
 }
 
 .roast-composer button:disabled {
@@ -332,7 +318,7 @@
   line-height: 1.55;
 }
 
-.roast-aside .button-primary {
+.roast-aside .standard-button {
   grid-column: 2;
   justify-self: start;
 }
@@ -602,11 +588,8 @@
     font-size: 0.82rem;
   }
 
-  .roast-aside .button-primary {
+  .roast-aside .standard-button {
     grid-column: 1;
-    min-height: 40px;
-    padding: 8px;
-    font-size: 0.78rem;
   }
 
   .roast-aside .privacy-footnote {
