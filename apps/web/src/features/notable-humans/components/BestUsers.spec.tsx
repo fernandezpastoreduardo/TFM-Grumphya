@@ -20,7 +20,7 @@ const TIED_THIRD_LABEL = "Puesto 3, empate.";
 const BOARD_SELECTOR = ".humans-ranking-board";
 const ARIA_LABEL_ATTR = "aria-label";
 const LAZY_ATTR_VALUE = "lazy";
-const PODIUM_AVATAR_SIZE = "56";
+const PODIUM_AVATAR_SIZE = "112";
 const ROW_AVATAR_SIZE = "40";
 const LAZY_FROM_POSITION = 6;
 

@@ -25,7 +25,10 @@ export function NotableHumans() {
         <BestUsers state={state} onRetry={retry} />
         <div className="humans-cta">
           <p>{NOTABLE_HUMANS_CTA_TEXT}</p>
-          <a className="button-primary" href={NOTABLE_HUMANS_CTA_HREF}>
+          <a
+            className="primary-submit-button standard-button"
+            href={NOTABLE_HUMANS_CTA_HREF}
+          >
             {NOTABLE_HUMANS_CTA_LABEL}
           </a>
         </div>

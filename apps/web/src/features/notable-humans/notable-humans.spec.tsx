@@ -37,7 +37,7 @@ describe("NotableHumans", () => {
     });
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAttribute("href", NOTABLE_HUMANS_CTA_HREF);
-    expect(links[0]).toHaveClass("button-primary");
+    expect(links[0]).toHaveClass("primary-submit-button", "standard-button");
     expect(fetchMock).toHaveBeenCalledWith(BEST_USERS_ENDPOINT, {
       signal: expect.any(AbortSignal),
       credentials: "omit",

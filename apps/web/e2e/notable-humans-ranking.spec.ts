@@ -137,3 +137,44 @@ test("shows the podium as 2-1-3 on wide screens with a single call to action", a
 
   await expect(page.getByRole("link", { name: CTA_LINK_NAME })).toHaveCount(1);
 });
+
+test("sizes the desktop podium cards and avatars by place", async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP_VIEWPORT);
+  await mockRanking(page, 3);
+  await page.goto(NOTABLE_HUMANS_PATH);
+  await expect(page.locator(RANKING_SLOT)).toHaveCount(MAX_RANKING_ITEMS);
+
+  const box = async (selector: string) =>
+    (await page.locator(selector).boundingBox())!;
+  const first = await box(".humans-place.is-podium-1");
+  const second = await box(".humans-place.is-podium-2");
+  const third = await box(".humans-place.is-podium-3");
+  expect(first.width / second.width).toBeCloseTo(1.1, 1);
+  expect(third.width / second.width).toBeCloseTo(0.9, 1);
+  expect(Math.abs(first.height - second.height)).toBeLessThan(1);
+
+  const expected = [
+    { place: 1, size: 112 },
+    { place: 2, size: 84 },
+    { place: 3, size: 73 },
+  ];
+  for (const { place, size } of expected) {
+    const avatar = await box(
+      `.humans-place.is-podium-${place} .human-avatar-podium`,
+    );
+    expect(Math.abs(avatar.width - size)).toBeLessThan(1);
+    expect(Math.abs(avatar.height - size)).toBeLessThan(1);
+  }
+
+  // The largest avatar and alias stay fully inside their card.
+  const avatar = await box(".humans-place.is-podium-1 .human-avatar-podium");
+  const alias = await box(".humans-place.is-podium-1 .human-alias");
+  for (const inner of [avatar, alias]) {
+    expect(inner.y).toBeGreaterThanOrEqual(first.y);
+    expect(inner.y + inner.height).toBeLessThanOrEqual(first.y + first.height);
+    expect(inner.x).toBeGreaterThanOrEqual(first.x);
+    expect(inner.x + inner.width).toBeLessThanOrEqual(first.x + first.width);
+  }
+});

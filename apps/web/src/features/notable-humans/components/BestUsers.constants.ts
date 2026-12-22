@@ -9,7 +9,7 @@ export const BEST_USERS_FREE_SLOT_TEXT = "Hueco libre. ¿El tuyo?";
 export const BEST_USERS_FREE_PODIUM_TEXT = "Hueco libre";
 
 export const PODIUM_SLOT_COUNT = 3;
-export const AVATAR_SIZE_PODIUM = 56;
+export const AVATAR_SIZE_PODIUM = 112;
 export const AVATAR_SIZE_ROW = 40;
 // Zero-based slot index: avatars from the sixth position down load lazily.
 export const LAZY_AVATAR_FROM_SLOT_INDEX = 5;
