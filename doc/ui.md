@@ -29,7 +29,9 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   submit de acceso, registro, recuperación, contacto y avatar) comparten el
   estilo `.primary-submit-button` (`apps/web/src/shared/styles/primary-submit-button.scss`):
   píldora turquesa `#087f89`, alto mínimo de 52 px, ancho ajustado al texto y
-  texto centrado. El texto es blanco (`#fff`) sobre `#087f89`: 4,76:1, por
+  texto centrado. El «Adelante» del paso 1 añade 48 px de relleno horizontal
+  (`.idea-step-panel .idea-next-button`); «Evaluar idea» conserva el relleno
+  compartido. El texto es blanco (`#fff`) sobre `#087f89`: 4,76:1, por
   encima del 4,5:1 de WCAG AA. En tema oscuro el texto es `#f5fff2`.
   El formulario mantiene el dictado solo cuando puede comprobar el soporte
   local. El botón «Borrar idea», visible cuando hay texto, limpia el campo sin
