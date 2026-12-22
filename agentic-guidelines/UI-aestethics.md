@@ -39,6 +39,17 @@ margin.
   fondo y se cierra al pulsar fuera. El botón queda disponible para mostrar la
   X y cerrar el panel.
 
+### Botón estándar
+
+El botón «Adelante» del paso 1 de Home es **el botón estándar** de toda la app y la referencia de cualquier botón nuevo.
+
+- Especificación: píldora (`border-radius: 999px`), fondo y borde `#087f89`, texto blanco, Fredoka con tamaño `clamp()`, alto mínimo de 52 px, `padding-inline` de 48 px, ancho `fit-content` y texto centrado.
+- Contraste: blanco sobre `#087f89` es 4,76:1; en tema oscuro el texto `#f5fff2` da aproximadamente 4,64:1. Los botones deshabilitados mantienen al menos 4,5:1.
+- Implementación: clases `primary-submit-button standard-button` (`apps/web/src/shared/styles/primary-submit-button.scss`). El modificador `standard-button-compact` reduce el `padding-inline` a 20 px en ventanas de hasta 400 px y se usa solo en botones unidos a un campo.
+- Excepciones documentadas: «copiar todo salvo colores», que aplica a Mostrar/Ocultar contraseña (conservan sus colores), y «solo radio», que aplica al encabezado del sitio (enlaces de navegación, Entrar, Crear cuenta y selector de tema), que copian únicamente el radio de 999 px.
+- No se reestilizan las clases globales `.button-primary` ni `.button-secondary`.
+- Regla: todo botón nuevo usa el estándar salvo que una excepción documentada aquí lo permita.
+
 ### Contraste y assets por sección
 
 - El tema oscuro mantiene contraste legible en Home, errores, navegación,

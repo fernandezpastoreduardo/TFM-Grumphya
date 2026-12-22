@@ -126,7 +126,7 @@ Listado de hasta diez de las peores ideas del usuario logueado ordenado por vece
 ### PricingPlanCard y PricingUltraCard
 
 - `PricingPlanCard` muestra Iluminado y Faltón. El error de selección y el aviso de desafío aparecen bajo el botón de su plan.
-- `PricingUltraCard` es un único botón que abre la lección de UltraChachi; su nombre accesible es "UltraChachi" y su descripción "Pulsar para descubrir la trampa".
+- `PricingUltraCard` es la tercera tarjeta, con el mismo formato que las otras dos (3 columnas desde 981 px, 2 con Ultra a ancho completo de 641 a 980 px, 1 hasta 640 px). Su botón estándar "Elegir UltraChachi" abre la lección; su descripción accesible es "Pulsar para descubrir la trampa".
 
 ### SubmitContactMessage
 

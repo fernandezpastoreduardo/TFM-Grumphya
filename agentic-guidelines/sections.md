@@ -80,7 +80,7 @@ if you need more info about any feature of any section refer to ./agentic-guidel
    - Path: /humanos-notables
    - Features:
      - `getBestListBestUsers` entrega hasta diez cuentas activas con consentimiento de ranking vigente, ordenadas por cantidad de aprobaciones; mostrar alias, avatar opcional y número de aprobaciones. Nunca título, texto, resumen ni evaluación de sus ideas aprobadas.
-     - El componente `BestUsers` muestra diez puestos fijos: podio para 1–3 y filas para 4–10, con huecos libres y empates en ranking de competición (1, 2, 3, 4, 4, 6). Hero propio con `notable-humans-hero.svg` y franja «Probar una idea» dentro de la tarjeta.
+     - El componente `BestUsers` muestra diez puestos fijos: podio para 1–3 y filas para 4–10, con huecos libres y empates en ranking de competición (1, 2, 3, 4, 4, 6). En escritorio el primer puesto tiene avatar de 112 px y tarjeta un 10 % más ancha, el segundo avatar de 84 px y ancho actual, y el tercero avatar de unos 73 px y tarjeta un 10 % más estrecha. Hero propio con `notable-humans-hero.svg` y franja con el botón estándar «Probar una idea» dentro de la tarjeta.
      - UI must be a part of copy to encourage user to have the next great idea to be in that ranking.
 
 5. Contact section:
@@ -130,7 +130,7 @@ if you need more info about any feature of any section refer to ./agentic-guidel
    - Faltón Plan: for 1€ per month lets you use the "Descárgate a gusto" feature eleven times a day (que si, ooonce). Includes a "Heckler of the Day" ranking if you make the AI sweat (leaving it speechless or without a good comeback for your insult).
 
    - Promise after the plan cards, before UltraChachi: "Un mes, sin renovación automática. ..." (no automatic renewal, no cancel button to chase).
-   - "UltraChachi" es una oferta humorística ficticia de 10 € por uso ilimitado de Grumphya; no permite contratarla. It is a full-width dashed strip on desktop and a compact card on mobile, a single button whose accessible name is "UltraChachi". Al pulsarla abre el popup de la criatura iluminada desde abajo con una linterna. El mensaje dice:
+   - "UltraChachi" es una oferta humorística ficticia de 10 € por uso ilimitado de Grumphya; no permite contratarla. It is the third card, in the same format as the other two plans (3 columns from 981 px, 2 columns with Ultra spanning from 641 to 980 px, 1 column up to 640 px), with the standard button "Elegir UltraChachi". Al pulsarla abre el popup de la criatura iluminada desde abajo con una linterna. El mensaje dice:
 
    ¿Aún estamos así de verde?
    Esta lección es gratis:

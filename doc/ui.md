@@ -25,14 +25,21 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   tortas», ofrece las dos tarjetas de tono y los botones «Cambiar idea» y
   «Evaluar idea». El hero conserva sus dos frases destacadas en líneas
   separadas en escritorio.
-  Los botones principales de formulario («Adelante», «Evaluar idea» y los
-  submit de acceso, registro, recuperación, contacto y avatar) comparten el
-  estilo `.primary-submit-button` (`apps/web/src/shared/styles/primary-submit-button.scss`):
-  píldora turquesa `#087f89`, alto mínimo de 52 px, ancho ajustado al texto y
-  texto centrado. El «Adelante» del paso 1 añade 48 px de relleno horizontal
-  (`.idea-step-panel .idea-next-button`); «Evaluar idea» conserva el relleno
-  compartido. El texto es blanco (`#fff`) sobre `#087f89`: 4,76:1, por
-  encima del 4,5:1 de WCAG AA. En tema oscuro el texto es `#f5fff2`.
+  El «Adelante» del paso 1 es el botón estándar de toda la app (ver «Botón
+  estándar» en `agentic-guidelines/UI-aestethics.md`). Se implementa con las
+  clases `primary-submit-button standard-button`
+  (`apps/web/src/shared/styles/primary-submit-button.scss`): píldora de 999 px,
+  `#087f89` en fondo y borde, Fredoka, alto mínimo de 52 px, 48 px de
+  `padding-inline`, ancho ajustado al texto y texto centrado. El modificador
+  `standard-button-compact` baja el relleno a 20 px en ventanas de hasta 400 px
+  para los botones unidos a un campo. El texto es blanco sobre `#087f89`: 4,76:1,
+  por encima del 4,5:1 de WCAG AA; en tema oscuro es `#f5fff2` (aprox. 4,64:1).
+  Los botones deshabilitados mantienen al menos 4,5:1. Excepciones: Mostrar/Ocultar
+  contraseña copia todo salvo los colores, y el encabezado del sitio (navegación,
+  Entrar, Crear cuenta y selector de tema) copia solo el radio. No se tocan
+  `.button-primary` ni `.button-secondary`. Los botones inferiores de Home
+  («Perspectiva», «Planes para seguir pensando», «Descárgate a gusto») y el enlace
+  «Evaluar otra idea» del pie usan el estándar.
   El formulario mantiene el dictado solo cuando puede comprobar el soporte
   local. El botón «Borrar idea», visible cuando hay texto, limpia el campo sin
   enviar nada. «Cambiar idea» conserva el texto y el tono elegidos.
@@ -628,6 +635,9 @@ además del límite general de la API; los contadores son locales al proceso.
 
 ## Descárgate: hero, cupo y conversación
 
+El botón de enviar el mensaje de roast, junto al campo de texto, muestra el texto
+visible «Enviar» y usa el botón estándar compacto.
+
 - El hero es `RoastPageHero`, renderizado en el HTML inicial. Es una bolsa de
   boxeo WebP (`descargate-boxing-bag-480.webp`, con variante de 240 px) que se
   balancea al enviar un mensaje. El contador de balanceos vive en
@@ -685,15 +695,15 @@ propio, `PricingPageHero`, se renderiza en el HTML inicial con `plans-coffee.svg
 (decorativa, `alt` vacío) y no depende de las tarjetas cargadas. Los datos de
 Iluminado, Faltón y UltraChachi viven en `pricing-plans.constants.ts`.
 
-- Escritorio (desde 981 px): Iluminado y Faltón van en dos tarjetas lado a lado.
-  Cada una tiene dos columnas, resumen a la izquierda y lista, botón y sello a la
-  derecha, para que los botones queden visibles sin desplazarse en 1280 × 720. Después
-  de las tarjetas va la promesa "Un mes, sin renovación automática…" y, al final,
-  UltraChachi.
-- UltraChachi es una franja a ancho completo con borde discontinuo; en móvil, una
-  tarjeta compacta. Es un único botón que abre la lección. Su nombre accesible es
-  "UltraChachi" y su descripción "Pulsar para descubrir la trampa". El sello "NO TAN
-  RÁPIDO" es decorativo (`aria-hidden`) y va en el flujo junto al nombre.
+- UltraChachi es la tercera tarjeta y columna, con el mismo formato que Iluminado y
+  Faltón: 3 columnas desde 981 px; de 641 a 980 px, 2 columnas con UltraChachi
+  ocupando el ancho completo de la segunda fila; hasta 640 px, 1 columna. Después de
+  las tarjetas va la promesa "Un mes, sin renovación automática…".
+- El botón de UltraChachi es el botón estándar con el texto "Elegir UltraChachi" y abre
+  la lección (no contrata nada). Su descripción accesible es "Pulsar para descubrir la
+  trampa". El sello "NO TAN RÁPIDO" es decorativo (`aria-hidden`) y va en el flujo
+  junto al nombre. Los botones «Elegir Iluminado» y «Elegir Faltón» también usan el
+  estándar.
 - El error de selección y el aviso de desafío anti-abuso aparecen dentro de la
   tarjeta del plan que los provocó, bajo su botón.
 - Los botones llegan deshabilitados en el HTML prerenderizado y se activan al
@@ -735,6 +745,9 @@ final de la página en móvil.
   `autocomplete="off"`: el formulario no envía nada y el navegador no lo autocompleta.
 - Mientras se comprueba la sesión, el esqueleto reserva la misma forma de franja o
   aside que el estado anónimo, para que el cambio no desplace el contenido.
+- En escritorio el widget de la derecha (mascota) queda fijo bajo el navbar
+  (`position: sticky`, ≥980 px) mientras se desplaza el formulario; en móvil y
+  tablet se apila sin fijar.
 - Los textos viven en `contact.constants.ts`.
 
 ## Humanos notables
@@ -746,7 +759,10 @@ de diez puestos fijos, con los mismos datos que obtiene `NotableHumans` desde
 `GET /api/best-users`:
 
 - Los puestos 1–3 forman un podio. En el DOM aparecen en orden 1, 2, 3; en
-  escritorio (a partir de 641 px) se ven como 2-1-3 mediante `grid-column`.
+  escritorio (a partir de 641 px) se ven como 2-1-3 mediante `grid-column`. En
+  escritorio el primero tiene avatar de 112 px y su tarjeta ocupa un 10 % más de
+  ancho; el segundo, avatar de 84 px y el ancho actual; el tercero, avatar de unos
+  73 px y su tarjeta un 10 % menos de ancho.
 - Los puestos 4–10 son filas compactas. Un hueco libre muestra «Hueco libre. ¿El
   tuyo?» (en el podio, «Hueco libre»).
 - La posición usa ranking de competición: con empate, 1, 2, 3, 4, 4, 6. Visualmente
@@ -756,7 +772,8 @@ de diez puestos fijos, con los mismos datos que obtiene `NotableHumans` desde
 - Los avatares tienen dimensiones fijas; desde el sexto puesto se cargan de forma
   diferida y, si falla la imagen o no existe, muestran la inicial del alias.
 - Ningún texto de la sección baja de 12 px.
-- Debajo del ranking hay una franja «Probar una idea» que enlaza a `/`.
+- Debajo del ranking hay una franja con el botón estándar «Probar una idea», a la
+  derecha, que enlaza a `/`.
 
 La API limita la lista a diez cuentas activas con consentimiento de ranking
 vigente y solo devuelve alias y cantidad de aprobaciones. No muestra ideas
