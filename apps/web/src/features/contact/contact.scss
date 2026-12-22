@@ -176,6 +176,14 @@
   margin: 0 auto 12px;
   object-fit: contain;
 }
+/* Desktop: the aside stays pinned below the sticky header while the form scrolls. */
+@media (min-width: 980px) {
+  .contact-layout > .contact-side {
+    position: sticky;
+    top: calc(var(--header-start) + 76px);
+    align-self: start;
+  }
+}
 @media (max-width: 979px) {
   .contact-skeleton .loading-skeleton-content {
     grid-template-columns: minmax(0, 1fr);

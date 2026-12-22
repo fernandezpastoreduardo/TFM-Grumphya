@@ -15,6 +15,7 @@ const NAME_FIELD_NAME = "Nombre";
 const CLOSE_BUTTON_NAME = "Cerrar";
 const ASIDE_TEXT = "Prometemos leerlo. Algún día. Quizá con café.";
 const SETTLE_MS = 150;
+const STICKY_SCROLL_PX = 200;
 const REGISTRATION_STATUS_ROUTE = "**/api/registration-status";
 const OPEN_DIALOG_SELECTOR = "dialog[open]";
 const LOGIN_LINK_COLOR = "rgb(24, 86, 93)";
@@ -149,6 +150,40 @@ test("does not move the desktop aside on hover", async ({ page }) => {
   const hoveredBox = await boxOf(aside);
 
   expect(hoveredBox.y).toBeCloseTo(restingBox.y, 0);
+});
+
+test("keeps the desktop aside pinned below the header while the form scrolls", async ({
+  page,
+}) => {
+  await page.setViewportSize(DESKTOP_VIEWPORT);
+  await page.goto(CONTACT_PATH);
+
+  const aside = page.locator(`.contact-anonymous-layout ${ASIDE_SELECTOR}`);
+  await expect(aside).toHaveCSS("position", "sticky");
+  const form = page.locator(CARD_SELECTOR);
+  const formTopBefore = (await boxOf(form)).y;
+  await page.evaluate((y) => window.scrollTo(0, y), STICKY_SCROLL_PX);
+  await settle(page);
+
+  const headerBottom = await page
+    .locator(".site-header")
+    .evaluate((node) => node.getBoundingClientRect().bottom);
+  const asideBox = await boxOf(aside);
+  const formBox = await boxOf(form);
+  expect(formBox.y).toBeLessThan(formTopBefore);
+  expect(asideBox.y).toBeGreaterThanOrEqual(headerBottom);
+  expect(asideBox.y + asideBox.height).toBeLessThanOrEqual(
+    formBox.y + formBox.height + 1,
+  );
+});
+
+test("does not pin the aside on mobile", async ({ page }) => {
+  await page.setViewportSize(MOBILE_VIEWPORT);
+  await page.goto(CONTACT_PATH);
+
+  await expect(
+    page.locator(`.contact-anonymous-layout ${ASIDE_SELECTOR}`),
+  ).toHaveCSS("position", "static");
 });
 
 test("styles both login links with the brand ink instead of the browser default", async ({
