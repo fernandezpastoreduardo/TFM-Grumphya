@@ -141,6 +141,9 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   desplaza. Desde 641 px Home usa el telón de escritorio; hasta 640 px Home y
   las páginas de sección usan una cenefa compacta específica para móvil. El
   público permanece oculto en móvil.
+- Desde 980 px la cabecera empieza donde acaba el telón y prolonga su fondo
+  por detrás de él, para que el contenido no asome por los huecos del borde al
+  desplazarse. El telón queda siempre por encima de ese relleno.
 - El telón usa una cenefa horizontal en azul marino oscuro, a juego con las
   siluetas del público. Su borde inferior cae suavemente hacia los extremos y
   no incluye paños laterales ni el borde vertical de atado. Su volumen vertical

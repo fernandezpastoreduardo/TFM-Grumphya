@@ -54,3 +54,14 @@
   .authentication-password-toggle:hover {
   background: #cde9dc;
 }
+
+/* Same brand ink as the other links that sit on a light card. */
+.authentication-reset-link {
+  color: #18565d;
+  font-weight: 800;
+  text-underline-offset: 0.18em;
+}
+
+.authentication-reset-link:hover {
+  text-decoration-thickness: 2px;
+}

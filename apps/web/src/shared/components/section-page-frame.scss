@@ -1653,8 +1653,24 @@
 }
 
 @media (min-width: 980px) {
+  /* The header starts where the curtain ends, so no page content peeks between them. */
+  .app-page {
+    --header-start: var(--curtain-height);
+  }
+
   .app-page .site-header {
-    top: calc(var(--header-start) - 16px);
+    top: calc(var(--header-start) - 8px);
+  }
+
+  /* Fills the hollows of the scalloped curtain above the stuck header. */
+  .app-page .site-header::before {
+    position: absolute;
+    right: 8px;
+    bottom: 100%;
+    left: 8px;
+    height: var(--curtain-height);
+    background: var(--color-mint);
+    content: "";
   }
 }
 

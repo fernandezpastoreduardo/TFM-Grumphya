@@ -375,7 +375,7 @@
   line-height: 1.5;
 }
 
-/* The sticky header starts at --header-start - 16px and is about 60px tall; keep the aside clear of it. */
+/* The sticky header starts at --header-start - 8px and is about 60px tall; keep the aside clear of it. */
 @media (min-width: 980px) {
   .worst-ideas-layout > .personal-empty {
     position: sticky;

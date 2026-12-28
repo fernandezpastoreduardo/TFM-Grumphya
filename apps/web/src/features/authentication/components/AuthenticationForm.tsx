@@ -70,7 +70,9 @@ export function AuthenticationForm({
           </button>
         </form>
         <p>
-          <a href="/recuperar-contrasena">He olvidado la contraseña</a>
+          <a className="authentication-reset-link" href="/recuperar-contrasena">
+            He olvidado la contraseña
+          </a>
         </p>
         {notice ? (
           <p className="auth-notice" role="status">

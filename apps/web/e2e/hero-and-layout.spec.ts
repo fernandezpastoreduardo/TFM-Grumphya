@@ -651,7 +651,7 @@ test("keeps the Home navigation opaque and above the idea form in both themes", 
         expectedNavigationTop:
           window.innerWidth < 980
             ? Math.min(42, Math.max(28, window.innerWidth * 0.08 - 2))
-            : Math.min(96, Math.max(82, window.innerWidth * 0.06 + 10)) - 16,
+            : Math.min(72, Math.max(40, window.innerWidth * 0.05)) - 8,
         ideaWorkspaceZIndex: Number.parseInt(
           getComputedStyle(ideaWorkspace).zIndex,
           10,
@@ -683,8 +683,9 @@ test("keeps the Home navigation opaque and above the idea form in both themes", 
   expect(lightThemeLayers!.navigationTop).toBe(
     lightThemeLayers!.expectedNavigationTop,
   );
-  expect(lightThemeLayers!.curtainZIndex).toBe(
-    lightThemeLayers!.audienceZIndex,
+  // On desktop the header's fill sits behind the curtain, never over it.
+  expect(lightThemeLayers!.curtainZIndex).toBeGreaterThan(
+    lightThemeLayers!.navigationZIndex,
   );
   expect(lightThemeLayers!.curtainOpacity).toBe("1");
   expect(lightThemeLayers!.characterCounterPosition).toBe("static");
@@ -789,7 +790,7 @@ test("matches section navigation to the theme and layers curtain over content", 
         expectedNavigationTop:
           window.innerWidth < 980
             ? Math.min(42, Math.max(28, window.innerWidth * 0.08 - 2))
-            : Math.min(96, Math.max(82, window.innerWidth * 0.06 + 10)) - 16,
+            : Math.min(72, Math.max(40, window.innerWidth * 0.05)) - 8,
       };
     });
 

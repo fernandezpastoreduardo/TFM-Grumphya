@@ -3039,8 +3039,29 @@
 }
 
 @media (min-width: 980px) {
+  /* The header starts where the curtain ends, so no page content peeks between them. */
+  .home-page {
+    --header-start: var(--curtain-height);
+  }
+
   .home-page .home-topbar {
-    top: calc(var(--header-start) - 16px);
+    top: calc(var(--header-start) - 8px);
+  }
+
+  /* Above the header (30), so the fill behind it never covers the curtain. */
+  .home-page::before {
+    z-index: 31;
+  }
+
+  /* Fills the hollows of the scalloped curtain above the stuck header. */
+  .home-page .home-topbar::before {
+    position: absolute;
+    right: 0;
+    bottom: 100%;
+    left: 0;
+    height: var(--curtain-height);
+    background: var(--color-mint);
+    content: "";
   }
 }
 
