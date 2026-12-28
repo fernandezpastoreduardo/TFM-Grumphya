@@ -10,7 +10,7 @@ WORKDIR /workspace
 
 FROM node-base AS pnpm-base
 
-RUN npm install --global pnpm@12.5.1
+RUN npm install --global pnpm@12.10.1
 
 FROM pnpm-base AS development
 

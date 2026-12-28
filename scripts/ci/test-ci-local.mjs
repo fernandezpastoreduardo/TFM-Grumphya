@@ -297,7 +297,10 @@ try {
     /docker build --progress plain --platform linux\/amd64/,
   );
   assert.match(recordedCommands, /--build-arg NODE_VERSION=26\.13\.1/);
-  assert.match(recordedCommands, /--build-arg PNPM_VERSION=12\.5\.1/);
+  assert.match(
+    recordedCommands,
+    new RegExp(`--build-arg PNPM_VERSION=${pnpmVersion}`),
+  );
   assert.match(
     recordedCommands,
     new RegExp(

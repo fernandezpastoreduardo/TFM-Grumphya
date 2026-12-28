@@ -1,12 +1,12 @@
 ARG NODE_VERSION=26.13.1
-ARG PNPM_VERSION=12.5.1
+ARG PNPM_VERSION=12.10.1
 ARG PLAYWRIGHT_VERSION=1.66.1
 
 FROM node:${NODE_VERSION}-trixie-slim AS node-runtime
 
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble
 
-ARG PNPM_VERSION=12.5.1
+ARG PNPM_VERSION=12.10.1
 
 COPY --from=node-runtime /usr/local/ /usr/local/
 RUN npm install --global pnpm@${PNPM_VERSION} \

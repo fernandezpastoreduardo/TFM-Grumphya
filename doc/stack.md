@@ -6,7 +6,7 @@
 | -------------------- | ---------------------------------- | ---------------------------------------------------------------- |
 | macOS Apple Silicon  | Host local actual                  | macOS del equipo de desarrollo                                   |
 | Node.js              | Runtime de frontend y API          | 26.13.1 (`.node-version`); rango `^26.13.1`                      |
-| pnpm                 | Workspaces y dependencias          | 12.5.1; fijado en `packageManager`                               |
+| pnpm                 | Workspaces y dependencias          | 12.10.1; fijado en `packageManager`                              |
 | Docker Desktop       | Motor local de contenedores        | 4.94.0 (241994)                                                  |
 | Docker Engine        | Servidor de contenedores           | 29.8.2, linux/arm64                                              |
 | Docker Compose       | Orquestación local                 | 5.5.1                                                            |
