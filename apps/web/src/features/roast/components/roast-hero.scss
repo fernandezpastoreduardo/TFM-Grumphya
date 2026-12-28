@@ -57,7 +57,12 @@
   }
 
   .roast-hero h1 {
-    margin: 10px 0;
+    margin: calc(10px - 0.16em) 0;
+  }
+
+  /* The bag has its own column, so the copy does not reserve mascot space. */
+  .section-hero.roast-hero .section-hero-copy {
+    max-width: none;
   }
 }
 
@@ -80,10 +85,31 @@
     padding: 20px 4px 12px;
   }
 
+  /* The title spans the whole row; the bag sits beside the paragraph only. */
+  .section-hero.roast-hero .section-hero-copy {
+    grid-column: 1 / -1;
+    grid-row: 1;
+  }
+
+  .section-hero.roast-hero .section-hero-copy p {
+    min-height: 112px;
+    max-width: calc(100% - 124px);
+  }
+
   .roast-hero .section-hero-mascot {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: end;
     width: 112px;
     height: 112px;
     margin: 0;
     justify-self: center;
+  }
+}
+
+/* Tilt Warp es ancha: en los móviles más estrechos el título necesita ceder tamaño. */
+@media (max-width: 360px) {
+  .section-hero.roast-hero h1 {
+    font-size: 8.2vw;
   }
 }

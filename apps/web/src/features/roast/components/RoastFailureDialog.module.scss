@@ -25,7 +25,7 @@
   h2 {
     margin: 0;
     font:
-      600 clamp(1.45rem, 5vw, 2rem) / 1.1 "Fredoka",
+      600 clamp(1.45rem, 5vw, 2rem) / 1.1 "Tilt Warp",
       sans-serif;
     letter-spacing: -0.035em;
   }
@@ -74,26 +74,6 @@
   }
 }
 
-.action {
-  min-height: 46px;
-  margin-top: 4px;
-  border: 2px solid var(--color-ink);
-  border-radius: 999px;
-  padding: 9px 18px;
-  color: #fffefa;
-  background: var(--color-teal-dark);
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-
-  &:focus-visible,
-  &:hover {
-    outline: 3px solid #f2c64a;
-    outline-offset: 2px;
-    background: #0b7f82;
-  }
-}
-
 :global(.theme-dark) .dialog {
   color: #f5f5eb;
   background: #1b2b2b;
@@ -110,4 +90,8 @@
     border-radius: 20px 20px 20px 8px;
     box-shadow: 5px 5px 0 var(--color-ink);
   }
+}
+
+.action:global(.standard-button) {
+  margin-top: 4px;
 }

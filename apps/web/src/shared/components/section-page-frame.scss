@@ -39,7 +39,7 @@
   gap: 8px;
   color: var(--color-ink);
   font:
-    700 1.35rem/1 "Fredoka",
+    700 1.35rem/1 "Tilt Warp",
     sans-serif;
   letter-spacing: -0.05em;
   text-decoration: none;
@@ -193,7 +193,7 @@
   max-width: 710px;
   margin: 0 0 12px;
   font:
-    700 clamp(2.8rem, 6vw, 5.8rem)/0.88 "Fredoka",
+    700 clamp(2.8rem, 6vw, 5.8rem)/0.88 "Tilt Warp",
     sans-serif;
   letter-spacing: -0.07em;
 }
@@ -377,7 +377,7 @@
   align-items: center;
   gap: 10px;
   color: var(--color-ink);
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: -0.045em;
@@ -637,7 +637,7 @@
 
 .site-brand {
   gap: 9px;
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(1.42rem, 2vw, 1.8rem);
   font-weight: 700;
   letter-spacing: -0.05em;
@@ -889,7 +889,7 @@
 }
 
 .site-brand {
-  font-family: "Fredoka", "Trebuchet MS", sans-serif;
+  font-family: "Tilt Warp", "Trebuchet MS", sans-serif;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -1278,12 +1278,12 @@
 }
 
 .section-hero h1 {
-  margin: 18px 0;
-  font-family: "Fredoka", "Trebuchet MS", sans-serif;
+  margin: calc(18px - 0.16em) 0;
+  font-family: "Tilt Warp", "Trebuchet MS", sans-serif;
   font-size: clamp(2.5rem, 4.2vw, 3.65rem);
   font-weight: 600;
   letter-spacing: -0.025em;
-  line-height: 1.08;
+  line-height: 1.4;
 }
 
 .section-hero-title-mark {
@@ -1340,9 +1340,9 @@
   }
 
   .section-hero h1 {
-    margin: 14px 0 16px;
+    margin: calc(14px - 0.16em) 0 calc(16px - 0.16em);
     font-size: clamp(2rem, 8.7vw, 2.8rem);
-    line-height: 1.08;
+    line-height: 1.4;
   }
 
   .section-hero p {

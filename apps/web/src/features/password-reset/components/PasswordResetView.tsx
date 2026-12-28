@@ -26,7 +26,7 @@ export function PasswordResetView({
           <>
             <h2>Contraseña actualizada</h2>
             <p role="status">{notice}</p>
-            <a className="button-primary" href="/login">
+            <a className="primary-submit-button standard-button" href="/login">
               Volver a iniciar sesión
             </a>
           </>
@@ -59,7 +59,7 @@ export function PasswordResetView({
               />
               <p>{PASSWORD_POLICY_NOTICE}</p>
               <button
-                className="primary-submit-button"
+                className="primary-submit-button standard-button"
                 type="submit"
                 disabled={submitting}
               >
@@ -88,7 +88,7 @@ export function PasswordResetView({
                 />
               </label>
               <button
-                className="primary-submit-button"
+                className="primary-submit-button standard-button"
                 type="submit"
                 disabled={submitting}
               >

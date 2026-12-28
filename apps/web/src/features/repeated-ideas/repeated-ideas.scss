@@ -12,28 +12,11 @@
   margin: 0;
 }
 
-.similar-idea-continue {
-  justify-self: start;
-  border: 2px solid var(--color-ink);
-  border-radius: 999px;
-  padding: 10px 16px;
-  background: var(--color-teal-dark);
-  color: white;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.similar-idea-continue:disabled {
-  cursor: wait;
-  opacity: 0.7;
-}
-
 .theme-dark .similar-idea-notice {
   color: #f3fff3;
   background: #1b2b2b;
 }
 
-.theme-dark .similar-idea-continue {
-  color: #172123;
+.similar-idea-continue {
+  justify-self: start;
 }

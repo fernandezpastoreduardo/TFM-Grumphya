@@ -46,7 +46,7 @@
 
 .home-brand {
   color: var(--color-ink);
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: 1.4rem;
   font-weight: 700;
   letter-spacing: -0.04em;
@@ -159,7 +159,7 @@
 .home-heading h1 {
   margin: 0 0 5px;
   color: var(--color-ink);
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(2.45rem, 11vw, 3.7rem);
   font-weight: 700;
   letter-spacing: -0.055em;
@@ -183,7 +183,7 @@
 .home-rude-line {
   margin: 0;
   color: var(--color-ink);
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(1rem, 4.1vw, 1.2rem);
   font-weight: 600;
   line-height: 1.12;
@@ -198,7 +198,7 @@
   border-top: 2px solid var(--color-teal);
   padding-top: 9px;
   color: var(--color-ink);
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: 0.91rem;
   font-weight: 600;
 }
@@ -271,7 +271,7 @@
 }
 .home-marketing h2 {
   max-width: 680px;
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(1.8rem, 6vw, 2.7rem);
   line-height: 1;
 }
@@ -738,7 +738,7 @@
   align-items: center;
   gap: 10px;
   color: var(--color-ink);
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: 1.65rem;
   font-weight: 700;
   letter-spacing: -0.045em;
@@ -839,7 +839,7 @@
   justify-items: start;
   gap: 7px;
   margin: 0 0 17px;
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(2.6rem, 3.4vw, 3.4rem);
   font-weight: 700;
   letter-spacing: -0.062em;
@@ -1205,7 +1205,7 @@
 
 .home-brand {
   gap: 9px;
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(1.42rem, 2vw, 1.8rem);
   font-weight: 700;
   letter-spacing: -0.05em;
@@ -1741,39 +1741,8 @@
   pointer-events: none;
 }
 
-.hero-ray-cluster .hero-ray {
-  position: absolute;
-  display: block;
-  border-radius: 3px 6px 3px 6px;
-  clip-path: polygon(47% 0, 62% 5%, 100% 86%, 98% 100%, 0 82%, 2% 72%);
-  filter: blur(0.25px);
-}
-
-.hero-ray-short {
-  top: 18px;
-  left: 1px;
-  width: 9px;
-  height: 14px;
-  background: #ef416d;
-  transform: rotate(-55deg);
-}
-
-.hero-ray-middle {
-  top: 2px;
-  left: 17px;
-  width: 11px;
-  height: 19px;
-  background: #111f24;
-  transform: rotate(-22deg);
-}
-
-.hero-ray-long {
-  top: 18px;
-  left: 34px;
-  width: 10px;
-  height: 21px;
-  background: #16b8c1;
-  transform: rotate(28deg);
+.hero-ray-cluster .claw-mark-middle {
+  fill: #111f24;
 }
 
 .hero-rays-copy-start {
@@ -1799,7 +1768,7 @@
 }
 
 .home-brand {
-  font-family: "Fredoka", "Trebuchet MS", sans-serif;
+  font-family: "Tilt Warp", "Trebuchet MS", sans-serif;
   font-weight: 600;
   letter-spacing: -0.015em;
 }
@@ -2392,25 +2361,13 @@
 }
 
 .quota-exhausted-dialog h2 {
-  font-family: "Fredoka", sans-serif;
+  font-family: "Tilt Warp", sans-serif;
   font-size: clamp(1.5rem, 5vw, 2rem);
 }
 
 .quota-exhausted-dialog p {
   max-width: 40ch;
   line-height: 1.5;
-}
-
-.quota-exhausted-dialog .button-primary {
-  display: inline-flex;
-  min-height: 44px;
-  align-items: center;
-  border-radius: 12px;
-  padding: 10px 15px;
-  color: var(--color-ink);
-  background: #f4c95d;
-  font-weight: 900;
-  text-decoration: none;
 }
 
 .quota-dialog-close {
@@ -2443,10 +2400,6 @@
 .theme-dark .quota-exhausted-dialog {
   color: #f3fff3;
   background: #1b2b2b;
-}
-
-.theme-dark .quota-exhausted-dialog .button-primary {
-  color: #172123;
 }
 
 @media (max-width: 979px) {
@@ -2864,26 +2817,6 @@
   }
 }
 
-.evaluation-reopen-button {
-  border: 2px solid var(--color-ink);
-  border-radius: 999px;
-  padding: 9px 15px;
-  background: var(--color-teal-dark);
-  color: #fffefa;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.theme-dark .evaluation-reopen-button {
-  color: #172123;
-}
-
-.evaluation-reopen-button:focus-visible {
-  outline: 3px solid #f2c64a;
-  outline-offset: 3px;
-}
-
 .home-shell {
   grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
@@ -2931,6 +2864,10 @@
 
 .home-heading-copy .home-rude-line {
   color: #304548;
+}
+
+.home-page.theme-dark .home-heading-copy .home-rude-line {
+  color: #fff;
 }
 
 .home-workspace {
@@ -3199,5 +3136,12 @@
 
   .home-functional-column .home-workspace {
     margin-top: 24px;
+  }
+}
+
+/* Tilt Warp es ancha: en los móviles más estrechos el nombre cede antes de pisar el selector de tema. */
+@media (max-width: 360px) {
+  .home-page .home-brand {
+    font-size: 1.15rem;
   }
 }

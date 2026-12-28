@@ -79,7 +79,7 @@
 .profile-error-card h2 {
   margin: 8px 0 10px;
   font:
-    600 clamp(1.5rem, 2.8vw, 2.2rem)/1.1 "Fredoka",
+    600 clamp(1.5rem, 2.8vw, 2.2rem)/1.1 "Tilt Warp",
     sans-serif;
 }
 
@@ -107,7 +107,7 @@
 .profile-section-heading h2 {
   margin: 5px 0 0;
   font:
-    600 clamp(1.5rem, 2.8vw, 2.2rem)/1.1 "Fredoka",
+    600 clamp(1.5rem, 2.8vw, 2.2rem)/1.1 "Tilt Warp",
     sans-serif;
   letter-spacing: -0.035em;
   overflow-wrap: anywhere;
@@ -129,7 +129,7 @@
   color: #101b20;
   background: #f5bb68;
   font:
-    600 1.8rem/1 "Fredoka",
+    600 1.8rem/1 "Tilt Warp",
     sans-serif;
   object-fit: cover;
 }
@@ -213,7 +213,7 @@
 .avatar-editor-dialog h2 {
   margin: 5px 40px 8px 0;
   font:
-    600 clamp(1.6rem, 4vw, 2.1rem)/1.1 "Fredoka",
+    600 clamp(1.6rem, 4vw, 2.1rem)/1.1 "Tilt Warp",
     sans-serif;
 }
 
@@ -244,10 +244,6 @@
 }
 
 .avatar-file-picker {
-  position: relative;
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
   cursor: pointer;
 }
 
@@ -280,7 +276,7 @@
   color: #101b20;
   background: #f5bb68;
   font:
-    600 2rem/1 "Fredoka",
+    600 2rem/1 "Tilt Warp",
     sans-serif;
 }
 
@@ -488,7 +484,7 @@
   margin-bottom: 14px;
 }
 
-.profile-section-heading .button-secondary {
+.profile-section-heading .standard-button {
   flex: 0 0 auto;
 }
 
@@ -516,7 +512,7 @@
 .profile-plan-topline h3 {
   margin: 0;
   font:
-    600 1.55rem/1 "Fredoka",
+    600 1.55rem/1 "Tilt Warp",
     sans-serif;
 }
 
@@ -548,7 +544,7 @@
 .profile-plan-allowance {
   margin: 18px 0 8px;
   font:
-    600 1.22rem/1.2 "Fredoka",
+    600 1.22rem/1.2 "Tilt Warp",
     sans-serif;
 }
 
@@ -556,26 +552,6 @@
   margin: 0 0 14px;
   font-size: 0.85rem;
   line-height: 1.45;
-}
-
-.profile-plan-link {
-  display: inline-flex;
-  min-height: 42px;
-  align-items: center;
-  justify-content: center;
-  border: 2px solid var(--color-teal-dark);
-  border-radius: 12px;
-  padding: 8px 12px;
-  color: #101b20;
-  background: #f4c95d;
-  font: inherit;
-  font-weight: 900;
-  cursor: pointer;
-}
-
-.profile-plan-link:disabled {
-  cursor: wait;
-  opacity: 0.65;
 }
 
 .profile-purchase-error {
@@ -753,7 +729,7 @@
     flex-direction: column;
   }
 
-  .profile-section-heading .button-secondary {
+  .profile-section-heading .standard-button {
     align-self: flex-start;
   }
 

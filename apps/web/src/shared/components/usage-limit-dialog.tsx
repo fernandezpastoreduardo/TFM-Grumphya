@@ -60,7 +60,7 @@ export function UsageLimitDialog({
       <span className="eyebrow">Por hoy ya está bien</span>
       <h2 id={`${copy.id}-title`}>Se acabaron los intentos</h2>
       <p id={`${copy.id}-copy`}>{copy.copy}</p>
-      <a className="button-primary" href="/precios">
+      <a className="primary-submit-button standard-button" href="/precios">
         Ver planes
       </a>
     </dialog>

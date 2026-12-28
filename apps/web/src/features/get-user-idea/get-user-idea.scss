@@ -44,25 +44,6 @@
   justify-content: center;
 }
 
-.idea-back-button {
-  justify-self: end;
-  border: 0;
-  padding: 4px 0;
-  color: var(--color-teal-dark);
-  background: transparent;
-  cursor: pointer;
-  font: inherit;
-  font-size: 0.82rem;
-  font-weight: 800;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.idea-back-button:focus-visible {
-  outline: 3px solid var(--color-teal-dark);
-  outline-offset: 3px;
-}
-
 .idea-input-meta {
   display: flex;
   justify-content: space-between;
@@ -92,7 +73,8 @@
 }
 
 .idea-ranking-privacy-note a {
-  color: var(--color-teal-dark);
+  /* El panel es claro en ambos temas: el token oscuro no sirve aquí. */
+  color: #087887;
   font-weight: 800;
   text-underline-offset: 2px;
 }
@@ -161,7 +143,7 @@
 }
 
 .idea-tone-label {
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: 1rem;
   font-weight: 600;
   line-height: 1.05;
@@ -418,7 +400,7 @@
   gap: 5px;
 }
 .idea-tone-label {
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(1rem, 1.6vw, 1.34rem);
   font-weight: 700;
   line-height: 1.08;
@@ -655,41 +637,6 @@
   width: 48px;
   height: 46px;
   pointer-events: none;
-}
-
-.submit-ray-cluster > span {
-  position: absolute;
-  display: block;
-  border-radius: 3px 6px 3px 6px;
-  clip-path: polygon(47% 0, 62% 5%, 100% 86%, 98% 100%, 0 82%, 2% 72%);
-  filter: blur(0.25px);
-}
-
-.submit-ray-cluster > span:first-child {
-  top: 18px;
-  left: 1px;
-  width: 9px;
-  height: 14px;
-  background: #ef416d;
-  transform: rotate(-55deg);
-}
-
-.submit-ray-cluster > span:nth-child(2) {
-  top: 2px;
-  left: 17px;
-  width: 11px;
-  height: 19px;
-  background: #16b8c1;
-  transform: rotate(-22deg);
-}
-
-.submit-ray-cluster > span:last-child {
-  top: 18px;
-  left: 34px;
-  width: 10px;
-  height: 21px;
-  background: #16b8c1;
-  transform: rotate(28deg);
 }
 
 .submit-ray-cluster {
@@ -950,11 +897,15 @@
   padding: 7px 22px 8px;
   color: #172123;
   background: #ffdf59;
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: 1.15rem;
   font-weight: 700;
   line-height: 1.1;
   white-space: nowrap;
+}
+
+.idea-step-ornament .claw-mark-short {
+  fill: #f0446d;
 }
 
 .idea-step-ornament {
@@ -975,38 +926,6 @@
   transform: translateY(-50%) scaleX(-1);
 }
 
-.idea-step-ornament > span {
-  position: absolute;
-  display: block;
-  width: 9px;
-  height: 14px;
-  clip-path: polygon(0 0, 100% 50%, 0 100%);
-}
-
-.idea-step-ornament > span:first-child {
-  top: 15px;
-  left: 1px;
-  background: #f0446d;
-  transform: rotate(-35deg);
-}
-
-.idea-step-ornament > span:nth-child(2) {
-  top: 2px;
-  left: 18px;
-  width: 11px;
-  height: 17px;
-  background: #16b8c1;
-  transform: rotate(-8deg);
-}
-
-.idea-step-ornament > span:last-child {
-  top: 15px;
-  left: 34px;
-  height: 16px;
-  background: #16b8c1;
-  transform: rotate(25deg);
-}
-
 .idea-step-title {
   display: grid;
   grid-template-columns: 35px minmax(0, 1fr) 35px;
@@ -1015,7 +934,7 @@
   gap: 9px;
   width: 100%;
   color: #172123;
-  font-family: "Fredoka", "Arial Black", sans-serif;
+  font-family: "Tilt Warp", "Arial Black", sans-serif;
   font-size: clamp(1.35rem, 2.4vw, 2rem);
   font-weight: 700;
   line-height: 1.05;
@@ -1184,31 +1103,8 @@
   gap: 12px;
   margin-top: 4px;
 }
-.idea-step-panel .idea-tone-actions .idea-back-button {
-  display: inline-flex;
-  width: 100%;
-  min-width: 0;
-  min-height: 58px;
-  align-items: center;
-  justify-content: center;
-  margin: 0;
-  border: 2px solid #087f89;
-  border-radius: 999px;
-  padding: 8px 12px;
-  font-family: "Fredoka", "Arial Black", sans-serif;
-  font-size: clamp(0.9rem, 1.4vw, 1.12rem);
-  line-height: 1.1;
-  text-align: center;
-  text-decoration: none;
-}
 
-.idea-step-panel .idea-tone-actions .idea-back-button {
-  border-color: #087f89;
-  color: #087f89;
-  background: #fffefa;
-}
-
-.idea-step-panel :is(.idea-back-button, .idea-tone-option):focus-visible {
+.idea-step-panel :is(.standard-button, .idea-tone-option):focus-visible {
   outline: 3px solid #172123;
   outline-offset: 4px;
 }
@@ -1268,11 +1164,6 @@
 
   .idea-step-panel .idea-tone-actions {
     gap: 8px;
-  }
-  .idea-step-panel .idea-tone-actions .idea-back-button {
-    min-height: 52px;
-    padding-inline: 7px;
-    font-size: clamp(0.78rem, 3.4vw, 0.95rem);
   }
 
   .idea-step-panel .idea-input-meta {
@@ -1411,21 +1302,6 @@
   height: 34px;
 }
 
-.idea-step-ornament > span:first-child {
-  top: 14px;
-  left: 2px;
-}
-
-.idea-step-ornament > span:nth-child(2) {
-  top: 1px;
-  left: 20px;
-}
-
-.idea-step-ornament > span:last-child {
-  top: 14px;
-  left: 38px;
-}
-
 .idea-step-panel-tone .idea-tone-options {
   width: 100%;
   min-width: 0;
@@ -1470,9 +1346,6 @@
 .idea-step-panel .idea-tone-illustration {
   height: 80px;
 }
-.idea-step-panel .idea-tone-actions .idea-back-button {
-  min-height: 52px;
-}
 
 @media (max-width: 640px) {
   .idea-step-panel {
@@ -1508,4 +1381,12 @@
 
 .idea-step-panel .idea-step-title .idea-step-ornament {
   display: none;
+}
+
+/* Dos botones estándar no caben en paralelo en móvil. */
+@media (max-width: 640px) {
+  .idea-step-panel .idea-tone-actions {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
 }

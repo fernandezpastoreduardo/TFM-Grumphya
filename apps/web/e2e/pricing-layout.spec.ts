@@ -2,7 +2,6 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 const PRICING_ROUTE = "/precios";
 const MOBILE_VIEWPORT = { width: 390, height: 844 };
-const NARROW_VIEWPORT = { width: 320, height: 640 };
 const WIDE_VIEWPORT = { width: 1600, height: 900 };
 const LAPTOP_VIEWPORT = { width: 1280, height: 720 };
 const MIN_SMALL_TEXT_FONT_PX = 13;
@@ -17,13 +16,10 @@ const ILUMINADO_CARD_SELECTOR = ".price-card-illuminated";
 const FALTON_CARD_SELECTOR = ".price-card-roast";
 const ULTRA_CARD_SELECTOR = ".ultra-card";
 const RENEWAL_COPY_SELECTOR = ".plan-renewal-copy";
-const STICKER_SELECTOR = ".ultra-sticker";
 const ULTRA_EYEBROW_SELECTOR = ".ultra-card .plan-tag";
-const ULTRA_NAME_SELECTOR = ".ultra-card h2";
 const SMALL_TEXT_SELECTORS = [
   ".price-card .plan-tag",
   ".price-card .prototype-stamp",
-  STICKER_SELECTOR,
   ULTRA_EYEBROW_SELECTOR,
   ".ultra-card small",
 ].join(", ");
@@ -50,15 +46,6 @@ async function boxOf(locator: Locator): Promise<Box> {
   return box!;
 }
 
-function intersects(a: Box, b: Box) {
-  return (
-    a.x < b.x + b.width &&
-    b.x < a.x + a.width &&
-    a.y < b.y + b.height &&
-    b.y < a.y + a.height
-  );
-}
-
 test("shows the coffee hero above the first plan card on mobile", async ({
   page,
 }) => {
@@ -72,22 +59,7 @@ test("shows the coffee hero above the first plan card on mobile", async ({
   expect(heroBox.y + heroBox.height).toBeLessThanOrEqual(firstCardBox.y);
 });
 
-test("keeps the UltraChachi sticker clear of its eyebrow and name at 320px", async ({
-  page,
-}) => {
-  await page.setViewportSize(NARROW_VIEWPORT);
-  await openPricing(page);
-
-  const stickerBox = await boxOf(page.locator(STICKER_SELECTOR));
-  const eyebrowBox = await boxOf(page.locator(ULTRA_EYEBROW_SELECTOR));
-  const nameBox = await boxOf(page.locator(ULTRA_NAME_SELECTOR));
-  expect(intersects(stickerBox, eyebrowBox)).toBe(false);
-  expect(intersects(stickerBox, nameBox)).toBe(false);
-});
-
-test("keeps tags, stamps, sticker and small texts at 13px or more", async ({
-  page,
-}) => {
+test("keeps tags, stamps and small texts at 13px or more", async ({ page }) => {
   await page.setViewportSize(MOBILE_VIEWPORT);
   await openPricing(page);
 

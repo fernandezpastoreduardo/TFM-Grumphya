@@ -77,7 +77,7 @@ export function AdminContactMessageReply({
         <>
           {!isOpen ? (
             <button
-              className="button-secondary"
+              className="primary-submit-button standard-button"
               onClick={() => setIsOpen(true)}
               type="button"
             >
@@ -125,13 +125,13 @@ export function AdminContactMessageReply({
                   response.trim().length < REPLY_MIN_LENGTH ||
                   (needsWebmailReview && !reviewedWebmail)
                 }
-                className="primary-submit-button"
+                className="primary-submit-button standard-button"
                 type="submit"
               >
                 {isSending ? "Enviando respuesta…" : SEND_LABEL}
               </button>
               <button
-                className="button-secondary"
+                className="primary-submit-button standard-button"
                 disabled={isSending}
                 onClick={() => setIsOpen(false)}
                 type="button"

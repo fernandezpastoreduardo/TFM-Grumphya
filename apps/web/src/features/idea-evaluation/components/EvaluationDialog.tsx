@@ -68,7 +68,7 @@ export function EvaluationDialog({
           Resultado de la evaluación
         </h2>
         <button
-          className={styles.close}
+          className={`primary-submit-button standard-button ${styles.close}`}
           type="button"
           aria-label="Cerrar resultado"
           onClick={onClose}

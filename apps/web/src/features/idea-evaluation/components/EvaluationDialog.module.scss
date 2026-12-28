@@ -41,45 +41,6 @@
   padding: clamp(24px, 5vw, 44px);
 }
 
-.close {
-  position: absolute;
-  z-index: 1;
-  top: 14px;
-  right: 14px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 42px;
-  padding: 7px 13px;
-  border: 2px solid var(--color-ink);
-  border-radius: 999px;
-  background: var(--color-teal-dark);
-  color: #fffefa;
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 800;
-  cursor: pointer;
-
-  &:hover {
-    background: #0bb0b7;
-  }
-
-  &:focus-visible {
-    outline: 3px solid #f2c64a;
-    outline-offset: 3px;
-  }
-
-  svg {
-    width: 16px;
-    height: 16px;
-    fill: none;
-    stroke: currentColor;
-    stroke-linecap: round;
-    stroke-width: 2.5;
-  }
-}
-
 .loading {
   display: grid;
   grid-template-columns: 112px minmax(0, 1fr);
@@ -90,7 +51,7 @@
 
   h2 {
     margin: 0 0 8px;
-    font-family: "Fredoka", "Trebuchet MS", sans-serif;
+    font-family: "Tilt Warp", "Trebuchet MS", sans-serif;
     font-size: clamp(1.35rem, 4vw, 2rem);
     line-height: 1.12;
   }
@@ -206,9 +167,6 @@
     color: #a8e7db !important;
   }
 
-  .close {
-    color: #172123;
-  }
 }
 
 @media (max-width: 600px) {
@@ -233,11 +191,6 @@
     padding: 60px 18px 22px;
   }
 
-  .close {
-    top: 10px;
-    right: 10px;
-  }
-
   .loading {
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 14px;
@@ -259,4 +212,26 @@
   .progressBar {
     inset-inline-start: 32%;
   }
+}
+
+.close:global(.standard-button) {
+  position: absolute;
+  z-index: 1;
+  top: 14px;
+  right: 14px;
+  gap: 7px;
+
+  svg {
+    width: 16px;
+    height: 16px;
+    fill: none;
+    stroke: currentColor;
+    stroke-linecap: round;
+    stroke-width: 2.5;
+  }
+}
+
+/* Reserva la altura del botón para que no tape el contenido. */
+.dialog .panel {
+  padding-top: 76px;
 }

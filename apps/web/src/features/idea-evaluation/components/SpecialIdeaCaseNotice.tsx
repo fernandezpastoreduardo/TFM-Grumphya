@@ -17,7 +17,10 @@ export function SpecialIdeaCaseNotice({ result }: SpecialIdeaCaseNoticeProps) {
         <h2 id="special-case-title">{result.title}</h2>
         <p>{result.message}</p>
         {result.action ? (
-          <a className={styles.action} href={result.action.href}>
+          <a
+            className={`primary-submit-button standard-button ${styles.action}`}
+            href={result.action.href}
+          >
             {result.action.label}
           </a>
         ) : null}

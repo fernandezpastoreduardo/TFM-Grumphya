@@ -63,12 +63,12 @@ export function UserProfile() {
         <p role="alert">{state.loadError || PROFILE_LOAD_ERROR}</p>
         <div className="profile-error-actions">
           {state.loadError === SESSION_REQUIRED_ERROR ? (
-            <a className="button-primary" href="/login">
+            <a className="primary-submit-button standard-button" href="/login">
               Entrar en mi cuenta
             </a>
           ) : null}
           <button
-            className="button-secondary"
+            className="primary-submit-button standard-button"
             type="button"
             onClick={() => void state.loadProfile()}
           >

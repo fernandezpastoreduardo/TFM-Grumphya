@@ -50,7 +50,11 @@ export function RoastRanking({ state, onRetry }: RoastRankingProps) {
       {state.status === "error" ? (
         <div className="roast-ranking-message" role="alert">
           <p>{ROAST_RANKING_ERROR_MESSAGE}</p>
-          <button className="button-secondary" type="button" onClick={onRetry}>
+          <button
+            className="primary-submit-button standard-button"
+            type="button"
+            onClick={onRetry}
+          >
             Volver a intentarlo
           </button>
         </div>

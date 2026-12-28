@@ -37,7 +37,7 @@
 
 .cookie-notice h2 {
   margin: 0 0 12px;
-  font-family: "Fredoka", "Trebuchet MS", sans-serif;
+  font-family: "Tilt Warp", "Trebuchet MS", sans-serif;
   font-size: clamp(1.8rem, 7vw, 2.35rem);
   font-weight: 650;
   line-height: 1.08;
@@ -52,7 +52,13 @@
 
 .cookie-notice-actions {
   display: grid;
+  justify-items: center;
   gap: 10px;
+}
+
+.cookie-notice-actions button:focus-visible {
+  outline: 3px solid var(--color-pink);
+  outline-offset: 3px;
 }
 
 .cookie-notice-details {
@@ -75,33 +81,6 @@
   outline-offset: 4px;
 }
 
-.cookie-notice-button {
-  min-height: 48px;
-  padding: 11px 16px;
-  border: 2px solid var(--color-line);
-  border-radius: 15px;
-  cursor: pointer;
-  font-weight: 800;
-  line-height: 1.25;
-  transition:
-    transform 150ms ease,
-    background-color 150ms ease;
-}
-
-.cookie-notice-button:hover {
-  transform: translateY(-1px);
-}
-
-.cookie-notice-button-primary {
-  background: var(--color-teal);
-  color: var(--color-ink);
-}
-
-.cookie-notice-button:focus-visible {
-  outline: 3px solid var(--color-pink);
-  outline-offset: 3px;
-}
-
 #root:has(.theme-dark) .cookie-notice {
   border-color: var(--color-mint-deep);
   background: #18272b;
@@ -111,15 +90,6 @@
 #root:has(.theme-dark) .cookie-notice-details,
 #root:has(.theme-dark) .cookie-notice-details:hover {
   color: #8ce8e2;
-}
-
-#root:has(.theme-dark) .cookie-notice-button {
-  border-color: var(--color-mint-deep);
-  color: #101b20;
-}
-
-#root:has(.theme-dark) .cookie-notice-button-primary {
-  background: #64d5d2;
 }
 
 @media (max-width: 640px) {

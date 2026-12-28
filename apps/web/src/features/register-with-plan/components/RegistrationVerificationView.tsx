@@ -61,7 +61,7 @@ export function RegistrationVerificationView({
         <h2 id="verify-email-title">Confirma tu correo</h2>
         <p>Confirma que has solicitado crear esta cuenta para continuar.</p>
         <button
-          className="button-primary"
+          className="primary-submit-button standard-button"
           type="button"
           onClick={onVerify}
           disabled={status === "verifying"}
@@ -101,7 +101,7 @@ export function RegistrationVerificationView({
             onChange={(event) => onResendEmailChange(event.currentTarget.value)}
           />
           <button
-            className="primary-submit-button"
+            className="primary-submit-button standard-button"
             type="submit"
             disabled={resending}
           >
@@ -109,7 +109,7 @@ export function RegistrationVerificationView({
           </button>
           {resendMessage ? <p role="status">{resendMessage}</p> : null}
         </form>
-        <a className="button-primary" href="/precios">
+        <a className="primary-submit-button standard-button" href="/precios">
           Volver a los planes
         </a>
       </section>
@@ -138,7 +138,7 @@ export function RegistrationVerificationView({
           <p role="status">Confirmando la contratación simulada…</p>
         ) : null}
         <button
-          className="button-primary"
+          className="primary-submit-button standard-button"
           type="button"
           onClick={onConfirm}
           disabled={status === "confirming"}
@@ -163,7 +163,7 @@ export function RegistrationVerificationView({
         El plan {plan ? PLAN_NAMES[plan] : ""} está activo en el servidor. No se
         ha procesado ningún pago.
       </p>
-      <a className="button-primary" href="/">
+      <a className="primary-submit-button standard-button" href="/">
         Volver al inicio
       </a>
     </section>

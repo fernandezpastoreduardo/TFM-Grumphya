@@ -39,7 +39,7 @@
 .price-card h2 {
   margin: 16px 0 0;
   font:
-    600 2rem/1.12 "Fredoka",
+    600 2rem/1.12 "Tilt Warp",
     sans-serif;
   letter-spacing: -0.025em;
 }
@@ -58,7 +58,7 @@
 
 .price-value {
   margin: 10px 0;
-  font-family: "Fredoka", sans-serif;
+  font-family: "Tilt Warp", sans-serif;
   font-size: 3rem;
   font-weight: 700;
   letter-spacing: -0.06em;
@@ -107,38 +107,8 @@
   border: 2px dashed #a83954;
 }
 
-.ultra-title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px;
-  margin-top: 16px;
-}
-
-.ultra-title-row h2 {
-  margin: 0;
-}
-
 .price-card-actions {
   justify-content: flex-end;
-}
-
-.ultra-sticker {
-  rotate: 8deg;
-  border: 2px solid #a83954;
-  border-radius: 8px;
-  padding: 6px;
-  color: #a83954;
-  font-size: 0.8125rem;
-  font-weight: 900;
-}
-
-.dialog-mascot {
-  display: block;
-  width: 120px;
-  height: 120px;
-  margin: 0 auto 12px;
-  object-fit: contain;
 }
 
 /* Dark theme (.theme-dark is set on .app-page). */
@@ -157,11 +127,6 @@
 
 .theme-dark .ultra-card {
   background: #d6d1df;
-}
-
-.theme-dark .ultra-sticker {
-  border-color: #8a2844;
-  color: #8a2844;
 }
 
 .theme-dark .price-card .prototype-stamp {
@@ -189,10 +154,6 @@
   .price-card h2 {
     margin-top: 10px;
     font-size: 1.5rem;
-  }
-
-  .ultra-title-row {
-    margin-top: 10px;
   }
 
   .price-card .price-value {

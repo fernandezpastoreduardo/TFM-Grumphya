@@ -189,7 +189,7 @@ export function AvatarEditorDialog({
           subirla. La revisaremos automáticamente para uso público.
         </p>
         <form onSubmit={(event) => void submitCrop(event)}>
-          <label className="avatar-file-picker button-secondary">
+          <label className="avatar-file-picker primary-submit-button standard-button">
             {file ? "Cambiar imagen" : "Elegir imagen"}
             <input
               type="file"
@@ -315,7 +315,7 @@ export function AvatarEditorDialog({
           </p>
           <div className="avatar-dialog-actions">
             <button
-              className="button-secondary"
+              className="primary-submit-button standard-button"
               type="button"
               disabled={uploading}
               onClick={onClose}
@@ -324,7 +324,7 @@ export function AvatarEditorDialog({
             </button>
             <div className="avatar-dialog-submit-group">
               <button
-                className="primary-submit-button"
+                className="primary-submit-button standard-button"
                 type="submit"
                 disabled={!file || imageSize.width === 0 || uploading}
               >

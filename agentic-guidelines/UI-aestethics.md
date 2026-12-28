@@ -46,8 +46,13 @@ El botón «Adelante» del paso 1 de Home es **el botón estándar** de toda la 
 - Especificación: píldora (`border-radius: 999px`), fondo y borde `#087f89`, texto blanco, Fredoka con tamaño `clamp()`, alto mínimo de 52 px, `padding-inline` de 48 px, ancho `fit-content` y texto centrado.
 - Contraste: blanco sobre `#087f89` es 4,76:1; en tema oscuro el texto `#f5fff2` da aproximadamente 4,64:1. Los botones deshabilitados mantienen al menos 4,5:1.
 - Implementación: clases `primary-submit-button standard-button` (`apps/web/src/shared/styles/primary-submit-button.scss`). El modificador `standard-button-compact` reduce el `padding-inline` a 20 px en ventanas de hasta 400 px y se usa solo en botones unidos a un campo.
-- Excepciones documentadas: «copiar todo salvo colores», que aplica a Mostrar/Ocultar contraseña (conservan sus colores), y «solo radio», que aplica al encabezado del sitio (enlaces de navegación, Entrar, Crear cuenta y selector de tema), que copian únicamente el radio de 999 px.
-- No se reestilizan las clases globales `.button-primary` ni `.button-secondary`.
+- Excepciones documentadas:
+  - "Copiar todo salvo colores": Mostrar/Ocultar contraseña conserva sus colores.
+  - "Solo radio": el encabezado del sitio (navegación, Entrar, Crear cuenta, cierre de sesión y selector de tema) copia únicamente el radio de 999 px.
+  - El botón de acceso simulado "Accede con Gúguel": colores, icono y ancho completo propios; mantiene el radio de 999 px y los 52 px de alto. Solo para esa broma.
+  - La confirmación de "eliminar cuenta" conserva el color de peligro `#8d3028`; forma, relleno y tipografía son los estándar.
+  - No son botones de texto y conservan su estilo: selector de tono, pestañas y accesos del panel, botones de icono (cerrar ×, dictado, borrar, avatar, menú) y fondos clicables.
+- Las clases `.button-primary` y `.button-secondary` se han retirado: no las reintroduzcas.
 - Regla: todo botón nuevo usa el estándar salvo que una excepción documentada aquí lo permita.
 
 ### Contraste y assets por sección

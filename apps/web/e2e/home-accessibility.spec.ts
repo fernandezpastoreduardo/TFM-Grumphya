@@ -1,6 +1,8 @@
 import { expect, test, type Page } from "@playwright/test";
 
 const HOME_URL = "/";
+const HOME_PAGE = ".home-page";
+const HERO_TEXT = ".home-rude-line";
 const IDEA_CONTINUE_BUTTON = ".idea-next-button";
 const IDEA_CHARACTER_COUNTER = ".idea-input-meta [aria-live='polite']";
 const IDEA_TEXTAREA = "#idea-text";
@@ -92,4 +94,65 @@ test("separates the ranking privacy note from the continue button on mobile", as
   await expect(privacyNote).toBeVisible();
   await expect(page.locator(IDEA_CONTINUE_BUTTON).first()).toBeVisible();
   await expect(privacyNote).toHaveCSS("margin-bottom", "12px");
+});
+
+for (const viewport of [
+  { width: 1280, height: 800 },
+  { width: 390, height: 844 },
+]) {
+  test(`keeps the Home hero text white and readable in dark theme at ${viewport.width}px`, async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      window.localStorage.setItem("grumphya-theme", "dark");
+    });
+    await page.setViewportSize(viewport);
+    await page.goto(HOME_URL);
+
+    await expect(page.locator(HERO_TEXT)).toHaveCSS(
+      "color",
+      "rgb(255, 255, 255)",
+    );
+    expect(
+      await getContrastRatio(page, HERO_TEXT, HOME_PAGE),
+    ).toBeGreaterThanOrEqual(WCAG_AA_TEXT_CONTRAST);
+  });
+}
+
+test("keeps the privacy link readable and the theme switch on after a dark reload", async ({
+  page,
+}) => {
+  await page.addInitScript(() =>
+    window.localStorage.setItem("grumphya-theme", "dark"),
+  );
+  await page.goto("/");
+
+  await expect(page.getByRole("switch")).toHaveAttribute(
+    "aria-checked",
+    "true",
+  );
+  expect(
+    await getContrastRatio(
+      page,
+      ".idea-ranking-privacy-note a",
+      ".idea-step-panel",
+    ),
+  ).toBeGreaterThanOrEqual(4.5);
+});
+
+test("keeps the brand name clear of the theme switch at 320px", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto("/");
+  await page.evaluate(() => document.fonts.ready);
+
+  const brandTextRight = await page.locator(".home-brand").evaluate((brand) => {
+    const range = document.createRange();
+    range.selectNodeContents(brand);
+    return range.getBoundingClientRect().right;
+  });
+  const themeSwitch = await page.getByRole("switch").boundingBox();
+
+  expect(brandTextRight).toBeLessThanOrEqual(themeSwitch!.x);
 });

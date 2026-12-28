@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { ClawMarks } from "../../../shared/components/claw-marks";
 
 type OrnamentPlacement = "start" | "end";
 
@@ -24,13 +25,8 @@ export function IdeaStepTitle({ children }: { children: ReactNode }) {
 
 function StepOrnament({ placement }: { placement: OrnamentPlacement }) {
   return (
-    <span
+    <ClawMarks
       className={`idea-step-ornament idea-step-ornament-${placement}`}
-      aria-hidden="true"
-    >
-      <span />
-      <span />
-      <span />
-    </span>
+    />
   );
 }

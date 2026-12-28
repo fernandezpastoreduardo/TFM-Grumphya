@@ -409,12 +409,12 @@ test("serves crawl metadata and preloads critical fonts and artwork", async ({
     "(min-width: 980px)",
   );
 
-  const fredokaPreload = page.locator(
-    'link[rel="preload"][as="font"][href="/assets/fonts/Fredoka-Variable-latin.woff2"]',
+  const displayPreload = page.locator(
+    'link[rel="preload"][as="font"][href="/assets/fonts/TiltWarp-latin.woff2"]',
   );
-  await expect(fredokaPreload).toHaveCount(1);
-  await expect(fredokaPreload).toHaveAttribute("fetchpriority", "high");
-  await expect(fredokaPreload).toHaveAttribute("crossorigin");
+  await expect(displayPreload).toHaveCount(1);
+  await expect(displayPreload).toHaveAttribute("fetchpriority", "high");
+  await expect(displayPreload).toHaveAttribute("crossorigin");
 
   const robotsResponse = await page.request.get("/robots.txt");
   expect(robotsResponse.ok()).toBe(true);
@@ -879,7 +879,8 @@ test("styles the email request form shown for an expired password link", async (
   expect(formStyles!.inputHeight).toBeGreaterThanOrEqual(50);
   expect(formStyles!.inputBorderRadius).toBe("14px");
   expect(formStyles!.buttonHeight).toBeGreaterThanOrEqual(50);
-  expect(formStyles!.buttonWidth).toBe(formStyles!.inputWidth);
+  // Botón estándar: ajustado al texto, sin superar el ancho del campo.
+  expect(formStyles!.buttonWidth).toBeLessThanOrEqual(formStyles!.inputWidth);
 });
 
 test("uses Grumphya's navigation logo as the site favicon", async ({
@@ -1281,7 +1282,7 @@ test("reserves anonymous contact layout height while checking the session on mob
   await page.goto("/contacto");
   await expect(page.locator(".skeleton-contact-title")).toBeVisible();
   await page.evaluate(async () => {
-    await document.fonts.load('600 1.45rem "Fredoka"');
+    await document.fonts.load('600 1.45rem "Tilt Warp"');
   });
 
   const sectionMainHeightWhileChecking = (await page

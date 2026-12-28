@@ -31,7 +31,7 @@ export function ProfilePlansSection({
           <span className="eyebrow">Lo que tienes entre manos</span>
           <h2 id="profile-plans-title">Tus planes</h2>
         </div>
-        <a className="button-secondary" href="/precios">
+        <a className="primary-submit-button standard-button" href="/precios">
           Ver planes
         </a>
       </div>
@@ -85,7 +85,7 @@ export function ProfilePlansSection({
               ) : null}
               {!isJappyAdmin && !isActive ? (
                 <button
-                  className="profile-plan-link"
+                  className="primary-submit-button standard-button"
                   type="button"
                   disabled={purchasingPlan !== null || paymentPlan !== null}
                   onClick={() => void onPurchasePlan(plan.plan)}

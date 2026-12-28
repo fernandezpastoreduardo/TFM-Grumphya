@@ -14,7 +14,11 @@ function BestUsersMessage({ state, onRetry }: BestUsersProps) {
       return (
         <div className="humans-ranking-message" role="alert">
           <p>{BEST_USERS_ERROR_MESSAGE}</p>
-          <button className="button-secondary" type="button" onClick={onRetry}>
+          <button
+            className="primary-submit-button standard-button"
+            type="button"
+            onClick={onRetry}
+          >
             {BEST_USERS_RETRY_LABEL}
           </button>
         </div>

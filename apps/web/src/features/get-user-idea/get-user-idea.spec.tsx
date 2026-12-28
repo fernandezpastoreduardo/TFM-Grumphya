@@ -36,7 +36,7 @@ describe("GetUserIdea", () => {
     expect(
       screen
         .getByRole("button", { name: NEXT_STEP_LABEL })
-        .querySelector("svg"),
+        .querySelector("svg:not(.claw-marks > svg)"),
     ).toBeNull();
     expect(
       screen.getByText(/si rechazamos tu idea/i).closest("p"),

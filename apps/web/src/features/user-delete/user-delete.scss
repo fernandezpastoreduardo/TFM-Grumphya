@@ -23,19 +23,13 @@
   color: #172123;
 }
 
-.profile-delete-trigger,
-.profile-delete-confirm {
-  border: 1px solid #8d3028;
-  border-radius: 999px;
-  padding: 0.85rem 1.2rem;
-  color: #fff;
+/* Acción destructiva: forma estándar, color de peligro. */
+.primary-submit-button.profile-delete-confirm {
+  border-color: #8d3028;
   background: #8d3028;
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
 
   &:disabled {
-    cursor: wait;
+    cursor: not-allowed;
     opacity: 0.7;
   }
 }
@@ -75,10 +69,6 @@
   flex-wrap: wrap;
   gap: 0.75rem;
   margin-top: 1.5rem;
-
-  button {
-    min-height: 2.75rem;
-  }
 }
 
 @media (max-width: 620px) {

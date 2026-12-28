@@ -83,7 +83,7 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
         </p>
       </div>
       <button
-        className="profile-delete-trigger"
+        className="primary-submit-button standard-button"
         type="button"
         onClick={() => setIsOpen(true)}
       >
@@ -127,7 +127,7 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
           <div className="profile-delete-actions">
             <button
               ref={cancelButtonRef}
-              className="button-secondary"
+              className="primary-submit-button standard-button"
               type="button"
               disabled={isDeleting}
               onClick={closeDialog}
@@ -135,7 +135,7 @@ export function UserDelete({ onDeleted }: { onDeleted?: () => void } = {}) {
               {BUTTON_TEXT.CANCEL}
             </button>
             <button
-              className="profile-delete-confirm"
+              className="primary-submit-button standard-button profile-delete-confirm"
               type="button"
               disabled={isDeleting || password.length === 0}
               onClick={() => void handleDeleteAccount()}

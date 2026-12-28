@@ -33,12 +33,12 @@ export function ErrorPages({
             {renderDescription(status, detail)}
           </p>
           <div className={styles.errorActions}>
-            <a className={styles.primaryAction} href="/">
+            <a className="primary-submit-button standard-button" href="/">
               {copy.primary}
             </a>
             {copy.secondary ? (
               <button
-                className={styles.secondaryAction}
+                className="primary-submit-button standard-button"
                 type="button"
                 onClick={
                   status === "500"

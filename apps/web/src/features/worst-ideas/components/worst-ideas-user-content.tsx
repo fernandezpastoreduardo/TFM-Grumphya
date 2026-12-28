@@ -79,7 +79,11 @@ export function WorstIdeasUserContent({
     return (
       <div className="ranking-message" role="alert">
         <p>{USER_HISTORY_ERROR}</p>
-        <button className="button-secondary" type="button" onClick={retry}>
+        <button
+          className="primary-submit-button standard-button"
+          type="button"
+          onClick={retry}
+        >
           {RANKING_RETRY_LABEL}
         </button>
       </div>

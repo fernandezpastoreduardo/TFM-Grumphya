@@ -116,7 +116,7 @@ export function CookieNotice() {
       <div className="cookie-notice-actions">
         <button
           ref={firstButtonRef}
-          className="cookie-notice-button cookie-notice-button-primary"
+          className="primary-submit-button standard-button"
           onClick={closeNotice}
           type="button"
         >

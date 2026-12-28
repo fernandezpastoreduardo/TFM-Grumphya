@@ -78,7 +78,7 @@ export function EvaluationQuotaDialogs({
             base de café. Tus tres pruebas gratis ya se han agotado. No se
             reinician: cada navegador tiene tres evaluaciones de por vida.
           </p>
-          <a className="button-primary" href="/precios">
+          <a className="primary-submit-button standard-button" href="/precios">
             A ver lo que cuesta un café
           </a>
         </dialog>

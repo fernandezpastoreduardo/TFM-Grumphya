@@ -54,7 +54,7 @@ export function EvaluationFeedback({
           specialIdeaCase,
         ) ? (
           <button
-            className="evaluation-reopen-button"
+            className="primary-submit-button standard-button"
             type="button"
             onClick={onReopen}
           >

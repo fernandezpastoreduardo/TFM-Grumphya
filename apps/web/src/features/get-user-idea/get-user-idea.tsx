@@ -9,6 +9,7 @@ import {
   IdeaStepProgress,
   IdeaStepTitle,
 } from "./components/IdeaStepDecoration";
+import { ClawMarks } from "../../shared/components/claw-marks";
 import { MAX_IDEA_LENGTH } from "./idea-input-rules";
 import type { GetUserIdeaRequest, IdeaTone } from "./models";
 import { validateIdeaText } from "./validate-idea-text";
@@ -185,14 +186,14 @@ export function GetUserIdea({
           </fieldset>
           <div className="idea-step-actions idea-tone-actions">
             <button
-              className="idea-back-button"
+              className="primary-submit-button standard-button standard-button-compact"
               type="button"
               onClick={() => setStep("idea")}
             >
               {PREVIOUS_STEP_LABEL}
             </button>
             <button
-              className="primary-submit-button"
+              className="primary-submit-button standard-button standard-button-compact"
               type="submit"
               disabled={isSubmitting || remainingAttempts === null}
             >
@@ -222,22 +223,8 @@ export function GetUserIdea({
 function SubmitButtonDecoration() {
   return (
     <>
-      <span
-        className="submit-ray-cluster submit-ray-cluster-start"
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span />
-      </span>
-      <span
-        className="submit-ray-cluster submit-ray-cluster-end"
-        aria-hidden="true"
-      >
-        <span />
-        <span />
-        <span />
-      </span>
+      <ClawMarks className="submit-ray-cluster submit-ray-cluster-start" />
+      <ClawMarks className="submit-ray-cluster submit-ray-cluster-end" />
     </>
   );
 }

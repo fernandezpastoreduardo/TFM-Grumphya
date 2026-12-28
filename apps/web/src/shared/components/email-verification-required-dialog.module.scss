@@ -26,7 +26,7 @@
   h2 {
     margin: 0;
     font:
-      600 clamp(1.45rem, 5vw, 2rem) / 1.1 "Fredoka",
+      600 clamp(1.45rem, 5vw, 2rem) / 1.1 "Tilt Warp",
       sans-serif;
   }
 
@@ -63,22 +63,8 @@
   cursor: pointer;
 }
 
-.action {
-  min-height: 46px;
-  border: 2px solid var(--color-ink);
-  border-radius: 999px;
-  padding: 9px 18px;
-  color: #fffefa;
-  background: var(--color-teal-dark);
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
-
 .close:hover,
-.close:focus-visible,
-.action:hover,
-.action:focus-visible {
+.close:focus-visible {
   outline: 3px solid #f2c64a;
   outline-offset: 2px;
 }

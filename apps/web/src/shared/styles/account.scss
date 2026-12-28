@@ -45,12 +45,6 @@
 .login-copy p {
   margin: 8px 0;
 }
-.login-copy strong {
-  color: #a33450;
-  font:
-    600 1.25rem "Fredoka",
-    sans-serif;
-}
 .auth-notice {
   border-left: 4px solid #a33450;
   padding: 10px 12px;
@@ -81,7 +75,7 @@
 }
 .auth-aside h2 {
   font:
-    600 1.7rem/1 "Fredoka",
+    600 1.7rem/1 "Tilt Warp",
     sans-serif;
 }
 .auth-aside p {
@@ -140,8 +134,7 @@
   margin: 0;
   line-height: 1.55;
 }
-.registration-pending .primary-submit-button,
-.registration-pending .button-primary {
+.registration-pending .primary-submit-button {
   justify-self: start;
 }
 .privacy-policy-placeholder {
@@ -215,4 +208,9 @@
 
 .auth-aside p {
   line-height: 1.55;
+}
+
+.auth-card .standard-button {
+  justify-self: center;
+  margin-inline: auto;
 }

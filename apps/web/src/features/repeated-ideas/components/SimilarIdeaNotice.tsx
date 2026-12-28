@@ -25,7 +25,7 @@ export function SimilarIdeaNotice({
       <p>{TONE_MESSAGE[tone]}</p>
       <p>Si continúas, enviaremos esta idea a una nueva evaluación.</p>
       <button
-        className="similar-idea-continue"
+        className="primary-submit-button standard-button similar-idea-continue"
         type="button"
         disabled={isSubmitting}
         onClick={onContinue}

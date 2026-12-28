@@ -149,11 +149,13 @@ if you need more info about any feature of any section refer to ./agentic-guidel
        - Access token de 10 minutos. Con «Recordarme», refresh token de hasta 30 días; sin marcarlo, cookie de sesión con vencimiento del servidor a las 24 horas. Logout revoca el refresh token. Los permisos del plan se verifican en servidor y caducan aunque el usuario siga autenticado.
      - No hay enlace de alta desde Login: el registro empieza al elegir Iluminado o Faltón en `/precios`. «He olvidado la contraseña» lleva a `/recuperar-contrasena`. El campo de contraseña empieza oculto y un control accesible permite mostrarlo u ocultarlo.
      - El encabezado actual es «¿Vienes a por más? Estupendo, tengo un buen par de servidores para eso.»; el copy existente bajo el formulario conserva el rechazo humorístico a otros métodos de acceso y explica la privacidad de las ideas aprobadas/rechazadas.
-   - Must have copy text under submit login button in this way:
-     "¿Quieres hacer login con Google, GitHub o la app del supermercado?"
-     "Pues no se puede"
+   - Under the submit button: a divider "o" and the parody button "Accede con Gúguel" (`SocialLoginJoke`, own icon; never the Google name or logo on the button). It opens a `LessonDialog` with:
+     "¿Quieres hacer login con algunos servicios o con la app del supermercado?"
+     "Pues no se puede."
+     "Cada vez que utilizas ese tipo de servicios potencialmente se monitoriza y regala o vende la información de lo que haces con nombres y apellidos, correo, etc. AQUÍ NO PERMITIMOS ESO. Va, que no cuesta tanto poner tu correo y una contraseña"
+   - Below the button, always visible:
      "Tus buenas ideas, las aprobadas, son tuyas. Las malas pueden acabar en un ranking sin tu nombre ni el texto original."
-     "Ánimo que no cuesta tanto poner un usuario y una contraseña"
+     "Ánimo, que no cuesta tanto poner un usuario y una contraseña."
    - Secure with rate limit, generic login errors, and OWASP compilant principles
 
 9. Create account
@@ -167,6 +169,7 @@ if you need more info about any feature of any section refer to ./agentic-guidel
      - Tras el alta, una cookie propia permite comprobar en PostgreSQL si el correo sigue pendiente en ese navegador. Ideas, roast y contacto se bloquean en servidor antes del envío hasta abrir el enlace y pulsar «Confirmar correo». En esos intentos la web muestra el diálogo común con el asset del café derramado y los textos acordados. No se identifica a la misma persona en otros navegadores o después de borrar la cookie.
      - Los reintentos son idempotentes y no duplican cuenta, compra o activaciones. Los permisos y las fechas de vigencia se calculan en servidor y la UI muestra el perfil dinámico.
      - Si no hay intención de alta, está caducada o fue consumida, ofrecer volver a precios y elegir plan.
+     - Bajo el formulario, el mismo botón paródico "Accede con Gúguel" y su diálogo que en Login.
      - El CTA ofrece el plan por un mes. El panel lateral aclara que no hay renovación automática y que, si se desea otro mes, se vuelve a contratar. Tras el alta se muestra el modal de pago simulado durante cinco segundos y se navega al perfil.
 
 10. Política de privacidad

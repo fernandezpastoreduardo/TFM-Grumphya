@@ -1,0 +1,53 @@
+.social-login-joke {
+  margin-top: 16px;
+}
+
+.social-login-joke-divider {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+  color: #405c5b;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.social-login-joke-divider::before,
+.social-login-joke-divider::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid #a8cfbf;
+}
+
+/* Deliberately not the standard button: it parodies third-party sign-in. */
+.social-login-joke-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  border: 1px solid #747d80;
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #1f2a2c;
+  background: #fff;
+  font-family: "Nunito Sans", sans-serif;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.social-login-joke-button:hover {
+  background: #f4f8f7;
+}
+
+.social-login-joke-button:focus-visible {
+  outline: 3px solid #216b70;
+  outline-offset: 2px;
+}
+
+.social-login-joke-dialog .eyebrow {
+  display: block;
+  text-transform: none;
+}

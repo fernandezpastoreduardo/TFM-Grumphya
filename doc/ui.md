@@ -18,7 +18,7 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   sección sin cambiar esa gramática.
 - En Home, el texto del hero queda fuera de los marcos del formulario. Cada
   paso aparece en su propio panel claro con borde turquesa y una insignia
-  amarilla «Paso N de 2» acompañada de adornos geométricos. El panel del primer
+  amarilla «Paso N de 2» acompañada de arañazos de gata. El panel del primer
   paso lleva el título «A ver, cuéntame», un textarea blanco con foco cian y el
   botón turquesa «Adelante»; en escritorio el textarea tiene una altura mínima
   de 152 px. El segundo paso lleva el título «Lo quieres con azúcar o con
@@ -34,10 +34,16 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   `standard-button-compact` baja el relleno a 20 px en ventanas de hasta 400 px
   para los botones unidos a un campo. El texto es blanco sobre `#087f89`: 4,76:1,
   por encima del 4,5:1 de WCAG AA; en tema oscuro es `#f5fff2` (aprox. 4,64:1).
-  Los botones deshabilitados mantienen al menos 4,5:1. Excepciones: Mostrar/Ocultar
-  contraseña copia todo salvo los colores, y el encabezado del sitio (navegación,
-  Entrar, Crear cuenta y selector de tema) copia solo el radio. No se tocan
-  `.button-primary` ni `.button-secondary`. Los botones inferiores de Home
+  Los botones deshabilitados mantienen al menos 4,5:1. El botón paródico
+  «Accede con Gúguel» tampoco usa el estándar (ver «Login y alta»). El resto
+  de botones de texto y enlaces con aspecto de botón (aviso de cookies,
+  diálogos, reintentos, perfil, registro, recuperación, errores) usan el
+  estándar; `.button-primary` y `.button-secondary` se retiraron. Las
+  excepciones están listadas en `UI-aestethics.md`. En móvil, «Cambiar idea» y
+  «Evaluar idea» se apilan. Desde diciembre de 2026 la tipografía de display es
+  Tilt Warp (antes Fredoka), autoalojada en `apps/web/public/assets/fonts/`; las
+  mediciones anteriores de este documento se hicieron con Fredoka.
+  Los botones inferiores de Home
   («Perspectiva», «Planes para seguir pensando», «Descárgate a gusto») y el enlace
   «Evaluar otra idea» del pie usan el estándar.
   El formulario mantiene el dictado solo cuando puede comprobar el soporte
@@ -97,6 +103,9 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   y su estado se comparte con el contenido diferido mediante `stateProvider`.
   `showSharedHero: false` oculta el hero compartido sin sustituirlo. Hoy
   Descárgate, Perspectiva, Peores ideas, Humanos notables, Planes y Contacto usan un hero propio.
+- Los titulares de los heroes de sección usan `line-height: 1.4`, compensado en
+  los márgenes, para que el fondo amarillo de una línea no tape la anterior
+  cuando el título se parte.
 - Cada hero muestra una sola instancia visible de su ilustración de mascota.
   Las variantes de escritorio y móvil no deben aparecer a la vez; en móvil,
   la variante correspondiente aparece después del contenido principal. En
@@ -148,7 +157,9 @@ detalla instrucciones de implementación para agentes; la lámina maestra está 
   público se sirve como WebP transparente `audience-rounded.webp` y sigue
   oculto en móvil. El haz de luz de Home se dibuja con CSS. Las capas de
   profundidad y adornos se resuelven con CSS.
-- Los rayos y formas de color rodean hero y acciones como paréntesis visuales,
+- Los arañazos de gata (tres trazos curvos de color, `ClawMarks` en
+  `apps/web/src/shared/components/claw-marks.tsx`) rodean hero, paso y acciones
+  como paréntesis visuales,
   conservan aire respecto a los controles y no se solapan con ellos.
 
 ## Controles y temas
@@ -638,6 +649,9 @@ además del límite general de la API; los contadores son locales al proceso.
 El botón de enviar el mensaje de roast, junto al campo de texto, muestra el texto
 visible «Enviar» y usa el botón estándar compacto.
 
+- El título «Descárgate a gusto» cabe en una línea. En escritorio el texto no
+  reserva el hueco de la mascota compartida; hasta 640 px el título ocupa todo el
+  ancho y la bolsa queda junto a la introducción.
 - El hero es `RoastPageHero`, renderizado en el HTML inicial. Es una bolsa de
   boxeo WebP (`descargate-boxing-bag-480.webp`, con variante de 240 px) que se
   balancea al enviar un mensaje. El contador de balanceos vive en
@@ -700,10 +714,9 @@ Iluminado, Faltón y UltraChachi viven en `pricing-plans.constants.ts`.
   ocupando el ancho completo de la segunda fila; hasta 640 px, 1 columna. Después de
   las tarjetas va la promesa "Un mes, sin renovación automática…".
 - El botón de UltraChachi es el botón estándar con el texto "Elegir UltraChachi" y abre
-  la lección (no contrata nada). Su descripción accesible es "Pulsar para descubrir la
-  trampa". El sello "NO TAN RÁPIDO" es decorativo (`aria-hidden`) y va en el flujo
-  junto al nombre. Los botones «Elegir Iluminado» y «Elegir Faltón» también usan el
-  estándar.
+  la lección (no contrata nada). Su descripción accesible es la nota
+  "* No contratable. Respira.". La tarjeta no lleva sello. Los botones «Elegir
+  Iluminado» y «Elegir Faltón» también usan el estándar.
 - El error de selección y el aviso de desafío anti-abuso aparecen dentro de la
   tarjeta del plan que los provocó, bajo su botón.
 - Los botones llegan deshabilitados en el HTML prerenderizado y se activan al
@@ -713,7 +726,17 @@ Iluminado, Faltón y UltraChachi viven en `pricing-plans.constants.ts`.
   está en curso, los demás botones quedan deshabilitados, también mientras el
   navegador sale hacia el perfil o el alta. Si la persona abandona la página antes
   de que termine la selección, no se la redirige.
-- Etiquetas, sellos y textos pequeños no bajan de 13 px (0,8125 rem).
+- Etiquetas y textos pequeños no bajan de 13 px (0,8125 rem).
+
+## Login y alta
+
+`/login` y `/crear-cuenta` muestran `SocialLoginJoke`
+(`apps/web/src/shared/components/social-login-joke.tsx`): un separador «o» y el
+botón «Accede con Gúguel», una broma sobre el acceso con terceros. El icono es
+propio y ni el botón ni el icono usan el nombre o el logo de Google. El botón no
+envía el formulario ni contacta con ningún tercero: abre un diálogo
+(`LessonDialog`, el mismo que usa la tarjeta UltraChachi) que explica por qué no
+existe ese acceso. Al cerrarlo, el foco vuelve al botón.
 
 ## Contacto
 
@@ -829,3 +852,5 @@ en [`error-pages.md`](error-pages.md).
   `components/anonymous-contact-demo.tsx` y `hooks/use-pending-verification-once.ts`).
 - Estilos compartidos del menú móvil y controles de navegación:
   `apps/web/src/shared/components/mobile-navigation.scss`.
+- Acceso paródico y diálogo de lección compartidos:
+  `apps/web/src/shared/components/social-login-joke.tsx` y `lesson-dialog.tsx`.

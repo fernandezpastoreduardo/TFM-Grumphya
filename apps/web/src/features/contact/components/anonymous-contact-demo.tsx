@@ -101,7 +101,10 @@ export function AnonymousContactDemo() {
               rows={4}
             />
           </label>
-          <button className="primary-submit-button" type="submit">
+          <button
+            className="primary-submit-button standard-button"
+            type="submit"
+          >
             {CONTACT_FORM_COPY.SUBMIT}
           </button>
         </form>

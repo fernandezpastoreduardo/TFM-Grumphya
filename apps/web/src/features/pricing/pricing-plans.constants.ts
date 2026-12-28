@@ -36,7 +36,6 @@ export const PRICING_PLANS: readonly PricingPlanOffer[] = [
 export const ULTRA_CHACHI_OFFER: UltraChachiOffer = {
   eyebrow: "La oferta sospechosamente buena",
   name: "UltraChachi",
-  sticker: "NO TAN RÁPIDO",
   price: "10 €",
   priceNote: "por todo para siempre*",
   selectLabel: "Elegir UltraChachi",

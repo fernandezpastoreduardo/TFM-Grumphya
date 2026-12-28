@@ -14,12 +14,7 @@ export function PricingUltraCard({
     <article className="price-card ultra-card">
       <div className="price-card-summary">
         <span className="plan-tag">{ULTRA_CHACHI_OFFER.eyebrow}</span>
-        <div className="ultra-title-row">
-          <h2>{ULTRA_CHACHI_OFFER.name}</h2>
-          <span className="ultra-sticker" aria-hidden="true">
-            {ULTRA_CHACHI_OFFER.sticker}
-          </span>
-        </div>
+        <h2>{ULTRA_CHACHI_OFFER.name}</h2>
         <p className="price-value">
           {ULTRA_CHACHI_OFFER.price}
           <small> {ULTRA_CHACHI_OFFER.priceNote}</small>

@@ -38,6 +38,14 @@ describe("RegisterWithPlan", () => {
     ).toHaveClass(SHARED_SUBMIT_CLASS);
   });
 
+  it("offers the parody social button once the plan is loaded", async () => {
+    render(<RegisterWithPlan />);
+
+    expect(
+      await screen.findByRole("button", { name: "Accede con Gúguel" }),
+    ).toHaveAttribute("type", "button");
+  });
+
   it("loads the selected plan from the server and never from the URL", async () => {
     render(<RegisterWithPlan />);
 

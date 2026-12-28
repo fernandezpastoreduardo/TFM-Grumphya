@@ -1,4 +1,5 @@
 import type { SubmitEvent } from "react";
+import { SocialLoginJoke } from "../../../shared/components/social-login-joke";
 import type { Plan, RegistrationField } from "../register-with-plan.models";
 import {
   PASSWORD_VISIBILITY_LABEL,
@@ -190,7 +191,7 @@ export function RegistrationForm({
             </p>
           ) : null}
           <button
-            className="primary-submit-button"
+            className="primary-submit-button standard-button"
             type="submit"
             disabled={submitting || submitted}
           >
@@ -201,6 +202,7 @@ export function RegistrationForm({
                 : "Crear cuenta y verificar correo"}
           </button>
         </form>
+        <SocialLoginJoke />
         <p className="auth-privacy">{PENDING_COPY}</p>
       </section>
       <aside className="auth-aside">

@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { SocialLoginJoke } from "../../../shared/components/social-login-joke";
 import { PASSWORD_VISIBILITY_LABEL } from "../authentication.constants";
 
 export function AuthenticationForm({
@@ -61,7 +62,7 @@ export function AuthenticationForm({
             Recordarme en este dispositivo
           </label>
           <button
-            className="primary-submit-button"
+            className="primary-submit-button standard-button"
             type="submit"
             disabled={submitting}
           >
@@ -76,11 +77,8 @@ export function AuthenticationForm({
             {notice}
           </p>
         ) : null}
+        <SocialLoginJoke />
         <div className="login-copy">
-          <p>
-            ¿Quieres hacer login con Google, GitHub o la app del supermercado?
-          </p>
-          <strong>Pues no se puede.</strong>
           <p>
             Tus buenas ideas, las aprobadas, son tuyas. Las malas pueden acabar
             en un ranking sin tu nombre ni el texto original.

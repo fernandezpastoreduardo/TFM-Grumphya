@@ -63,6 +63,18 @@ describe("AuthenticationPage", () => {
     ).toBeInTheDocument();
   });
 
+  it("replaces the social login paragraph with the parody button", () => {
+    render(<AuthenticationPage />);
+
+    expect(
+      screen.getByRole("button", { name: "Accede con Gúguel" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Pues no se puede.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/¿quieres hacer login/i)).not.toBeInTheDocument();
+    expect(screen.getByText(/tus buenas ideas, las aprobadas/i)).toBeVisible();
+    expect(screen.getByText(/ánimo, que no cuesta tanto/i)).toBeVisible();
+  });
+
   it("renders the login submit button with the shared primary style", () => {
     render(<AuthenticationPage />);
 

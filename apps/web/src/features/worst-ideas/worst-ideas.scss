@@ -160,7 +160,7 @@
 .ranking-position {
   color: #327b7c;
   font:
-    700 1.08rem "Fredoka",
+    700 1.08rem "Tilt Warp",
     sans-serif;
 }
 
@@ -203,7 +203,7 @@
 .ranking-count-text {
   color: #a73950;
   font:
-    700 1.05rem "Fredoka",
+    700 1.05rem "Tilt Warp",
     sans-serif;
   white-space: nowrap;
 }
@@ -275,7 +275,7 @@
 .user-history-count strong {
   color: #a73950;
   font:
-    700 1.25rem "Fredoka",
+    700 1.25rem "Tilt Warp",
     sans-serif;
 }
 
@@ -358,7 +358,7 @@
 .personal-empty h2 {
   margin: 5px 0 0;
   font:
-    600 clamp(1.45rem, 2.6vw, 2.2rem)/1 "Fredoka",
+    600 clamp(1.45rem, 2.6vw, 2.2rem)/1 "Tilt Warp",
     sans-serif;
   letter-spacing: -0.04em;
 }
@@ -373,11 +373,6 @@
 .personal-empty p {
   margin: 12px 0 18px;
   line-height: 1.5;
-}
-
-.personal-empty .button-secondary {
-  color: #172123;
-  background: #fffefa;
 }
 
 /* The sticky header starts at --header-start - 16px and is about 60px tall; keep the aside clear of it. */

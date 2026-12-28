@@ -43,7 +43,11 @@ export function EmailVerificationRequiredDialog({
       <p id="email-verification-required-copy">
         Te hemos enviado un email con un enlace para que puedas confirmarlo.
       </p>
-      <button className={styles.action} type="button" onClick={onClose}>
+      <button
+        className={`primary-submit-button standard-button ${styles.action}`}
+        type="button"
+        onClick={onClose}
+      >
         Entendido
       </button>
     </dialog>

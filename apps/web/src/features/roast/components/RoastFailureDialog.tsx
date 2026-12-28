@@ -42,7 +42,11 @@ export function RoastFailureDialog({ open, onClose }: RoastFailureDialogProps) {
         entre una taza y otra; no se te ha descontado el envío. Prueba de nuevo
         dentro de un rato.
       </p>
-      <button className={styles.action} type="button" onClick={onClose}>
+      <button
+        className={`primary-submit-button standard-button ${styles.action}`}
+        type="button"
+        onClick={onClose}
+      >
         Seguir intentándolo
       </button>
     </dialog>

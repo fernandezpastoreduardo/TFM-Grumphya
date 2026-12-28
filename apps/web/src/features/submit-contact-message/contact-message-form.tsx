@@ -81,7 +81,7 @@ export function ContactMessageForm({
             {message.length}/{MESSAGE_MAX_LENGTH}
           </span>
           <button
-            className="primary-submit-button"
+            className="primary-submit-button standard-button"
             disabled={isSubmitting}
             type="submit"
           >
@@ -107,7 +107,7 @@ export function ContactMessageForm({
       {showRetry ? (
         <div className="contact-confirmation-retry">
           <button
-            className="button-secondary"
+            className="primary-submit-button standard-button"
             disabled={isRetrying}
             onClick={onRetry}
             type="button"

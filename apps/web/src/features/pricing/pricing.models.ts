@@ -16,7 +16,6 @@ export type PricingPlanOffer = {
 export type UltraChachiOffer = {
   eyebrow: string;
   name: string;
-  sticker: string;
   price: string;
   priceNote: string;
   selectLabel: string;

@@ -1,0 +1,17 @@
+:where(.claw-marks) {
+  display: inline-block;
+}
+
+.claw-marks > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.claw-mark {
+  fill: #16b8c1;
+}
+
+.claw-mark-short {
+  fill: #ef416d;
+}

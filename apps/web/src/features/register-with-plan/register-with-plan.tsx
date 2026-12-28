@@ -187,7 +187,7 @@ export function RegisterWithPlan() {
           El alta solo está disponible al seleccionar Iluminado o Faltón. El
           plan gratis no necesita registro.
         </p>
-        <a className="button-primary" href="/precios">
+        <a className="primary-submit-button standard-button" href="/precios">
           Ver los planes
         </a>
       </section>
@@ -203,7 +203,7 @@ export function RegisterWithPlan() {
         <h2 id="registration-pending-title">Revisa tu correo</h2>
         <p role="status">{PENDING_COPY}</p>
         <button
-          className="button-primary"
+          className="primary-submit-button standard-button"
           type="button"
           onClick={() => void resendVerification()}
           disabled={resending}

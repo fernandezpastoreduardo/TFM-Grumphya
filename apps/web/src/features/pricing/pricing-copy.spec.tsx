@@ -32,7 +32,6 @@ const VISIBLE_COPY = [
   "UltraChachi",
   "10 €",
   "por todo para siempre*",
-  "NO TAN RÁPIDO",
   "Elegir UltraChachi",
   "* No contratable. Respira.",
 ] as const;
@@ -53,6 +52,20 @@ describe("Pricing visible copy", () => {
     const { container } = render(<Pricing />);
 
     expect(container.textContent).toContain(copy);
+  });
+
+  it("no longer renders the seal on the UltraChachi card", () => {
+    vi.mocked(useSessionStatus).mockReturnValue({
+      isAuthenticated: false,
+      accountAttempts: null,
+      avatarUrl: null,
+      isSigningOut: false,
+      refresh: vi.fn(async () => null),
+      signOut: vi.fn(),
+    });
+    const { container } = render(<Pricing />);
+
+    expect(container.textContent).not.toContain("NO TAN RÁPIDO");
   });
 
   it("renders the stamp under each plan card", () => {
