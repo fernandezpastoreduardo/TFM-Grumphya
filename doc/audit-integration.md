@@ -133,6 +133,16 @@ devuelve como máximo una evidencia por ruta y la respuesta completa ocupa
 menos de 64 KiB. No se sirven fixtures, semillas ni datos simulados en
 producción.
 
+## Refresco programado
+
+El workflow `audit-refresh.yml` re-mide producción cada seis horas y re-firma la
+atestación con una ventana nueva de 24 horas, sin desplegar. `quality.e2e` solo
+se puede medir en el CI de la release, así que el refresco copia esa señal, sin
+cambiarla, del sobre `quality` firmado y vigente del mismo despliegue. Si la
+release no la publicó, el refresco no la crea. El resto de señales de `quality`
+proceden siempre de la medida nueva. Un manifiesto que ya perdió `quality.e2e`
+solo la recupera con una nueva release.
+
 ## Identidad, autorización y red
 
 Se verifica exclusivamente JWT Ed25519 (`alg=EdDSA`) con estos valores

@@ -7,7 +7,8 @@
 // Mide `infrastructure` y `auth` con la sonda y `quality`, `privacy` y `ai`
 // con el navegador contra producción. `deployment` y `dependencies` se conservan
 // del release porque el despliegue no ha cambiado (mismos digests).
-// `quality.e2e` no se re-publica: su resultado solo existe en CI.
+// `quality.e2e` no se mide aquí porque su resultado solo existe en CI: el
+// núcleo del refresco conserva la señal que publicó el release vigente.
 
 import { spawn } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
