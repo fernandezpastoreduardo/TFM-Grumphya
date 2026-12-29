@@ -236,6 +236,83 @@ for (const resource of MEASURED_RESOURCES) {
   );
 }
 
+// `quality.e2e` solo se mide en CI: se conserva del release tras uno y varios
+// refrescos, y las señales medidas antiguas se sustituyen por las nuevas.
+const E2E_SIGNAL = signal("quality.e2e", "release_checks");
+const STALE_QUALITY = [
+  signal("quality.accessibility", "accessibility_critical_violations"),
+  { ...signal("performance.page_load", "response_time"), value: 900 },
+];
+const NEW_QUALITY = [
+  {
+    ...signal("quality.accessibility", "accessibility_critical_violations"),
+    status: "fail",
+  },
+  { ...signal("performance.page_load", "response_time"), value: 1200 },
+];
+const newMeasurements = { ...FRESH_MEASUREMENTS, quality: NEW_QUALITY };
+
+function releaseWithQuality(signals) {
+  const { manifest } = currentRelease();
+  manifest.audit.envelopes.quality.evidence.signals = signals;
+  const signature = sign(
+    null,
+    Buffer.from(canonicalJson(manifest)),
+    releaseKey,
+  ).toString("base64url");
+  return { manifest, signature };
+}
+
+function refreshTwice(qualitySignals) {
+  const release = releaseWithQuality(qualitySignals);
+  const first = refresh({
+    manifest: release.manifest,
+    currentSignature: release.signature,
+    measurements: newMeasurements,
+  });
+  const second = refresh({
+    manifest: first.manifest,
+    currentSignature: first.signature,
+    measurements: newMeasurements,
+  });
+  return [first, second];
+}
+
+for (const status of ["pass", "fail"]) {
+  const e2e = { ...E2E_SIGNAL, status };
+  for (const result of refreshTwice([e2e, ...STALE_QUALITY])) {
+    const sobre = result.manifest.audit.envelopes.quality;
+    assert.deepEqual(sobre.evidence.signals, [e2e, ...NEW_QUALITY]);
+    assert.equal(
+      sobre.evidence.sampleRef,
+      sampleRefFor(sobre.evidence.signals),
+    );
+    const { attestation, ...unsigned } = sobre;
+    assert.ok(verify(unsigned, attestation.signature, releasePublic));
+    assert.ok(
+      verifyManifestSignature(result.manifest, result.signature, releasePublic),
+    );
+  }
+}
+
+// Si el release no publicó `quality.e2e`, el refresco no lo crea, ni siquiera
+// cuando llega entre las medidas.
+for (const result of refreshTwice(STALE_QUALITY)) {
+  assert.deepEqual(
+    result.manifest.audit.envelopes.quality.evidence.signals,
+    NEW_QUALITY,
+  );
+}
+assert.deepEqual(
+  refresh({
+    measurements: {
+      ...FRESH_MEASUREMENTS,
+      quality: [E2E_SIGNAL, ...NEW_QUALITY],
+    },
+  }).manifest.audit.envelopes.quality.evidence.signals,
+  NEW_QUALITY,
+);
+
 function verify(unsigned, signature, publicKey) {
   return verifyManifestSignature(unsigned, signature, publicKey);
 }

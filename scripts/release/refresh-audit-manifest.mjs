@@ -7,6 +7,9 @@
 // - `infrastructure`, `auth`, `quality`, `privacy` y `ai` exigen medidas nuevas
 //   del entorno de producción. Nunca se reutilizan observaciones antiguas con
 //   una fecha nueva: eso sería atestar frescura que no existe.
+// - Única excepción en `quality`: `quality.e2e` solo se puede medir en el CI
+//   del release. Se conserva tal cual, del sobre vigente y firmado del mismo
+//   despliegue. Nunca se crea ni se cambia su estado.
 
 import { createHash, sign, verify } from "node:crypto";
 
@@ -21,6 +24,8 @@ export const MEASURED_RESOURCES = [
   "ai",
 ];
 const ALL_RESOURCES = [...CARRIED_RESOURCES, ...MEASURED_RESOURCES];
+// Criterios de un recurso medido que solo publica el CI del release.
+const RELEASE_ONLY_CRITERIA = { quality: ["quality.e2e"] };
 const SIGNAL_STATUSES = new Set(["pass", "fail", "unknown", "not_applicable"]);
 
 export function canonicalJson(value) {
@@ -120,6 +125,18 @@ function envelopeFor(manifestWindow, resource, signals, deploymentDigest, key) {
   };
 }
 
+// Señales a publicar de un recurso: las del release se copian del sobre vigente
+// y el resto procede de la medida nueva.
+function signalsFor(resource, currentSignals, measurements) {
+  if (CARRIED_RESOURCES.includes(resource)) return currentSignals;
+  const releaseOnly = RELEASE_ONLY_CRITERIA[resource] ?? [];
+  const isReleaseOnly = (signal) => releaseOnly.includes(signal.criterionId);
+  return [
+    ...currentSignals.filter(isReleaseOnly),
+    ...measurements[resource].filter((signal) => !isReleaseOnly(signal)),
+  ];
+}
+
 // Devuelve { manifest, signature } listos para el escritor interno.
 export function refreshAuditManifest({
   manifest,
@@ -140,9 +157,11 @@ export function refreshAuditManifest({
   next.validUntil = validUntil;
 
   for (const resource of ALL_RESOURCES) {
-    const signals = CARRIED_RESOURCES.includes(resource)
-      ? manifest.audit.envelopes[resource].evidence.signals
-      : measurements[resource];
+    const signals = signalsFor(
+      resource,
+      manifest.audit.envelopes[resource].evidence.signals,
+      measurements,
+    );
     next.audit.envelopes[resource] = envelopeFor(
       window,
       resource,
